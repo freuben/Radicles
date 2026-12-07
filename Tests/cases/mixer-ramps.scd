@@ -21,6 +21,18 @@
 	value
 };
 
+//the level before a move, which the test compares the rest with: on a slow
+//machine the sound had not always arrived when it was first read (0.0 in the
+//cloud, 27 Nov 2026), so read again for up to about 5 s until there is some
+~radMrFullLevel = {|key = \track1, chan = 0|
+	var value = 0, tries = 0;
+	while({ value < 0.001 and: { tries < 12 } }, {
+		value = ~radMrLevel.(key, chan);
+		tries = tries + 1;
+	});
+	value
+};
+
 // a typed vol posts what it always did, and the document has no lag for a
 // strip that was never given one
 ~radTest.("vol-posts-as-before",
@@ -72,7 +84,7 @@
 	setup: ["start 2", "blk 1 sine"],
 	code: {
 		1.wait;
-		~radMrFull = ~radMrLevel.();
+		~radMrFull = ~radMrFullLevel.();
 		Radicles.aZ.setVolume(\track, 1, -inf, 2);
 		//the move starts a server latency (0.2 s) later and the reading takes
 		//0.3 s: this one is taken 1 s into the move
@@ -200,7 +212,7 @@
 	setup: ["start 2", "blk 1 sine"],
 	code: {
 		1.wait;
-		~radMrFull = ~radMrLevel.();
+		~radMrFull = ~radMrFullLevel.();
 		Radicles.aZ.setTrim(\track, 1, -20, 2);
 		0.9.wait;
 		~radMrHalf = ~radMrLevel.();
@@ -252,7 +264,7 @@
 	setup: ["start 2 1", "blk 1 sine", ["snd t 1 1 1 0", 2]],
 	code: {
 		1.wait;
-		~radMrFull = ~radMrLevel.(\bus1);
+		~radMrFull = ~radMrFullLevel.(\bus1);
 		Radicles.aZ.setSendKnob(\track, 1, 1, -inf, 2);
 		0.9.wait;
 		~radMrHalf = ~radMrLevel.(\bus1);
@@ -501,7 +513,7 @@
 	setup: ["start 2", "blk 1 sine"],
 	code: {
 		1.wait;
-		~radMrFull = ~radMrLevel.();
+		~radMrFull = ~radMrFullLevel.();
 		Radicles.cW.callFunc("vol t 1 -inf 2");
 		//as in volume-is-a-steady-fader-move: read 1 s into the move
 		0.9.wait;
