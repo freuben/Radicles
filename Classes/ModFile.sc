@@ -93,10 +93,22 @@ ModFile : Radicles {var <filePath, <libArr;
 		this.read(key).cs.postln;
 	}
 
+	// the text of a library file: one unit per line, each as its own piece of
+	// code ({ ... }.value). SuperCollider allows about 256 functions in one
+	// piece of code, and written as one array a library's specs reached that
+	// (RAVE, 7 Dec 2026): the file then did not load, and none of its units had
+	// specs. The limit now applies to each unit. A file written the old way
+	// still loads; a line is also what git shows when one unit changes.
+	*fileText {arg arr;
+		if(arr.isKindOf(Array).not, { ^arr.cs });
+		if(arr.isEmpty, { ^"[]" });
+		^"[\n" ++ arr.collect{|item| "{ " ++ item.cs ++ " }.value" }.join(",\n") ++ "\n]\n"
+	}
+
 	writeFunc  {arg arr, path, post=true;
 		var file;
 		file = File(path, "w+");
-		file.write(arr.cs);
+		file.write(ModFile.fileText(arr));
 		file.close;
 		if(post, {
 			"Updated file".postln;
