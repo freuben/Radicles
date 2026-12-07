@@ -265,6 +265,20 @@
 	code: {
 		1.wait;
 		~radMrFull = ~radMrFullLevel.(\bus1);
+		//silent in the cloud now and then (27 Nov and 7 Dec 2026) with the same
+		//posted code as a run that passes: say where the sound stops, and what
+		//the send's level is on the server and in the Ndef
+		~radMrWhy = nil;
+		if(~radMrFull < 0.001, {
+			var onServer = "no answer", id = Ndef(\busIn1).objects.first !? {|obj| obj.nodeID };
+			id !? { Synth.basicNew(\radMrWhy, Server.default, id).get(\vol1, {|v| onServer = v }) };
+			0.5.wait;
+			~radMrWhy = " (track1 " ++ ~radMrLevel.(\track1).round(0.001)
+			++ ", busIn1 " ++ ~radMrLevel.(\busIn1).round(0.001)
+			++ ", inBus1 " ++ ~radMrLevel.(\inBus1).round(0.001)
+			++ "; vol1 on the server " ++ onServer
+			++ ", in the Ndef " ++ Ndef(\busIn1).get(\vol1) ++ ")";
+		});
 		Radicles.aZ.setSendKnob(\track, 1, 1, -inf, 2);
 		0.9.wait;
 		~radMrHalf = ~radMrLevel.(\bus1);
@@ -273,7 +287,7 @@
 	check: {
 		var half = ~radMrHalf / ~radMrFull.max(0.000001);
 		case
-		{ ~radMrFull < 0.001 } { "no sound to measure: " ++ ~radMrFull }
+		{ ~radMrFull < 0.001 } { "no sound to measure: " ++ ~radMrFull ++ (~radMrWhy ? "") }
 		{ half < 0.15 or: { half > 0.4 } } { "half way the level is " ++ half.round(0.01) ++ " of full (a steady fader move: 0.25)" }
 		{ ~radMrEnd > (~radMrFull * 0.01) } { "not silent at the end: " ++ (~radMrEnd / ~radMrFull).round(0.001) }
 		{ true }
