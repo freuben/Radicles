@@ -351,6 +351,28 @@
 	}
 );
 
+// the sound of it: with sndlag 4, snd typed again is still a glide half way
+// through (made again, the send would jump to the new level in half a second)
+~radTest.("snd-again-glides",
+	setup: ["start 2 1", "blk 1 sine", ["snd t 1 1 1 0", 2], "sndlag t 1 1 4"],
+	code: {
+		1.wait;
+		~radMrFull = ~radMrFullLevel.(\bus1);
+		Radicles.cW.callFunc("snd t 1 1 1 -inf");
+		1.6.wait;
+		~radMrHalf = ~radMrLevel.(\bus1);
+		3.wait;
+		~radMrEnd = ~radMrLevel.(\bus1) },
+	check: {
+		var half = ~radMrHalf / ~radMrFull.max(0.000001);
+		case
+		{ ~radMrFull < 0.001 } { "no sound to measure: " ++ ~radMrFull }
+		{ half < 0.1 or: { half > 0.5 } } { "half way the level is " ++ half.round(0.01) ++ " of full (a glide over 4 s: about 0.25)" }
+		{ ~radMrEnd > (~radMrFull * 0.01) } { "not silent at the end: " ++ (~radMrEnd / ~radMrFull).round(0.001) }
+		{ true }
+	}
+);
+
 // when the last sender leaves a bus its level and times go with it: the next
 // sender starts from the defaults
 ~radTest.("last-sender-leaves-nothing-behind",

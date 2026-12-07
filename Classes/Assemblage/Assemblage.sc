@@ -1124,10 +1124,12 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				inputs = inputs.add( [busTag, busArr[busNum-1][1]]);
 			});
 			funcBus = busArr[busNum-1][1].busFunc;
-			ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
 			server.sync;
-			ndefCS2.radcode;
-			server.sync;
+			//the send's time and level go into the Ndef before its function does,
+			//so the synth is made with them. Set afterwards, the level could
+			//reach the server before the synth existed and be lost: the send
+			//stayed silent while Radicles showed its level (seen in the cloud,
+			//27 Nov and 7 Dec 2026).
 			//a send made after mixlag N: its time for typed values starts at N
 			//(not when a preset or session makes it: its saved time follows)
 			if(added and: { setVal } and: { Radicles.mixLag != Assemblage.shortLag }, {
@@ -1147,6 +1149,17 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					("ramp" ++ (argIndex+1)).asSymbol) ++ ");";
 				ndefCS3.radcode;
 			});
+			//snd typed again for a sender that is already there: the function is
+			//the same, so only the level moves, over the send's time. Making the
+			//function again would start a new synth at the new level and
+			//crossfade to it: no glide.
+			if(added or: { Ndef(busTag).source.isNil }, {
+				//(worked out after the sets: it sets the Ndef's values again once
+				//the function is in, and must not put an older level back)
+				ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
+				ndefCS2.radcode;
+			});
+			server.sync;
 			action.();
 		}.fork;
 	}
