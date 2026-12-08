@@ -70,6 +70,7 @@
 		var morph = blockMorphs !? {|m| m[tag] };
 		if(morph.notNil, {
 			morph[\routine].stop;
+			RadTurn.stopped(morph[\routine]);
 			if(restore, { morph[\restore].value });
 			blockMorphs.removeAt(tag);
 		});
@@ -124,7 +125,7 @@
 			if(this.applyBlock(block, unit, setFunc), {
 				Server.default.sync;
 				Radicles.aZ !? {|az| az.updateSourceWin(tag) };
-				if(shape != \none, { time.wait });
+				if(shape != \none, { RadTurn.built; time.wait });
 			});
 			//done (or not applied): put the times back
 			if(blockMorphs !? {|m| m[tag] } !? {|m| m[\routine] === routine } ? false, {
@@ -139,7 +140,7 @@
 				blockMorphs.removeAt(tag);
 			});
 			action.();
-		}.fork(AppClock);
+		}.radfork(AppClock);
 		^true
 	}
 }

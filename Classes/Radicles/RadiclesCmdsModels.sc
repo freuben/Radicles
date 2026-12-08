@@ -62,7 +62,7 @@
 							("/\/\Model Type: " ++ type.asString.capitalise).radpost;
 							("/\/\Model Name: " ++ fileName).radpost;
 							("/\/\Model Key: " ++ key).radpost;
-						}.fork;
+						}.radfork;
 						modelArr[num] = [key, fileName];
 						if(action.notNil, {
 							NN.load(key, (getModelPath.(type) ++ "/" ++ fileName ++ ".ts"),
@@ -195,7 +195,7 @@
 						cond1.test = false;
 						Radicles.await(cond1, "loading a model");
 					};
-				}.fork;
+				}.radfork;
 
 
 			},
@@ -225,7 +225,7 @@
 						cond1.test = false;
 						Radicles.await(cond1, "loading a model");
 					};
-				}.fork;
+				}.radfork;
 			},
 			"load array of after models and fx in bus number"],
 
@@ -250,7 +250,7 @@
 						cond1.test = false;
 						Radicles.await(cond1, "loading a model");
 					};
-				}.fork;
+				}.radfork;
 
 
 			},
@@ -277,7 +277,7 @@
 						cond1.test = false;
 						Radicles.await(cond1, "loading a model");
 					};
-				}.fork;
+				}.radfork;
 
 
 			},
@@ -314,7 +314,7 @@
 						cond1.test = false;
 						Radicles.await(cond1, "loading a model");
 					};
-				}.fork;
+				}.radfork;
 
 
 			},

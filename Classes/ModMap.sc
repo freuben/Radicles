@@ -186,7 +186,7 @@ ModMap : Radicles {
 				};
 			});
 			action.(resultArr);
-		}.fork;
+		}.radfork;
 	}
 
 }

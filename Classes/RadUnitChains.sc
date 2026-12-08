@@ -190,7 +190,7 @@
 					if(az.filterTagOnStrip(item[0], type, num), { az.prStopMorph(item[0]) }) };
 				this.applyChain(type, num, chain, az);
 				action.();
-			}.fork(AppClock);
+			}.radfork(AppClock);
 			^true
 		});
 		az.morphChain(type, num, chain, time, shape, action, typed.not);

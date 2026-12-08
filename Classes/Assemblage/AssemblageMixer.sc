@@ -324,7 +324,7 @@
 									this.setSendKnob(trackType, trackNum, slotNum, val, busNum: busNum);
 								});
 							});
-						}.fork(AppClock);
+						}.radfork(AppClock);
 					}, {funcThis.(setThisVal);});
 				}, {
 					funcThis.(setThisVal);
@@ -647,7 +647,7 @@
 					{
 						Ndef(\master).fadeTime.yield;
 						"Ndef('master').set('off', 0)".radcode;
-					}.fork;
+					}.radfork;
 				}, {
 					Ndef('master').set('off', 0);
 				});

@@ -38,7 +38,8 @@
 		var morph = this.prTrackMorphs[name.asSymbol];
 		if(morph.notNil, {
 			morph[\routine].stop;
-			morph[\subs].do{|sub| sub.stop };
+			RadTurn.stopped(morph[\routine]);
+			morph[\subs].do{|sub| sub.stop; RadTurn.stopped(sub) };
 			morph[\restore].value;
 			trackMorphs.removeAt(name.asSymbol);
 		});
@@ -85,7 +86,7 @@
 					this.applyTrack(type, num, track, nosrc, nofx, az);
 					action.();
 				});
-			}.fork(AppClock);
+			}.radfork(AppClock);
 			^true
 		});
 		//a track that ends, or starts, with no source fades as a whole
@@ -98,12 +99,14 @@
 						this.prTrackMorphs[name] !? {|morph| morph[\restore].value; trackMorphs.removeAt(name) };
 						action.();
 					}, { this.prFadeWholeTrack(whole, type, num, track, time, nofx, action, az) });
-				}.fork(AppClock);
+				}.radfork(AppClock);
 				^true
 			});
 		});
 		{
 			var routine = thisThread, restores = List.new, subs = List.new, atEnd = List.new, current, left = [], morph;
+			//the loads it is made of do not end the command's turn (RadTurn)
+			var turnHeld = RadTurn.hold;
 			//a load that fails part way (5a) says so, puts the times and fade
 			//times back, and still calls back
 			Radicles.guard("tload " ++ name, {
@@ -148,6 +151,8 @@
 			Server.default.sync;
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 			if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).warn });
+			//built: the next command does not wait for the glide
+			RadTurn.built(turnHeld);
 			time.wait;
 			// removed sends go; mute: on at the end; output: off at the end
 			atEnd.do(_.value);
@@ -163,7 +168,7 @@
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 			action.();
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 		^true
 	}
 
@@ -230,6 +235,9 @@
 			going = (this.readInput(name, az) ? []).select{|k| this.isBlockTag(k) };
 			if(nofx.not, { going = going ++ (az.filters ? []).collect(_[0]).select{|tag| az.filterTagOnStrip(tag, type, num) } });
 			tail = (going.collect{|k| Radicles.ownFade(k) } ++ [Radicles.ownFade(name)]).maxItem;
+			//the fade-out comes before anything is built: other commands
+			//do not wait for it, and the load takes a turn again to build
+			RadTurn.pause;
 			case
 			//nothing to fade when the track is muted
 			{ current[\mute] == 1 } { }
@@ -240,6 +248,7 @@
 			}
 			//or already silent
 			{ current[\volume] != -inf } { fade.(-inf) };
+			RadTurn.resume("tload " ++ name);
 			apply.();
 			//what was removed has gone before the volume comes back
 			(tail + latency).wait;
@@ -251,6 +260,8 @@
 			apply.();
 			Server.default.sync;
 			latency.wait;
+			//built: the next command does not wait for the fade-in
+			RadTurn.built;
 			if(volume != -inf, { fade.(volume) });
 			if(volMod.notNil, { this.prApplyStripValues(type, num, track, az) });
 		});

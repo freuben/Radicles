@@ -158,7 +158,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 				Radicles.await(cond, "loading a buffer");
 			};
 			function.(arr);
-		}.fork;
+		}.radfork;
 	}
 
 	*remove {arg type, format, settings, action;
@@ -197,7 +197,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					action.();
 				}
 			});
-		}.fork;
+		}.radfork;
 	}
 
 	*removeID {arg ids;
@@ -230,7 +230,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 				count = count+1;
 				server.sync;
 			}
-		}.fork;
+		}.radfork;
 	}
 
 	*removeByArg {arg argument, index;

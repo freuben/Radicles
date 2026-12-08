@@ -172,7 +172,7 @@
 			server.sync;
 			RadUnit.sync(filterTag, this); //document (step 1)
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	// fade: the time the removed effect fades out over (its own fade time;
@@ -245,7 +245,7 @@
 					/*					server.sync;*/
 					RadUnit.sync(thisSlot, this); //document (step 1)
 					action.();
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			}, {
 				"Filter slot not found".warn;
 				action.(); //a caller waiting for the removal carries on
@@ -300,7 +300,7 @@
 					if(refresh, {
 						{this.refreshFunc;}.defer;
 					});
-				}.fork;
+				}.radfork;
 			}, {
 				if(post, {
 					"No filters to remove".warn;
@@ -328,7 +328,7 @@
 				{this.refreshFunc;}.defer;
 			});
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	setFilterTag {arg filterTag, arg1, arg2, post=\code;
@@ -697,7 +697,7 @@
 			string = string.copyRange(0, string.size-2);
 			string = string ++ "]/" ++ numChan ;
 			action.(string.cs.interpret);
-		}.fork;
+		}.radfork;
 	}
 
 	listFx {
@@ -774,7 +774,7 @@
 				{this.refreshFunc;}.defer;
 			});
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	fxWarn {arg filterNum, action;
@@ -862,7 +862,7 @@
 					});
 					server.sync;
 					this.updateFxWin(ndefKey);
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -897,7 +897,7 @@
 					if(update, {
 						this.updateFxWin(ndefKey);
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -920,7 +920,7 @@
 					}, {
 						this.prepArrArg(fxArg, ndefKey, \lag, value);
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			}, {
 				this.getFilterKeys(ndefKey, \lags).postln;
 			});
@@ -943,7 +943,7 @@
 					}, {
 						this.prepArrArg(fxArg, ndefKey, \lag, value);
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			}, {
 				this.getFilterKeys(ndefKey, \lags).postln;
 			});

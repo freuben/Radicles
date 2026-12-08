@@ -39,7 +39,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					server.sync;
 					bufAlloc = false;
 					function.(buffer);
-				}.fork;
+				}.radfork;
 			});
 		}, {"Server not running".warn});
 	}
@@ -85,7 +85,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					};
 					function.(returnArray);
 					bufAlloc = false;
-				}.fork;
+				}.radfork;
 			});
 		}, {"Server not running".warn});
 	}
@@ -168,7 +168,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					server.sync;
 					bufAlloc = false;
 					function.(buffer);
-				}.fork;
+				}.radfork;
 			});
 		}, {
 			"Server is not running".warn;
@@ -199,7 +199,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					};
 					bufAlloc = false;
 					function.(returnArr);
-				}.fork;
+				}.radfork;
 			});
 		}, {
 			"Server is not running".warn;
@@ -229,7 +229,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					server.sync;
 					bufAlloc = false;
 					function.(buffer);
-				}.fork;
+				}.radfork;
 			});
 		}, {"Server not running".warn});
 	}
@@ -266,7 +266,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					};
 					function.(returnArray);
 					bufAlloc = false;
-				}.fork;
+				}.radfork;
 			});
 		}, {"Server not running".warn});
 	}
@@ -355,7 +355,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			}, {
 				function.();
 			});
-		}.fork;
+		}.radfork;
 	}
 
 	*addAll {arg arr, path, function;
@@ -380,7 +380,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			}, {
 				function.();
 			});
-		}.fork;
+		}.radfork;
 	}
 
 	*addPairs {arg arr, function, readChansArr;
@@ -573,7 +573,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 						freeFunc.();
 						server.sync;
 						action.();
-					}.fork;
+					}.radfork;
 					});
 				}, {
 					"Index not found".warn;
@@ -591,7 +591,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 		{
 		indexArr.do{|index| this.freeAt(index - count); server.sync; count = count + 1};
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	*free {arg tag;

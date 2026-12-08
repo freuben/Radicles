@@ -73,7 +73,7 @@
 			RadUnit.sync(filterTag, this); //document (step 1)
 			{ this.prUpdateBypassButton(filterTag) }.defer;
 			action.();
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	// the key of the last stage before key that sounds, or nil

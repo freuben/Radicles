@@ -19,7 +19,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		liveBlocks = liveBlocks.add(nil);
 		timecond = timecond.add(Condition(false));
 			action.(Ndef(ndefTag));
-		}.fork;
+		}.radfork;
 	}
 
 	*addNum {arg number, channels=1, action;
@@ -33,7 +33,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			Radicles.await(cond, "adding a block");
 		};
 			action.(arr);
-		}.fork;
+		}.radfork;
 	}
 
 	*addAll {arg arr, action;
@@ -46,7 +46,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			Radicles.await(cond, "adding a block");
 		};
 			action.(ndefArr);
-	}.fork;
+	}.radfork;
 	}
 
 	// A block keeps its number for the whole session: the block typed as N is
@@ -121,7 +121,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				});
 			});
 			action.(ndef);
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	*remove {arg block=1;
@@ -496,7 +496,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 							action.();
 						}, { cancelStart.value });
 					});
-				}) }.fork;
+				}) }.radfork;
 			}, {
 				//a block that isn't there (removed, or never made) is made, then
 				//played; a newer start for the same number while it is being
@@ -509,7 +509,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 						this.make(block);
 						args = making.removeAt(block);
 						this.play(block, *args);
-					}.fork(AppClock);
+					}.radfork(AppClock);
 				}, {
 					//(the start this one replaces is not made: who waits for
 					//it carries on)
@@ -604,7 +604,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				});
 			};
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	*stopAll {arg fadeOut;
@@ -812,7 +812,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				BStore.removeID(recbuffers[recindex]);
 				recbuffers.removeAt(recindex);
 				recBufInfo.removeAt(recindex);
-			}.fork;
+			}.radfork;
 		}, {
 			"Record Buffer not Found".warn;
 		});
@@ -834,7 +834,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			recbuffers = [];
 			recBufInfo = [];
 			recBlockCount = 1;
-		}.fork;
+		}.radfork;
 	}
 
 	*recBuf {arg bufnum=1;
@@ -1277,7 +1277,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					}, {
 						"no mod in this argument".warn;
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			});
 	}
 

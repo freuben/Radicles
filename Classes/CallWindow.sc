@@ -229,7 +229,13 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 						Radicles.problem(inputArr[0].asString ++ " does not take what was typed (" ++ string ++ "). It takes: "
 							++ selectArr.collect{|item| if(item[1].size < 2, { "nothing" }, { item[1].drop(1).join(" ") }) }.asSet.asArray.sort.join(" | "));
 					}, {
-						selectItem[2].valueArray(funcArr);
+						//a command that adds or removes something takes its
+						//turn (RadTurn); one that moves a value runs now
+						if(RadTurn.takes(inputArr[0], funcArr), {
+							RadTurn.take(string, { selectItem[2].valueArray(funcArr) });
+						}, {
+							selectItem[2].valueArray(funcArr);
+						});
 					});
 				});
 			}, {

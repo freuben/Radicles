@@ -203,7 +203,7 @@
 						Radicles.await(cond, "adding a track");
 					};
 					{aZ.refreshFunc}.defer; //only if the mixer is open
-					}.fork;
+					}.radfork;
 				}
 				{str2 == 'rm'} {
 					aZ.removeTrack(\track, num1);
@@ -217,7 +217,7 @@
 						aZ.removeTrack(\track, getTrack[1],
 							{cond.test = true; cond.signal});
 						Radicles.await(cond, "removing a track");
-					};}.fork;
+					};}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
@@ -239,7 +239,7 @@
 						cond.test = false;
 						aZ.autoAddTrack(\bus, action: {cond.test = true; cond.signal});
 						Radicles.await(cond, "adding a bus");
-					};}.fork;
+					};}.radfork;
 				}
 				{str2 == 'rm'} {
 					aZ.removeTrack(\bus, num1);
@@ -253,7 +253,7 @@
 						aZ.removeTrack(\bus, getTrack[1],
 							{cond.test = true; cond.signal});
 						Radicles.await(cond, "removing a bus");
-					};}.fork;
+					};}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
@@ -273,7 +273,7 @@
 						aZ.removeTrack(\track, item,
 							{cond.test = true; cond.signal});
 						Radicles.await(cond, "removing a track");
-					};}.fork;
+					};}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
@@ -293,7 +293,7 @@
 						aZ.removeTrack(\bus, item,
 							{cond.test = true; cond.signal});
 						Radicles.await(cond, "removing a bus");
-					};}.fork;
+					};}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
@@ -313,7 +313,7 @@
 						aZ.removeTrack(\track, item,
 							{cond.test = true; cond.signal});
 						Radicles.await(cond, "removing a track");
-					};}.fork;
+					};}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
@@ -333,7 +333,7 @@
 						aZ.removeTrack(\bus, item,
 							{cond.test = true; cond.signal});
 						Radicles.await(cond, "removing a bus");
-					};}.fork;
+					};}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
@@ -362,7 +362,7 @@
 						Radicles.await(cond, "adding a track");
 					};
 					{aZ.refreshFunc}.defer; //only if the mixer is open
-					}.fork;
+					}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
@@ -381,7 +381,7 @@
 						cond.test = false;
 						aZ.autoAddTrack(\bus, num2, action: {cond.test = true; cond.signal});
 						Radicles.await(cond, "adding a bus");
-					};}.fork;
+					};}.radfork;
 				}
 				{ ("Command not Found: " ++ str1 ++ " " ++ str2).warn }
 				;
