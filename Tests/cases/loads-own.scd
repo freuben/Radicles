@@ -84,7 +84,7 @@
 // a chain load that stops a track load while it fades the whole track out
 // does not leave the track silent: its volume goes back, and it is said
 ~radTest.("a-chain-load-during-a-fade-out-puts-the-volume-back",
-	setup: ["start 2", "fx t 2 pch", "cssave t 2 radtest_ownc", "vol t 2 -12"],
+	setup: ["start 2", ["blk 2 sine", 2], "fx t 2 pch", "cssave t 2 radtest_ownc", "vol t 2 -12"],
 	code: {
 		var lines = List.new, before = Radicles.postCapture;
 		Radicles.postCapture = {|str, channel, source| lines.add(str.asString); before.value(str, channel, source) };
