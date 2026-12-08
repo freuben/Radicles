@@ -121,3 +121,26 @@ Left for later PRs of 5a (the independent review's points included):
   naming the expected error would be tighter.
 - The 400 or so `.warn` messages still go to SuperCollider's messages only;
   moving them to `Radicles.problem` is mechanical work (Opus).
+
+### PR 2: the stress case and the sound checks (8 Dec 2026)
+
+- `Tests/cases/stress.scd`: commands typed while another is still at work.
+  No snapshot (what is posted depends on timing; new test option
+  `snapshot: false`): the mixer's lists, the document check and "no error
+  posted" decide. Seven short tests, and 40 commands chosen at random (the
+  same every run) typed one at a time, with up to 0.2 s between them, and
+  with no time between them.
+- **Seen to fail before turn-taking** (cloud, 8 Dec), which until now was
+  only read from the code: two effects typed together for one strip (the
+  first is listed but is not in its strip); an effect and its removal typed
+  together (the effect stays); an effect for a track that is being removed
+  (listed for a track that is gone, and an error). These are marked known
+  until PR 3. The 40 commands with up to 0.2 s between them passed.
+- `~radSound` and `~radSilent` (in `Tests/RadTest.scd`) read the level of an
+  Ndef's output on the server. 21 existing tests also check what is heard
+  after their commands; a new case `sound` covers sound files, mute, solo,
+  sends and `t rm`. No snapshot changed.
+- Left out of the sound checks: `blk stop` during a `blkload` crossfade (the
+  old sound may go on for the crossfade's time: to be heard and decided);
+  `st 2 8` (the check comes before the fade ends); patterns.
+
