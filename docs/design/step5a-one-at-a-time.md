@@ -192,5 +192,8 @@ Left for later PRs of 5a (the independent review's points included):
   (they call the engine, not the call window; the GUI rebuild), `rec`,
   `fxbypass`, `outmenu`, `inmenu`. A removal with a long fade time of its
   own (`t rm` on a strip given `fade t 1 20`) holds its turn for the fade.
-- **`(a & b)`** types each part as its own command, so parts that add or
-  remove something now run one after another, in the order written.
+- **`(a & b)`** is unchanged: its parts start together, as they always
+  have (two sound files started on one line). The line takes one turn as a
+  whole; inside it the parts run at the same time, so parts that work on
+  the same strip can still get in each other's way, as before. Other
+  commands wait for the whole line.

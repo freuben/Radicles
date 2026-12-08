@@ -231,3 +231,32 @@
 	},
 	snapshot: false
 );
+
+// (a & b): the parts start together, as they always have. The line is one
+// turn: the two files load at the same time (neither waits for the other),
+// and a command typed after the line waits for the whole of it
+~radTest.("an-and-line-starts-its-parts-together",
+	setup: ["start 2"],
+	code: {
+		var both;
+		~radTnType.("(lp 1 drums1 & lp 2 marilyn1)");
+		0.05.wait;
+		~radTnLine = RadTurn.current !? {|turn| turn.what };
+		~radTnQueued = RadTurn.waiting;
+		~radTnType.("fx t 1 1 pch");
+		~radTnAfter = RadTurn.waiting;
+		~radTnSettle.();
+	},
+	check: {
+		var sound;
+		case
+		{ ~radTnLine != "(lp 1 drums1 & lp 2 marilyn1)" } { "at work: " ++ ~radTnLine.cs }
+		{ ~radTnQueued.notEmpty } { "a part of the line waited for the other: " ++ ~radTnQueued.cs }
+		{ ~radTnAfter != ["fx t 1 1 pch"] } { "the command after the line did not wait for it: " ++ ~radTnAfter.cs }
+		{ ~radTnHasFx.(\filterTrack_1_1).not } { "the command after the line was not run" }
+		{ (sound = ~radSound.([\block1, \block2])) != true } { sound }
+		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		{ true }
+	},
+	snapshot: false
+);

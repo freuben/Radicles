@@ -269,9 +269,14 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 							{inputArr.contains("&")} {
 								inputArr = inputArr.replace(" &", "&").replace("& ", "&");
 								arr1 = inputArr.copyRange(1, inputArr.size-2).split($&);
-								arr1.do{|item|
-									{this.callFunc(item);}.defer;
-								};
+								//the parts start together, as they always have: the
+								//line takes one turn as a whole (RadTurn), and its
+								//parts run at the same time inside it
+								RadTurn.take(string, {
+									arr1.do{|item|
+										RadTurn.keep({ this.callFunc(item) }).defer;
+									};
+								});
 							}
 							{inputArr.contains("^")} {
 								inputArr = inputArr.replace(" ^", "^").replace("^ ", "^");
