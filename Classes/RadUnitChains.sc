@@ -184,7 +184,16 @@
 		time = (time ?? { Radicles.ownFade(strip) } ? 0).max(0);
 		//a track load still running on the strip stops (a new load on a
 		//strip stops the old one: it went on moving the strip under this one)
-		this.prStopTrackMorph(strip);
+		//One that was fading the whole track out would leave it silent: its
+		//volume goes back to where it was, and that is said.
+		this.prTrackMorphs[strip.asSymbol] !? {|morph|
+			var back = if(morph[\silentAt].notNil, { morph[\volumeBefore] });
+			this.prStopTrackMorph(strip);
+			if(back.notNil, {
+				("Ndef(" ++ strip.asSymbol.cs ++ ").xset('volume', " ++ back.cs ++ ");").radcode;
+				Radicles.say("the tload on " ++ strip ++ " is stopped by this csload: its volume goes back to " ++ back);
+			});
+		};
 		if(shape == \none or: { time == 0 }, {
 			{
 				//a load still running on the strip or its slots stops first

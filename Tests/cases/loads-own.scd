@@ -81,6 +81,62 @@
 	snapshot: false
 );
 
+// a chain load that stops a track load while it fades the whole track out
+// does not leave the track silent: its volume goes back, and it is said
+~radTest.("a-chain-load-during-a-fade-out-puts-the-volume-back",
+	setup: ["start 2", "fx t 2 pch", "cssave t 2 radtest_ownc", "vol t 2 -12"],
+	code: {
+		var lines = List.new, before = Radicles.postCapture;
+		Radicles.postCapture = {|str, channel, source| lines.add(str.asString); before.value(str, channel, source) };
+		{ Radicles.cW.callFunc("tload t 2 default 8") }.fork(AppClock);
+		2.wait;
+		~radOwnFading = RadUnit.prTrackMorphs[\track2] !? {|morph| morph[\silentAt].notNil } ? false;
+		{ Radicles.cW.callFunc("csload t 2 radtest_ownc none") }.fork(AppClock);
+		0.5.wait;
+		~radOwnSettle.();
+		2.wait;
+		Radicles.postCapture = before;
+		~radOwnPosted = lines;
+	},
+	check: {
+		case
+		{ ~radOwnFading.not } { "the track was not fading out" }
+		{ RadUnit.prTrackMorphs[\track2].notNil } { "the track load went on after csload" }
+		{ Ndef(\track2).nodeMap.at(\volume) != -12 } { "track 2's volume: " ++ Ndef(\track2).nodeMap.at(\volume) }
+		{ ~radOwnPosted.any{|line| line.contains("is stopped by this csload") }.not } { "nothing was said" }
+		{ true }
+	},
+	teardown: ~radOwnClean,
+	snapshot: false
+);
+
+// a block start that waits its turn looks in the Play folder of when it
+// was typed: pl N typed meanwhile does not move it
+~radTest.("a-waiting-start-keeps-its-folder",
+	setup: ["start 2"],
+	code: {
+		var folder = BStore.playFolder;
+		{ Radicles.cW.callFunc("fx t 1 1 pch") }.fork(AppClock);
+		0.02.wait;
+		{ Radicles.cW.callFunc("lp 1 drums1") }.fork(AppClock);
+		0.02.wait;
+		~radOwnWaited = RadTurn.waiting.copy;
+		BStore.playFolder = folder + 1;
+		~radOwnSettle.();
+		2.wait;
+		BStore.playFolder = folder;
+	},
+	check: {
+		var sound;
+		case
+		{ ~radOwnWaited != ["lp 1 drums1"] } { "the start did not wait: " ++ ~radOwnWaited.cs }
+		{ (Block.liveBlocks ? [])[0].isNil } { "block 1 was not started" }
+		{ (sound = ~radSound.([\block1])) != true } { sound }
+		{ true }
+	},
+	snapshot: false
+);
+
 // loads still running stop when the mixer is killed
 ~radTest.("loads-stop-when-the-mixer-goes",
 	setup: ["start 2", "fx t 2 pch", "vol t 2 -12", "tsave t 2 radtest_ownt", "vol t 2 0"],

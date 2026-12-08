@@ -249,7 +249,8 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		// taken for an array of buffers (one per letter)
 		if(blockName.isString, { blockName = blockName.asSymbol });
 		if(buffer.isString, { buffer = buffer.asSymbol });
-		folder = folder ? BStore.playFolder;
+		//(a start that waited its turn: the folder of when it was typed)
+		folder = folder ?? { RadTurn.mine !? {|turn| turn.folder } } ? BStore.playFolder;
 		if(block >= 1, {
 			blockIndex = this.indexOfBlock(block);
 			if(blockIndex.notNil, {

@@ -227,6 +227,9 @@
 		morph = (routine: routine, subs: [], restore: { restores.do(_.value) });
 		this.prTrackMorphs[name] = morph;
 		current = this.readStrip(name, az);
+		//(the volume there was before the fade-out, for a chain load that
+		//stops this load while the track is on its way to silence)
+		morph[\volumeBefore] = (before !? {|m| if(m[\silentAt].notNil, { m[\volumeBefore] }) }) ? current[\volume];
 		//a modulator on the volume goes first: the fade sets the volume itself
 		(current[\mods] ? ())[\volume] !? { ModMap.unmap(Ndef(key), \volume, current[\volume]) };
 		//the preset with a silent volume; its own volume (and a modulator on
