@@ -136,6 +136,7 @@
 		Radicles.postCapture !? {Radicles.postCapture.value(this.asString, \radpost, Radicles.source)};
 		//research code log (off by default)
 		if(RadCodeLog.isOn, {RadCodeLog.add(this.asString, \radpost, Radicles.source)});
+		Radicles.progress; //(5a: waits measure their time limit from the last thing done)
 		if(Radicles.ignorePost.not, {
 			if(type == \doln and: { this.isString.not } and: { this.isKindOf(Collection) }, {
 				// a list: each item on its own line (not the list as one string)
@@ -242,18 +243,27 @@
 	// run, and an error ended the routine of the command, leaving whoever
 	// waited for it waiting. Now the performer is told, on the line after the
 	// code, and the command carries on (the result is nil).
+	// The code runs in a routine of its own, so on a stack of its own: an
+	// error caught by try leaves the stack it was thrown on wrong
+	// (Radicles.guard says how), and that must not be the caller's. A wait
+	// in the code is passed on to the caller's routine.
 	radrun {
-		var func = this.compile, short;
+		var func = this.compile, short, result, step, routine;
 		short = { this.asString.replace(10.asAscii, " ").keep(70) };
 		if(func.isNil, {
 			Radicles.problem("this code is not right and did not run: " ++ short.value);
 			^nil
 		});
-		^try { func.value } {|error|
-			error.reportError;
-			Radicles.problem("this code failed (" ++ error.errorString.replace("ERROR: ", "") ++ "): " ++ short.value);
+		routine = Routine {
+			result = try { func.value } {|error|
+				error.reportError;
+				Radicles.problem("this code failed (" ++ Radicles.errorWords(error) ++ "): " ++ short.value);
+				nil
+			};
 			nil
-		}
+		};
+		while({ (step = routine.next).notNil and: { thisThread.isKindOf(Routine) } }, { step.yield });
+		^result
 	}
 
 	// Log and run code without displaying it: for code a method deliberately

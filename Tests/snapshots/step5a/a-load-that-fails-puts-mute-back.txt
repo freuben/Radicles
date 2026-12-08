@@ -1,6 +1,9 @@
 >> <code>
 == radpost ==
-?
+Ndef('track1').set('mute', 1);
+Ndef('track1').set('mute', 0);
+// !! tload track1: its mute and output are put back as they were
+// !! tload track1 failed: Message 'keys' not understood.
 == radpostcont ==
 (none)
 

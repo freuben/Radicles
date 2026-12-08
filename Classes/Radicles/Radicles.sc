@@ -4,7 +4,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	<>ignorePost=false, <>ignorePostcont=false, <>postCapture, <>colorCritical, <>colorMeter, <>colorWarning,
 	<>colorTrack, <>colorBus, <>colorMaster, <>colorTextField, <>cW, <aZ, <excludeLibs,
 	<>filesPath, <>soundFilePath, <>postWindow, <>postWindowCont, <>oscCodeCont=true, <>beatsFuncArr, traceFunc, <>liveBlockArr, <>modelNum=0, <>codeTime=0, <>codeDev=0, heldFades,
-	<>waitLimit = 10, <problems;
+	<>waitLimit = 10, <problems, lastProgress;
 	/*	<>numOutputs = 16, <>numInputs = 16, <>numBuffers = 512, <>numBuses = 1024,
 	<>numControlBuses=16384, <>memorySize=409600, <>sampleRate=41000, */
 
@@ -175,10 +175,27 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// commands post (the post window, the document, the code log, OSC), as a
 	// comment, so that what is posted stays code.
 	*problem {arg string;
-		string = string.asString;
+		var lines = [], line = "// !!", limit = (lineSize ? 68) - 2;
+		string = string.asString.replace(10.asAscii, " ");
 		problems = (problems ? []).add(string).keep(-50);
-		("// !! " ++ string.replace(10.asAscii, " ")).radpost;
+		//(long ones on several lines, each a comment: the post window's own
+		//folding would leave the lines after the first as code)
+		string.split($ ).do{|word|
+			if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
+				lines = lines.add(line); line = "//   " });
+			line = line ++ " " ++ word };
+		lines.add(line).do{|item| item.radpost };
 	}
+
+	// an error in a few words: its first line, without "ERROR: " (the hint
+	// SuperCollider adds on a second line is left to its own messages)
+	*errorWords {arg error;
+		^error.errorString.split(10.asAscii).first.replace("ERROR: ", "")
+	}
+
+	// something was done (code was posted, a wait was answered): waits
+	// measure their time limit from here
+	*progress { lastProgress = Main.elapsedTime }
 
 	// the time a wait is given: the limit, and the longest fade time in use
 	// on top (what is waited for may fade something out first)
@@ -192,10 +209,19 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// Run func; if it fails the error is posted as SuperCollider posts it,
 	// the performer is told what failed, and onFail is called (the action
 	// someone is waiting for), so that a failure is never a silence.
+	//
+	// ONLY as the whole body of a forked routine: { Radicles.guard(...) }.fork.
+	// In SuperCollider 3.14.1 an error caught by try in the middle of an
+	// expression (left = left ++ this.method, and the method fails) leaves
+	// that expression's values on the stack, and the code that called the
+	// try then goes wrong in ways that have nothing to do with the error
+	// (checked 8 Dec 2026). Nothing returns from a routine's whole body, so
+	// there it does no harm. Code that must carry on after a failure runs
+	// on a stack of its own instead (String:radrun).
 	*guard {arg what, onFail, func;
 		^try { func.value } {|error|
 			error.reportError;
-			this.problem(what ++ " failed: " ++ error.errorString.replace("ERROR: ", ""));
+			this.problem(what ++ " failed: " ++ this.errorWords(error));
 			onFail.value;
 			nil
 		}
@@ -204,20 +230,28 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// cond.wait with the time limit. what: the thing waited for, in words
 	// the performer can read ("adding a block"). Returns false when the
 	// limit ran out. Call inside a Routine, as cond.wait.
+	// The limit is on nothing happening, not on the whole wait: a wait for
+	// something made of many steps (every effect of a session) goes on for
+	// as long as code is posted or other waits are answered, and runs out
+	// only when nothing has happened for the time allowed.
 	*await {arg cond, what = "a step";
-		var late = false, done = false, allowance;
+		var late = false, done = false, allowance, start = Main.elapsedTime;
 		if(cond.test.value == true, { ^true });
 		allowance = this.waitAllowance;
 		//(SystemClock: seconds whatever the routine's clock and tempo; the
 		//waiting routine is resumed on its own clock)
 		SystemClock.sched(allowance, {
-			if(done.not, { late = true; cond.test = true; cond.signal });
-			nil });
+			var idle = Main.elapsedTime - ((lastProgress ? start).max(start));
+			case
+			//answered (also when the routine has not been resumed yet)
+			{ done or: { cond.test.value == true } } { nil }
+			{ idle < allowance } { (allowance - idle).max(0.05) }
+			{ late = true; cond.test = true; cond.signal; nil } });
 		cond.wait;
 		done = true;
 		if(late, {
-			this.problem(what ++ " did not finish in " ++ allowance.round(0.1)
-				++ " seconds: carrying on without it") });
+			this.problem(what ++ " did not finish (nothing happened for " ++ allowance.round(0.1)
+				++ " seconds): carrying on without it") }, { this.progress });
 		^late.not
 	}
 

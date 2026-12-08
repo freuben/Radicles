@@ -80,9 +80,11 @@
 			("tload: shape is xfade, glide or none, not " ++ shape).warn; ^false });
 		if(shape == \none or: { time == 0 }, {
 			{
-				this.prStopTrackMorph(name);
-				this.applyTrack(type, num, track, nosrc, nofx, az);
-				action.();
+				Radicles.guard("tload " ++ name, action, {
+					this.prStopTrackMorph(name);
+					this.applyTrack(type, num, track, nosrc, nofx, az);
+					action.();
+				});
 			}.fork(AppClock);
 			^true
 		});
@@ -90,7 +92,13 @@
 		if(kind == \track and: { nosrc.not } and: { track[\source].notNil }, {
 			var whole = this.prWholeFade(num, track, az);
 			if(whole.notNil, {
-				{ this.prFadeWholeTrack(whole, type, num, track, time, nofx, action, az) }.fork(AppClock);
+				{
+					Radicles.guard("tload " ++ name, {
+						//the fade times it held go back, and it is off the list
+						this.prTrackMorphs[name] !? {|morph| morph[\restore].value; trackMorphs.removeAt(name) };
+						action.();
+					}, { this.prFadeWholeTrack(whole, type, num, track, time, nofx, action, az) });
+				}.fork(AppClock);
 				^true
 			});
 		});
@@ -99,6 +107,7 @@
 			//a load that fails part way (5a) says so, puts the times and fade
 			//times back, and still calls back
 			Radicles.guard("tload " ++ name, {
+				subs.do{|sub| sub.stop }; //the glides still running
 				restores.do(_.value);
 				if(this.prTrackMorphs[name] === morph, { trackMorphs.removeAt(name) });
 				action.();

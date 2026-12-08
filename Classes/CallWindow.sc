@@ -215,7 +215,12 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 							this.callFunc(("numberID " ++ string), postWin, postWhere, postType, postBool);
 						};
 					}, {
-						Radicles.problem("no command called " ++ inputArr[0] ++ " (typed: " ++ string ++ ")");
+						if(["numberID", "arrayID"].includesEqual(inputArr[0].asString), {
+							Radicles.problem("no command starts with a number or a list (typed: "
+								++ string.asString.copyToEnd(inputArr[0].size + 1) ++ ")");
+						}, {
+							Radicles.problem("no command called " ++ inputArr[0] ++ " (typed: " ++ string ++ ")");
+						});
 					});
 				}, {
 					selectItem = selectArr.select({|item| item[1] == typeArr}).unbubble;

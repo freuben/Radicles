@@ -23,6 +23,7 @@
 		{ ~rad5aTook < 0.9 or: { ~rad5aTook > 3 } } { "it took " ++ ~rad5aTook.round(0.01) ++ " seconds, not 1" }
 		{ ~rad5aInTime != true } { "the wait that was answered returned " ++ ~rad5aInTime.cs }
 		{ Radicles.problems.size != 1 } { "said: " ++ Radicles.problems.cs }
+		{ ~rad5aSays.(0, "a step that never ends did not finish").not } { "said: " ++ Radicles.problems.cs }
 		{ true }
 	}
 );
@@ -98,19 +99,42 @@
 
 // a tload that fails part way: the strip's mute goes back to what it was
 // (the preset mutes first, so it was left muted), it is said, and the load
-// still returns
+// still calls back
 ~radTest.("a-load-that-fails-puts-mute-back",
 	setup: ["start 2"],
 	code: {
-		~rad5aLeft = RadUnit.applyTrack(\track, 1, (mute: 1, sends: 5));
-		~rad5aReturned = true },
+		var cond = Condition(false);
+		RadUnit.morphTrack(\track, 1, (mute: 1, sends: 5), 0, \none, action: { cond.test = true; cond.signal });
+		~rad5aBack = Radicles.await(cond, "the load") },
 	check: {
 		var strip = RadUnit.readStrip(\track1, Radicles.aZ);
 		case
-		{ ~rad5aReturned != true } { "the load did not return" }
+		{ ~rad5aBack != true } { "the load did not call back" }
 		{ strip[\mute] == 1 } { "track 1 is left muted" }
 		{ Radicles.problems.any{|said| said.contains("tload track1 failed") }.not } { "said: " ++ Radicles.problems.cs }
-		{ Radicles.problems.any{|said| said.contains("mute and output as they were before") }.not } { "said: " ++ Radicles.problems.cs }
+		{ Radicles.problems.any{|said| said.contains("mute and output are put back") }.not } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	},
+	errors: true
+);
+
+// code that fails in the middle of a line does not upset the code that
+// called it: in SuperCollider 3.14.1 an error caught by try leaves the
+// values of the line it was thrown in on the stack, and the caller then
+// goes wrong (a value where a name should be). Failed code runs on a stack
+// of its own.
+~radTest.("failed-code-leaves-the-caller-right",
+	code: {
+		var list = [1];
+		list = list ++ ["[2] ++ 5.radNoSuchThing".radcode];
+		~rad5aList = list;
+		~rad5aSum = 3 + "4 + 5.radNoSuchThing".radcode.isNil.binaryValue;
+		~rad5aWaited = "0.1.wait; 7".radcode },
+	check: {
+		case
+		{ ~rad5aList != [1, nil] } { "the list: " ++ ~rad5aList.cs }
+		{ ~rad5aSum != 4 } { "the sum: " ++ ~rad5aSum.cs }
+		{ ~rad5aWaited != 7 } { "code with a wait returned " ++ ~rad5aWaited.cs }
 		{ true }
 	},
 	errors: true
