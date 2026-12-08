@@ -58,15 +58,23 @@
 		~radTnType.("fx t 1 1 pch");
 		~radTnType.("vol t 1 -12");
 		~radTnType.("snd t 1 1 1 -20"); //the send is there: only its level moves
-		~radTnStill = RadTurn.current !? {|turn| turn.what };
-		~radTnVol = Ndef(\track1).get(\volume);
 		~radTnWaiting = RadTurn.waiting;
+		//(the volume is set a moment after it is typed: which command is
+		//at work when it arrives)
+		~radTnStill = nil;
+		block {|break|
+			300.do{
+				~radTnVol = Ndef(\track1).get(\volume);
+				if(~radTnVol == -12, { ~radTnStill = RadTurn.current !? {|turn| turn.what }; break.value });
+				0.01.wait;
+			};
+		};
 		~radTnSettle.();
 	},
 	check: {
 		case
-		{ ~radTnStill != "fx t 1 1 pch" } { "the effect was not still being made: " ++ ~radTnStill.cs }
-		{ ~radTnVol != -12 } { "the volume waited: " ++ ~radTnVol }
+		{ ~radTnVol != -12 } { "the volume was not set: " ++ ~radTnVol }
+		{ ~radTnStill != "fx t 1 1 pch" } { "the volume waited for the effect (at work when it was set: " ++ ~radTnStill.cs ++ ")" }
 		{ ~radTnWaiting.notEmpty } { "waiting: " ++ ~radTnWaiting.cs }
 		{ RadUnit.readStrip(\track1)[\sends] != (bus1: (level: -20)) } { "sends: " ++ RadUnit.readStrip(\track1)[\sends].cs }
 		{ true }
