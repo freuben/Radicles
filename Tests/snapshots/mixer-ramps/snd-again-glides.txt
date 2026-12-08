@@ -1,0 +1,6 @@
+>> <code>
+== radpost ==
+Ndef('busIn1').set('vol1', -inf, 'ramp1', 4);
+== radpostcont ==
+(none)
+

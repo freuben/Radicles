@@ -1085,8 +1085,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	bus {arg trackNum=1, busNum=1, mix=1, trackType=\track, action, setVal=true;
-		var numChan, busTag, ndefCS1, ndefCS2, ndefCS3, funcBus, thisBusArr,
-		busAdd, argIndex, thisBusLabel, added = false;
+		var numChan, busTag, ndefCS1, ndefCS2, levelCS, funcBus, thisBusArr,
+		busAdd, argIndex, thisBusLabel, added = false, rise = false;
 		{
 			thisBusLabel = ("inBus" ++ busNum).asSymbol;
 			/*"thisBusLabel ".post; thisBusLabel.postln;*/
@@ -1124,28 +1124,49 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				inputs = inputs.add( [busTag, busArr[busNum-1][1]]);
 			});
 			funcBus = busArr[busNum-1][1].busFunc;
-			ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
 			server.sync;
-			ndefCS2.radcode;
-			server.sync;
+			//the send's time and level go into the Ndef before its function does,
+			//so the synth is made with them. Set afterwards, the level could
+			//reach the server before the synth existed and be lost: the send
+			//stayed silent while Radicles showed its level (seen in the cloud,
+			//27 Nov and 7 Dec 2026).
+			argIndex = busArr[busNum-1][1].indexOf(Ndef((trackType.asString ++ trackNum).asSymbol));
 			//a send made after mixlag N: its time for typed values starts at N
-			//(not when a preset or session makes it: its saved time follows)
-			if(added and: { setVal } and: { Radicles.mixLag != Assemblage.shortLag }, {
-				argIndex = busArr[busNum-1][1].indexOf(Ndef((trackType.asString ++ trackNum).asSymbol));
-				if(argIndex.notNil, {
-					("Ndef(" ++ busTag.cs ++ ").set(" ++ ("lag" ++ (argIndex+1)).asSymbol.cs ++ ", "
-						++ Radicles.mixLag ++ ");").radcode;
-				});
+			//(not when a preset or session makes it: its saved time follows),
+			//and it rises to its level over that time
+			rise = added and: { setVal } and: { argIndex.notNil }
+			and: { Radicles.mixLag != Assemblage.shortLag };
+			//a typed move: over the send's own time (sndlag), not the last move's
+			levelCS = { "Ndef(" ++ busTag.cs ++ ").set(" ++ this.rampArgs(Ndef(busTag),
+				("vol" ++ (argIndex+1)).asSymbol, mix,
+				this.stripControl(Ndef(busTag), ("lag" ++ (argIndex+1)).asSymbol),
+				("ramp" ++ (argIndex+1)).asSymbol) ++ ");" };
+			if(rise, {
+				("Ndef(" ++ busTag.cs ++ ").set(" ++ ("lag" ++ (argIndex+1)).asSymbol.cs ++ ", "
+					++ Radicles.mixLag ++ ", " ++ ("vol" ++ (argIndex+1)).asSymbol.cs
+					++ ", -inf);").radcode;
+			}, {
+				if(setVal, { levelCS.value.radcode });
 			});
-			if(setVal, {
-				/*"setVal ".post; setVal.postln;*/
-				argIndex = busArr[busNum-1][1].indexOf(Ndef((trackType.asString ++ trackNum).asSymbol));
-				//a typed move: over the send's own time (sndlag), not the last move's
-				ndefCS3 = "Ndef(" ++ busTag.cs ++ ").set(" ++ this.rampArgs(Ndef(busTag),
-					("vol" ++ (argIndex+1)).asSymbol, mix,
-					this.stripControl(Ndef(busTag), ("lag" ++ (argIndex+1)).asSymbol),
-					("ramp" ++ (argIndex+1)).asSymbol) ++ ");";
-				ndefCS3.radcode;
+			//snd typed again for a sender that is already there: the function is
+			//the same, so only the level moves, over the send's time. Making the
+			//function again would start a new synth at the new level and
+			//crossfade to it: no glide.
+			if(added or: { Ndef(busTag).source.isNil }, {
+				//(worked out after the sets: it sets the Ndef's values again once
+				//the function is in, and must not put an older level back)
+				ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
+				ndefCS2.radcode;
+			});
+			server.sync;
+			if(rise, {
+				//the rise is a move of a synth that must be there already.
+				//JITLib sends the synth from a routine of its own, after its own
+				//sync: wait for that routine to have gone before ours, then sync
+				//after it, so the move cannot arrive before the synth
+				(server.latency + 0.1).wait;
+				server.sync;
+				levelCS.value.radcode;
 			});
 			action.();
 		}.fork;
