@@ -244,3 +244,26 @@ After the independent review (9 Dec 2026), also:
     though it only moves a level (sends are found by slot).
   - A session `load` now holds its turn (it did not); no test has a saved
     session to load yet.
+
+### PR 4: loads carry their own, and stop when their strip is taken (9 Dec 2026)
+
+- **The time** was already the load's own: since "Time in Radicles" (19 Nov)
+  a load holds the fade time of the things it loads onto
+  (`Radicles.holdFade`) and no longer sets `Radicles.fadeTime`. Nothing to
+  change.
+- **The folder.** A block preset whose sound file is in another Play folder
+  than the one in use used to change `BStore.playFolder` while the block
+  started and put the old one back, so a folder chosen meanwhile was lost.
+  The start now carries the folder (`Block.play(… folder:)`, down to
+  `BStore.add`, `addAll`, `addRaw`, `getPlayPath`), and the session's is
+  never touched. A block start also keeps the folder that was in use when
+  it was typed, whatever is chosen while its file loads.
+- **Stopping what is still running.** Already there when the review's
+  finding was taken up: removing a track or bus, removing or replacing an
+  effect, stopping or removing a block each stop the loads running on
+  them. Added: `csload` on a strip stops a `tload` still running on it (it
+  went on moving the strip under the new load), and killing the mixer
+  stops every load running on it.
+- **Left as it is:** `fxload` or `blkload` during a `tload` of the same
+  track does not stop the track load; the track load goes on with the
+  rest. A send's glide to a bus that is removed meanwhile is not stopped.

@@ -199,16 +199,14 @@
 			(unit[\args] ? ()).keysValuesDo{|key, value|
 				if(value.isKindOf(Dictionary).not, { pairs = pairs ++ [key, value] }) };
 			//a sound file is found in its own Play folder, which may not be the
-			//one in use: use it while the block starts, then put it back
+			//one in use: the start carries it (the folder in use was changed
+			//for the start and put back, so one typed meanwhile was lost)
 			folder = this.prBufferForms(unit[\buffer]).detect{|form|
 				form.isKindOf(Dictionary) and: { form[\folder].notNil } } !? {|form| form[\folder] };
-			before = BStore.playFolder;
-			if(folder.notNil, { BStore.playFolder = folder });
 			cond = Condition(false);
 			Block.play(block, unit[\def], Block.bufferArgOf(unit[\buffer]), pairs, unit[\data],
-				action: { cond.test = true; cond.signal });
+				action: { cond.test = true; cond.signal }, folder: folder);
 			Radicles.await(cond, "starting the block");
-			BStore.playFolder = before;
 			current = this.readBlock(tag);
 			if(current.isNil, { ("Block " ++ block ++ " did not start again").warn; ^false });
 		});

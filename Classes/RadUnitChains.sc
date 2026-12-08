@@ -182,6 +182,9 @@
 		if([\xfade, \glide, \none].includes(shape).not, {
 			("csload: shape is xfade, glide or none, not " ++ shape).warn; ^false });
 		time = (time ?? { Radicles.ownFade(strip) } ? 0).max(0);
+		//a track load still running on the strip stops (a new load on a
+		//strip stops the old one: it went on moving the strip under this one)
+		this.prStopTrackMorph(strip);
 		if(shape == \none or: { time == 0 }, {
 			{
 				//a load still running on the strip or its slots stops first

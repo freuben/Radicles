@@ -237,7 +237,9 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		^startTickets.notNil and: { startTickets[key] == ticket };
 	}
 
-	*play {arg block=1, blockName, buffer, extraArgs, data, sync=false, xfade=true, action;
+	// folder: the Play folder its sound file is in; the one in use when the
+	// command is given if none is named, whatever is typed while it loads
+	*play {arg block=1, blockName, buffer, extraArgs, data, sync=false, xfade=true, action, folder;
 		var blockFunc, blockIndex, ndefCS, blockFuncString,
 		storeType, dataString, cond, bufferArr, bufferID, bufInfo, bstoreSize, bufStrings, bufLoaded, bufWait,
 		pattArr, extraPattCount, bufIndex, bufString, bufIDs, extraArgsBool, thisExcludeLibs,
@@ -247,6 +249,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		// taken for an array of buffers (one per letter)
 		if(blockName.isString, { blockName = blockName.asSymbol });
 		if(buffer.isString, { buffer = buffer.asSymbol });
+		folder = folder ? BStore.playFolder;
 		if(block >= 1, {
 			blockIndex = this.indexOfBlock(block);
 			if(blockIndex.notNil, {
@@ -304,7 +307,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 											if(data.notNil, {
 												this.readWavetable(data, buf);
 											});
-										});
+										}, folder);
 										server.sync;
 										//wait for the buffer (at most 5 s), so the block's code is
 										//posted with the buffer's name instead of \buffer
@@ -376,7 +379,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 													};
 												});
 											});
-										});
+										}, folder);
 										Radicles.await(cond, "loading the block's buffers");
 										server.sync;
 										/*nodeTime.wait;*/
@@ -489,7 +492,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 								liveBlocks[blockIndex] = [blocks[blockIndex][0], blockName, bufferID, data];
 								//document (step 2): the buffer by what it is, then the unit
 								this.prSetBufferForm(startKey, blockName, bufferID ?? {
-									if(buffer.isArray and: { [\alloc, \play, \cue].includes(buffer[0]) }, { buffer }) });
+									if(buffer.isArray and: { [\alloc, \play, \cue].includes(buffer[0]) }, { buffer }) }, folder);
 								RadUnit.sync(startKey);
 								if(aZ.notNil, { aZ.updateSourceWin(ndefs[blockIndex].key); aZ.refreshSourceSlots });
 							});
@@ -503,7 +506,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				//made replaces this one
 				making = making ?? { IdentityDictionary.new };
 				if(making[block].isNil, {
-					making[block] = [blockName, buffer, extraArgs, data, sync, xfade, action];
+					making[block] = [blockName, buffer, extraArgs, data, sync, xfade, action, folder];
 					{
 						var args;
 						this.make(block);
@@ -514,7 +517,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					//(the start this one replaces is not made: who waits for
 					//it carries on)
 					making[block][6].value;
-					making[block] = [blockName, buffer, extraArgs, data, sync, xfade, action];
+					making[block] = [blockName, buffer, extraArgs, data, sync, xfade, action, folder];
 				});
 			});
 		}, {
@@ -1160,9 +1163,9 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 
 	// remember the buffer of a block that just started, by what it is (the
 	// Play folder can change later); blocks without a buffer have none
-	*prSetBufferForm {arg key, blockName, id;
+	*prSetBufferForm {arg key, blockName, id, folder;
 		liveBuffers = liveBuffers ?? { IdentityDictionary.new };
-		liveBuffers[key] = if(blockName == \pattern, { nil }, { this.bufferForm(id) });
+		liveBuffers[key] = if(blockName == \pattern, { nil }, { this.bufferForm(id, folder) });
 	}
 
 	// what Block.play takes to load a buffer form again: a file's name, a

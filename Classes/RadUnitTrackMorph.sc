@@ -45,6 +45,12 @@
 		});
 	}
 
+	// every load running on the mixer stops (the mixer is going: asm kill)
+	*prStopMixerLoads {|az|
+		this.prTrackMorphs.keys.asArray.do{|name| this.prStopTrackMorph(name) };
+		az !? { az.prStopAllMorphs };
+	}
+
 	// the volume set by the performer on a strip while its whole-track
 	// fade-out is on its way: they have changed their mind. The load stops
 	// and the track stays as it is, its source and effects on (Federico, 20
