@@ -262,13 +262,17 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					}, {
 						synthFunc = synthArr[index].filterFunc(dest);
 					});
-					ndefCS = this.ndefPrepare(Ndef(ndefArr[index]), synthFunc);
+					//the stage's code is made when it is run, not here: it
+					//carries the stage's values, and one typed while the
+					//stages before it were being rebuilt was put back to
+					//what it had been (a vol typed while an effect was made)
+					ndefCS = { this.ndefPrepare(Ndef(ndefArr[index]), synthFunc) };
 				}, {
 					synthArr[index].radpost;
 				});
 				intArr = intArr.add(ndefCS);
 			};
-			intArr.reverse.do{|item| item.radcode; server.sync };
+			intArr.reverse.do{|item| item.value.radcode; server.sync };
 			action.();
 		}.radfork;
 	}
