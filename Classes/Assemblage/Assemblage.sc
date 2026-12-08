@@ -510,9 +510,14 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	//   is smooth;
 	// - the function must go steadily up or steadily down, so that a value
 	//   has one place on the range.
+	// - when every step is a whole number (bits, a ratio rounded to 1) the
+	//   steps are the values themselves, not rounding for the display: the
+	//   path also gives the size of a step (its third item, nil otherwise),
+	//   and a move goes through the whole numbers one after the other, as the
+	//   slider would (8 Dec 2026).
 	// (docs/design/lags-blocks-effects.md, decision 2)
 	*specPath {arg range, func;
-		var key, spec, places, values, steps, nodes, pick, signs;
+		var key, spec, places, values, steps, nodes, pick, signs, whole;
 		if(func.def.sourceCode.isNil, { ^nil });
 		key = (range.cs ++ func.def.sourceCode ++ this.specPathSteps).asSymbol;
 		specPaths = specPaths ?? { IdentityDictionary.new };
@@ -536,13 +541,17 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		//steadily up or steadily down, at every step
 		signs = steps.collect(_[1]).differentiate.drop(1).sign;
 		if(signs.every(_ == 1).not and: { signs.every(_ == -1).not }, { ^nil });
+		//whole numbers all the way: the size of a step (worked out from every
+		//step, before the path is thinned to 65 points)
+		if(steps.every{|step| step[1].frac == 0 }, {
+			whole = steps.collect(_[1]).differentiate.drop(1).abs.asInteger.reduce(\gcd) });
 		nodes = steps.collect{|step, index|
 			[case { index == 0 } { 0.0 } { index == (steps.size - 1) } { 1.0 } { (step[0] + step[2]) / 2 / 2048 }, step[1]] };
 		//at most 65 points
 		if(nodes.size > 65, {
 			pick = (0..64).collect{|index| (index * (nodes.size - 1) / 64).round.asInteger };
 			nodes = pick.collect{|index| nodes[index] } });
-		specPaths[key] = nodes.flop;
+		specPaths[key] = nodes.flop ++ [whole];
 		^specPaths[key]
 	}
 
@@ -550,16 +559,18 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	// (called from the code rampUnit makes, as the effect or block is built).
 	// The value's place on the range is found on the path, the ramp runs
 	// between places, and the path gives the value back. While nothing moves
-	// the value is passed as it is.
+	// the value is passed as it is. A path of whole numbers gives whole
+	// numbers on the way too.
 	*specRamp {arg value, ramp, range, func;
-		var path = this.specPath(range, func), places, values, sign, place, moved;
+		var path = this.specPath(range, func), places, values, sign, place, moved, out;
 		if(path.isNil, { ^value });
 		places = path[0]; values = path[1];
 		sign = (values.last - values.first).sign;
 		place = IEnvGen.kr(Env(places, (values * sign).differentiate.drop(1)), (value * sign) - (values.first * sign));
 		moved = VarLag.kr(place, ramp.max(ControlDur.ir), warp: \lin);
-		^Select.kr((ramp > 0) * ((moved absdif: place) > 0),
-			[value, IEnvGen.kr(Env(values, places.differentiate.drop(1)), moved)])
+		out = IEnvGen.kr(Env(values, places.differentiate.drop(1)), moved);
+		path[2] !? {|step| out = (out - values.first).round(step) + values.first };
+		^Select.kr((ramp > 0) * ((moved absdif: place) > 0), [value, out])
 	}
 
 	// the time controls of a unit with too many parameters for them to be

@@ -30,6 +30,10 @@ used and must not change how library files are written.
    - rounding in the function that leaves 30 steps or more across the range
      is for the display, and is left out of the move (`pch`'s 0.4 is 60
      steps). The move ends on the value typed or saved;
+   - when every step is a whole number (`bits`, `p`, a `ratio` or a
+     frequency rounded to 1) the steps are the values themselves: the move
+     goes through the whole numbers one after the other, as the slider
+     would, 8, 7, 6 and not 7.4 (decided 8 Dec 2026);
    - fewer than 30 steps are real steps (a switch, a choice, a bus or track
      number: 24 steps at most in the libraries): the value jumps;
    - the function must go steadily up or steadily down; one that does not
@@ -96,8 +100,9 @@ used and must not change how library files are written.
   travel have 31 or more. No function fails to give a path.
 - **Whole numbers that travel under the 30-step rule:** `bits` (0 to 31),
   `p` (2 to 64), `numharm` (0 to 70), `ratio` (10 to 100), `rate` and `freq`
-  rounded to 1. During a move they pass through values between the whole
-  numbers; the move ends on the typed value.
+  rounded to 1. Until 8 Dec 2026 they passed through values between the
+  whole numbers during a move; now they go from whole number to whole
+  number.
 - **Close to the line:** `pitchRatio` on a range of -6 to 6 has 31 steps
   (it travels); `sinekey`'s `key` (0 to 23) has 24 (it jumps).
 - **Processor cost** (offline renders as on 22 Nov, 30 pitch shifters with 5
