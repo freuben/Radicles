@@ -147,6 +147,42 @@
 	}
 );
 
+// A spec whose steps are all whole numbers (8 Dec 2026): the steps are the
+// values themselves, so a move goes through the whole numbers one after the
+// other, as the slider would (bits 8, 7, 6, not 7.4). Rounding for the
+// display (pch, a ratio rounded to 0.1) stays a smooth move.
+~radTest.("whole-numbers-travel-in-steps",
+	setup: ["start 2"],
+	code: {
+		var bus = Bus.control(Server.default, 1), synth, cond, path = {|range, func| Assemblage.specPath(range, func) };
+		~radUlWhole = [
+			path.([0, 31], {|val| val.round }), path.([10, 100, \exp], {|val| val.round(1) }),
+			path.([2000, 20000, \exp], {|val| val.round(10) }),
+			path.([-12, 12], {|val| val.round(0.4).midiratio }), path.([1, 30, \exp], {|val| val.round(0.1) })
+		].collect{|item| item !? { item[2] } };
+		synth = ("{arg bits = 24, bitsRamp = 0; Out.kr(" ++ bus.index ++ ", "
+			++ Assemblage.rampCode(\bits, [0, 31], {|val| val.round }) ++ ") }").interpret.play;
+		Server.default.sync; 0.3.wait;
+		Server.default.makeBundle(nil, { synth.set(\bits, 4, \bitsRamp, 4) });
+		//read on the way, at moments that are not where a step would fall by chance
+		~radUlSteps = 12.collect{
+			0.23.wait; cond = Condition.new;
+			bus.get{|v| ~radUlStep = v; cond.unhang }; cond.hang;
+			~radUlStep };
+		1.8.wait; cond = Condition.new;
+		bus.get{|v| ~radUlEnd = v; cond.unhang }; cond.hang;
+		synth.free; bus.free },
+	check: {
+		case
+		{ ~radUlWhole != [1, 1, 10, nil, nil] } { "the steps of bits, ratio by 1, fMax by 10, pch, ratio by 0.1: " ++ ~radUlWhole.cs }
+		{ ~radUlSteps.any{|value| value.frac != 0 } } { "on the way: " ++ ~radUlSteps.round(0.01).cs }
+		{ ~radUlSteps.asSet.size < 6 } { "few values on the way: " ++ ~radUlSteps.cs }
+		{ ~radUlSteps.differentiate.drop(1).any{|d| d > 0 } } { "not steadily down: " ++ ~radUlSteps.cs }
+		{ ~radUlEnd != 4 } { "at the end: " ++ ~radUlEnd }
+		{ true }
+	}
+);
+
 // in Radicles: pch's parameters are made with their ramps, switch on, and a
 // typed pitch carries its time
 ~radTest.("function-spec-in-an-effect",

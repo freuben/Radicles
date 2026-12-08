@@ -6,6 +6,11 @@ index, so a decision can be found without reading a conversation.
 
 | Date | Decision | Where |
 | --- | --- | --- |
+| 8 Dec 2026 | `tlag t 4` means every track, as `vollag t 4` does. | `status.md`, Open; not yet built |
+| 8 Dec 2026 | Whole-number parameters travel as the slider would move them, with the spec's rounding or function applied. | same |
+| 8 Dec 2026 | A warning when a library file fails to load. Library files: eventually one file per unit (design note needed, not urgent). | same; `design/draft-library-files.md` |
+| 8 Dec 2026 | `afterImprovLag` and `afterImprovLag2` keep their names for now. | RadiclesLibs #3 |
+| 8 Dec 2026 | Tests run in the cloud; the dev Mac only writes new or changed snapshots; Mac runs are collected and asked for once. | `status.md`, Test suite |
 | 18 Nov 2026 | The Ndefs own the values; the document tracks structure and what a session needs. The "ownership switch" is dropped. | `implementation-plan.md`, "Order of work after the 18 Nov review" |
 | 18 Nov 2026 | Sessions before the GUI rebuild; the GUI later, as a client (another computer, perhaps a browser). Points after sessions. | same |
 | 18 Nov 2026 | A command during a load or a morph: structural commands wait their turn; a value command wins for its own parameter; a new load or morph on the same strip stops the old one. | same; built in 5a |
