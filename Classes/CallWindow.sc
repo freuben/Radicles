@@ -21,7 +21,7 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 
 		if(window.isNil, {
 			("You must provide a window as first argument, " ++
-				"otherwise use the .window class method").warn;
+				"otherwise use the .window class method").radwarn;
 		}, {
 			callwin = window;
 			text = TextView(window.asView, bounds).focus(true);
@@ -349,7 +349,7 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 				.and(function.isFunction).and(description.isString), {
 					if(replace, {
 						if(storeArr[storeIndex].select({|item| item.atAll([0,1]) == [cmdID, cmdTypes]}).isEmpty, {
-							"Command doesn't exist - try without replacing".warn;
+							"Command doesn't exist - try without replacing".radwarn;
 						}, {
 							storeArr[storeIndex].do({|item, index|
 								if(item.atAll([0,1]) == [cmdID, cmdTypes], {
@@ -362,11 +362,11 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 							storeArr[storeIndex] = storeArr[storeIndex].add([cmdID, cmdTypes, function, description]);
 						}, {
 							([cmdID, cmdTypes].asString ++
-								" - command already exists - remove old command to add new one").warn;
+								" - command already exists - remove old command to add new one").radwarn;
 						});
 					});
 				}, {
-					"Wrong syntax - should be symbol, array, function, string".warn;
+					"Wrong syntax - should be symbol, array, function, string".radwarn;
 			});
 		});
 	}

@@ -140,16 +140,16 @@
 		var path, data, track, bad;
 		if(name.asSymbol == \default and: { this.findTrackPresetPath(name).isNil }, { ^this.defaultTrack });
 		path = this.findTrackPresetPath(name);
-		if(path.isNil, { ("No track preset " ++ name).warn; ^nil });
+		if(path.isNil, { ("No track preset " ++ name).radwarn; ^nil });
 		data = RadDoc.readData(File.readAllString(path), path);
 		if(data.isNil, { ^nil });
 		track = data[\track];
 		if(data[\type] != \track or: { track.isKindOf(Dictionary).not }, {
-			("RadUnit: " ++ path ++ " is not a track preset").warn; ^nil });
+			("RadUnit: " ++ path ++ " is not a track preset").radwarn; ^nil });
 		track[\chain] = this.prValidChain(track[\chain] ? (fx: ()), "Track preset " ++ name);
 		track[\output] !? {|out|
 			if([\master, \none].includes(out).not, {
-				("Track preset " ++ name ++ ": output " ++ out.cs ++ " is not master or none; left out").warn;
+				("Track preset " ++ name ++ ": output " ++ out.cs ++ " is not master or none; left out").radwarn;
 				track.removeAt(\output);
 			});
 		};
@@ -159,7 +159,7 @@
 					(try { SynthFile.read(\block, unit[\def]) } { nil }).isNil } };
 			if(bad.notEmpty, {
 				("Track preset " ++ name ++ ": left out source(s) " ++
-					bad.collect{|unit| (unit !? { unit[\def] }).asString }.join(", ") ++ " (not a block this Radicles has)").warn;
+					bad.collect{|unit| (unit !? { unit[\def] }).asString }.join(", ") ++ " (not a block this Radicles has)").radwarn;
 				track[\source] = source.reject{|unit| bad.includes(unit) };
 			});
 		};
@@ -173,13 +173,13 @@
 	*saveTrackPreset {|type, num, name, action, az|
 		var track, write;
 		az = az ? Radicles.aZ;
-		if(az.isNil, { "could not find assemblage".warn; ^nil });
+		if(az.isNil, { "could not find assemblage".radwarn; ^nil });
 		if(this.validPresetName(name).not, {
-			("Preset names use letters, digits, - and _ only: " ++ name).warn; ^nil });
+			("Preset names use letters, digits, - and _ only: " ++ name).radwarn; ^nil });
 		if(name.asSymbol == \default, {
-			"default is a clean strip (tload t 1 default); choose another name".warn; ^nil });
+			"default is a clean strip (tload t 1 default); choose another name".radwarn; ^nil });
 		track = this.readTrack(type, num, az);
-		if(track.isNil, { ("No " ++ this.stripName(type, num)).warn; ^nil });
+		if(track.isNil, { ("No " ++ this.stripName(type, num)).radwarn; ^nil });
 		write = {
 			var path = this.writeTrackPreset(track, name);
 			("Saved track preset " ++ name ++ ": " ++ path).postln;
@@ -189,7 +189,7 @@
 			if(GUI.current.notNil, {
 				{ Window.warnQuestion("Track preset " ++ name ++ " exists. Replace it?", write) }.defer;
 			}, {
-				("Track preset " ++ name ++ " exists; not replaced (no window to ask in)").warn;
+				("Track preset " ++ name ++ " exists; not replaced (no window to ask in)").radwarn;
 			});
 		}, write);
 		^track
@@ -203,9 +203,9 @@
 	*loadTrackPreset {|type, num, name, nosrc = false, nofx = false, action, az, time, shape|
 		var track;
 		az = az ? Radicles.aZ;
-		if(az.isNil, { "could not find assemblage".warn; ^false });
-		if(az.getThisTrack(type, num).isNil, { ("No " ++ this.stripName(type, num)).warn; ^false });
-		if(this.trackPresetExists(name).not, { ("No track preset " ++ name).warn; ^false });
+		if(az.isNil, { "could not find assemblage".radwarn; ^false });
+		if(az.getThisTrack(type, num).isNil, { ("No " ++ this.stripName(type, num)).radwarn; ^false });
+		if(this.trackPresetExists(name).not, { ("No track preset " ++ name).radwarn; ^false });
 		track = this.readTrackPreset(name);
 		if(track.isNil, { ^false });
 		//the libraries its effects, blocks and wavetables come from
@@ -219,7 +219,7 @@
 		var name = this.stripName(type, num), kind = this.stripKind(name), current, left = [], failed = true;
 		az = az ? Radicles.aZ;
 		current = this.readStrip(name, az);
-		if(current.isNil, { ("No " ++ name).warn; ^nil });
+		if(current.isNil, { ("No " ++ name).radwarn; ^nil });
 		// 1. loads running on the strip stop where they are
 		// (stopTrack false: called from a track load, which goes on)
 		this.prStopStripMorphs(type, num, az, stopTrack);
@@ -262,7 +262,7 @@
 		if(track[\output] == \master, { this.prSetOutput(type, num, \master, az) });
 		Radicles.sync(Server.default);
 		{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
-		if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).warn });
+		if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).radwarn });
 		^left
 	}
 

@@ -80,7 +80,7 @@
 	// shape: blkload, and tload for a track's source (step 4)
 	*morphBlockUnit {|block, unit, time, shape, action|
 		var tag = this.blockTag(block), current = this.readBlock(tag), keepPlace, startPos;
-		if(current.isNil, { ("No block " ++ block ++ " playing").warn; ^false });
+		if(current.isNil, { ("No block " ++ block ++ " playing").radwarn; ^false });
 		//a sound file keeps its place: startPos is the place while the load
 		//makes new copies, and the preset's afterwards
 		keepPlace = shape != \none and: { Block.reportsPosition(block) }

@@ -84,7 +84,7 @@
 		time = (time ?? { Radicles.ownFade(name) } ? 0).max(0);
 		shape = (shape ?? { track[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("tload: shape is xfade, glide or none, not " ++ shape).warn; ^false });
+			("tload: shape is xfade, glide or none, not " ++ shape).radwarn; ^false });
 		if(shape == \none or: { time == 0 }, {
 			{
 				Radicles.guard("tload " ++ name, action, {
@@ -142,7 +142,7 @@
 				var chainBuilt = false, waited = 0;
 				az.morphChain(type, num, track[\chain] ? (fx: ()), time, shape, quiet: true, built: { chainBuilt = true });
 				while({ chainBuilt.not and: { waited < (time + 10) } }, { 0.05.wait; waited = waited + 0.05 });
-				if(chainBuilt.not, { ("tload " ++ name ++ ": the effects were not ready in time").warn });
+				if(chainBuilt.not, { ("tload " ++ name ++ ": the effects were not ready in time").radwarn });
 			});
 			// the source
 			if(nosrc.not and: { kind == \track } and: { track[\source].notNil }, {
@@ -156,7 +156,7 @@
 			});
 			Radicles.sync(Server.default);
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
-			if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).warn });
+			if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).radwarn });
 			//built: the next command does not wait for the glide
 			RadTurn.built(turnHeld);
 			time.wait;

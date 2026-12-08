@@ -43,7 +43,7 @@ RadCodeLog {
 			""
 		].join("\n") ++ "\n";
 		if(this.prWrite(header, "w").not, {
-			("Radicles code log: could not write to " ++ path).warn;
+			("Radicles code log: could not write to " ++ path).radwarn;
 			path = nil;
 			^nil
 		});

@@ -42,7 +42,7 @@
 				setInputMenu.(mixTrackIndex, inIndex);
 			});
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -52,7 +52,7 @@
 		if(mixTrackIndex.notNil, {
 			this.inputLablesFunc(mixTrackIndex, mixTrackNames)[0].radpost;
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -62,7 +62,7 @@
 		if(mixTrackIndex.notNil, {
 			this.inputLablesFunc(mixTrackIndex, mixTrackNames)[1].radpost;
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -73,7 +73,7 @@
 			label = this.inputLablesFunc(mixTrackIndex, mixTrackNames);
 			label[0][label[1]].radpost;
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -111,7 +111,7 @@
 				setOutputMenu.(mixTrackIndex, inIndex);
 			});
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -126,7 +126,7 @@
 			});
 			outIndex.postln;
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -136,7 +136,7 @@
 		if(mixTrackIndex.notNil, {
 			outputSettings[mixTrackIndex].cs.postln;
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -163,7 +163,7 @@
 				setVolSlider.(trackIndex, value); //slider always shows dB
 			});
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -291,7 +291,7 @@
 		//a send to a bus that does not exist (e.g. snd t 1 1 -6, where -6 is read
 		//as the bus number) used to throw an error and leave an Ndef 'inBus-6'
 		if(busNum != 0 and: { mixTrackNames.includes(("bus" ++ busNum).asSymbol).not }, {
-			("Bus " ++ busNum ++ " not found").warn;
+			("Bus " ++ busNum ++ " not found").radwarn;
 			^this;
 		});
 		trackIndex = mixTrackNames.indexOf((trackType.asString ++ trackNum).asSymbol);
@@ -304,7 +304,7 @@
 					if(slotBus.notNil, {
 						this.removeBus(trackNum, slotBus, trackType);
 					}, {
-						"No send in this slot".warn;
+						"No send in this slot".radwarn;
 					});
 				}, {
 					/*"setVal ".post; setVal.postln;
@@ -344,7 +344,7 @@
 				});
 			});
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -376,10 +376,10 @@
 						setKnobIns.(trackIndex, (slotNum-1), val);
 					});
 				}, {
-					/*"No buses in this track".warn;*/
+					/*"No buses in this track".radwarn;*/
 				});
 			}, {
-				/*"This bus doesn't exist in this track".warn;*/
+				/*"This bus doesn't exist in this track".radwarn;*/
 			});
 		});
 	}
@@ -393,7 +393,7 @@
 			("Ndef(" ++ thisBusKey.cs ++ ").set(" ++ ("lag" ++ (index + 1)).asSymbol.cs ++ ", " ++ lag ++ ");")
 			.radcode(\radpostcont);
 		}, {
-			"Wrong track or bus".warn;
+			"Wrong track or bus".radwarn;
 		});
 	}
 
@@ -403,7 +403,7 @@
 		if(busNum.notNil, {
 			this.setSendVolLag(trackType, trackNum, busNum, lag);
 		}, {
-			"No send in this slot".warn;
+			"No send in this slot".radwarn;
 		});
 	}
 
@@ -428,7 +428,7 @@
 		if(lagKeys.isEmpty, {
 			//a panner with no timed control (split) is passed over, unless
 			//one control was asked for
-			if(panNum.notNil, { "No pan control number % to give a time to".format(panNum).warn });
+			if(panNum.notNil, { "No pan control number % to give a time to".format(panNum).radwarn });
 		}, {
 			("Ndef(" ++ tag.cs ++ ").set(" ++ lagKeys.collect{|key| key.cs ++ ", " ++ lag }.join(", ") ++ ");").radcode;
 		});
@@ -439,13 +439,13 @@
 	setPan {arg trackType=\track, trackNum=1, val=0, panNum=1, lag;
 		var tag = this.spaceTag(trackType, trackNum), ndefCS, trackKey, key, rampKey, spec;
 		key = this.panKeys(trackType, trackNum)[panNum-1];
-		if(key.isNil, { ^"No pan control number %".format(panNum).warn });
+		if(key.isNil, { ^"No pan control number %".format(panNum).radwarn });
 		//a value outside the control's range is not set (pan t 1 2 0.5 used
 		//to mean control number 2: it now means the value 2 over 0.5 s)
 		spec = this.getSpec(tag, key) !? {|it| it.asSpec };
 		if(spec.notNil and: { val.isNumber } and: {
 			val < min(spec.clipLo, spec.clipHi) or: { val > max(spec.clipLo, spec.clipHi) } }, {
-			^"% is outside %'s range (% to %)".format(val, key, spec.clipLo, spec.clipHi).warn });
+			^"% is outside %'s range (% to %)".format(val, key, spec.clipLo, spec.clipHi).radwarn });
 		rampKey = Assemblage.rampKey(Ndef(tag), key);
 		ndefCS = "Ndef(" ++ tag.cs ++ ").set(" ++ if(rampKey.notNil, {
 			this.rampArgs(Ndef(tag), key, val,
@@ -469,7 +469,7 @@
 		if(index.isNil, {
 			("% has no pan control called %".format(
 				if(trackType.asSymbol == \master, { "master" }, { trackType.asString ++ trackNum }),
-				name)).warn;
+				name)).radwarn;
 		}, {
 			this.setPan(trackType, trackNum, val, index + 1, lag);
 		});
@@ -541,7 +541,7 @@
 				noUIFunc.();
 			});
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -563,7 +563,7 @@
 				noUIFunc.();
 			});
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 
@@ -588,10 +588,10 @@
 					noUIFunc.();
 				});
 			}, {
-				"Track not found".warn;
+				"Track not found".radwarn;
 			});
 		}, {
-			"Master track can\'t be soloed".warn;
+			"Master track can\'t be soloed".radwarn;
 		});
 	}
 
@@ -614,7 +614,7 @@
 				noUIFunc.();
 			});
 		}, {
-			"Track not found".warn;
+			"Track not found".radwarn;
 		});
 	}
 

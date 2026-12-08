@@ -180,7 +180,7 @@
 					});
 				});
 			}, {
-				"assemblage is already running".warn;
+				"assemblage is already running".radwarn;
 			});
 		}, "assemblage: trackNum");
 
@@ -194,7 +194,7 @@
 					});
 				});
 			}, {
-				"assemblage is already running".warn;
+				"assemblage is already running".radwarn;
 			});
 		}, "assemblage: trackNum, busNum");
 		cW.add(\start, [\str, \num, \num, \num], {|str, num1, num2, num3|
@@ -221,7 +221,7 @@
 					});
 				});
 			}, {
-				"assemblage is already running".warn;
+				"assemblage is already running".radwarn;
 			});
 		}, "assemblage: trackNum, busNum, chanNum");
 		cW.add(\start, [\str, \num, \num, \arr], {|str, num1, num2, arr1|
@@ -235,7 +235,7 @@
 					});
 				});
 			}, {
-				"assemblage is already running".warn;
+				"assemblage is already running".radwarn;
 			});
 		}, "assemblage: trackNum, busNum, chanNumArr");
 		cW.add(\start, [\str, \num, \num, \str], {|str1, num1, num2, str2|
@@ -254,7 +254,7 @@
 					});
 				});
 			}, {
-				"assemblage is already running".warn;
+				"assemblage is already running".radwarn;
 			});
 		}, "assemblage: trackNum, busNum, spaceType");
 		//new
@@ -270,7 +270,7 @@
 					});
 				});
 			}, {
-				"assemblage is already running".warn;
+				"assemblage is already running".radwarn;
 			});
 		}, "assemblage: trackNum, busNum, chanNumArr, spaceType");
 
@@ -286,7 +286,7 @@
 					});
 				});
 			}, {
-				"assemblage is already running".warn;
+				"assemblage is already running".radwarn;
 			});
 		}, "assemblage: trackNum, busNum, chanNumArr, spaceTypeArr");
 		//
@@ -375,35 +375,35 @@
 				if(aZ.notNil, {
 					aZ.mixer;
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}, "mix");
 			cW.add(\nomix, [\str], {
 				if(aZ.notNil, {
 					aZ.nomixer;
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}, "nomix");
 			cW.add(\prec, [\str], {
 				if(aZ.notNil, {
 					aZ.prepareRecording;
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}, "prepare record");
 			cW.add(\rec, [\str], {
 				if(aZ.notNil, {
 					aZ.startRecording;
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}, "start record");
 			cW.add(\srec, [\str], {
 				if(aZ.notNil, {
 					aZ.stopRecording;
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}, "stop record");
 			cW.add(\doc, [\str], {
@@ -432,37 +432,37 @@
 			}, "fade: time (everything running and made later)");
 
 			cW.add(\fade, [\str, \str], {|str1, str2|
-				if(str2 == 'm', { Radicles.fadeOf(nil, \m) }, { "Command not Found".warn });
+				if(str2 == 'm', { Radicles.fadeOf(nil, \m) }, { "Command not Found".radwarn });
 			}, "fade: m (posts the master's fade time)");
 
 			cW.add(\fade, [\str, \str, \num], {|str1, str2, num1|
 				case
 				{str2 == 'm'} { Radicles.fadeOf(num1, \m) }
 				{[\t, \b, \blk].includes(str2)} { Radicles.fadeOf(nil, str2, num1) }
-				{"Command not Found".warn};
+				{"Command not Found".radwarn};
 			}, "fade: m, time / [t, b, blk], number (posts it)");
 
 			cW.add(\fade, [\str, \str, \num, \num], {|str1, str2, num1, num2|
 				if([\t, \b, \blk].includes(str2), { Radicles.fadeOf(num2, str2, num1) },
-					{ "Command not Found".warn });
+					{ "Command not Found".radwarn });
 			}, "fade: [t, b, blk], number, time");
 
 			cW.add(\fade, [\str, \str, \str, \num], {|str1, str2, str3, num1|
 				if(str2 == 'fx' and: { str3 == 'm' }, { Radicles.fadeOf(nil, \fx, 1, \m, num1) },
-					{ "Command not Found".warn });
+					{ "Command not Found".radwarn });
 			}, "fade: fx, m, slot (posts it)");
 
 			cW.add(\fade, [\str, \str, \str, \num, \num], {|str1, str2, str3, num1, num2|
 				case
-				{str2 != 'fx'} {"Command not Found".warn}
+				{str2 != 'fx'} {"Command not Found".radwarn}
 				{str3 == 'm'} { Radicles.fadeOf(num2, \fx, 1, \m, num1) }
 				{[\t, \b].includes(str3)} { Radicles.fadeOf(nil, \fx, num1, str3, num2) }
-				{"Command not Found".warn};
+				{"Command not Found".radwarn};
 			}, "fade: fx, m, slot, time / fx, [t, b], number, slot (posts it)");
 
 			cW.add(\fade, [\str, \str, \str, \num, \num, \num], {|str1, str2, str3, num1, num2, num3|
 				if(str2 == 'fx' and: { [\t, \b].includes(str3) }, { Radicles.fadeOf(num3, \fx, num1, str3, num2) },
-					{ "Command not Found".warn });
+					{ "Command not Found".radwarn });
 			}, "fade: fx, [t, b], number, slot, time");
 
 			cW.add(\imp, [\str, \str], {|str1, str2|
@@ -534,7 +534,7 @@
 				case
 				{str2.asSymbol == \on} { Radicles.codeLog = true }
 				{str2.asSymbol == \off} { Radicles.codeLog = false }
-				{ "codelog: use codelog on or codelog off".warn };
+				{ "codelog: use codelog on or codelog off".radwarn };
 			}, "codelog: on/off (research code log, saved in RadiclesFiles/Logs)");
 			cW.add(\sload, [\str], {|str|
 				PresetFile.read(\session).sort.dopostln;

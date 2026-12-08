@@ -46,9 +46,9 @@
 		var tag = this.blockTag(block), unit = this.readBlock(tag);
 		case
 		{ unit.isNil } {
-			("No block " ++ block ++ " to " ++ verb ++ " (blocks that are playing; patterns have no presets)").warn; ^nil }
+			("No block " ++ block ++ " to " ++ verb ++ " (blocks that are playing; patterns have no presets)").radwarn; ^nil }
 		{ this.recordsDef(unit[\def]) } {
-			("Block " ++ block ++ " records (" ++ unit[\def] ++ "); recording blocks have no presets").warn; ^nil };
+			("Block " ++ block ++ " records (" ++ unit[\def] ++ "); recording blocks have no presets").radwarn; ^nil };
 		^unit
 	}
 
@@ -68,13 +68,13 @@
 		var unit = this.prPresetBlock(block), write, save, keepIt;
 		if(unit.isNil, { ^nil });
 		if(this.validPresetName(name).not, {
-			("Preset names use letters, digits, - and _ only: " ++ name).warn; ^nil });
+			("Preset names use letters, digits, - and _ only: " ++ name).radwarn; ^nil });
 		if(name.asSymbol == \default, {
-			("default is the block's own default values (blkload " ++ block ++ " default); choose another name").warn; ^nil });
+			("default is the block's own default values (blkload " ++ block ++ " default); choose another name").radwarn; ^nil });
 		keepIt = keep and: { this.prHasRecBuffer(unit[\buffer]) };
 		if(keep and: { keepIt.not }, {
 			("Block " ++ block ++ " plays no recording: keep has nothing to keep; saving as usual").postln });
-		if(keepIt and: { this.prKeepFileProblem(unit, fileName) !? {|problem| problem.warn; true } ? false }, { ^nil });
+		if(keepIt and: { this.prKeepFileProblem(unit, fileName) !? {|problem| problem.radwarn; true } ? false }, { ^nil });
 		write = {|unitNow|
 			var path;
 			unitNow = this.blockPresetUnit(unitNow);
@@ -93,7 +93,7 @@
 			if(GUI.current.notNil, {
 				{ Window.warnQuestion("Preset " ++ name ++ " for " ++ unit[\def] ++ " exists. Replace it?", save) }.defer;
 			}, {
-				("Preset " ++ name ++ " for " ++ unit[\def] ++ " exists; not replaced (no window to ask in)").warn;
+				("Preset " ++ name ++ " for " ++ unit[\def] ++ " exists; not replaced (no window to ask in)").radwarn;
 			});
 		}, save);
 		^if(keepIt, { true }, { unit })
@@ -129,20 +129,20 @@
 	// inside a Routine. Returns the block's unit afterwards, or nil.
 	*keepRecording {|block, fileName|
 		var tag = this.blockTag(block), unit = this.readBlock(tag), form, buf, path, kept, problem;
-		if(unit.isNil, { ("No block " ++ block ++ " playing").warn; ^nil });
+		if(unit.isNil, { ("No block " ++ block ++ " playing").radwarn; ^nil });
 		problem = this.prKeepFileProblem(unit, fileName);
-		if(problem.notNil, { problem.warn; ^nil });
+		if(problem.notNil, { problem.radwarn; ^nil });
 		fileName = (fileName ? this.recordingFileName).asString;
 		if(File.exists(this.recordingsPath +/+ fileName ++ ".wav"), {
-			("recordings/" ++ fileName ++ ".wav exists; choose another name").warn; ^nil });
+			("recordings/" ++ fileName ++ ".wav exists; choose another name").radwarn; ^nil });
 		form = this.prBufferForms(unit[\buffer]).detect{|f| f.isKindOf(Dictionary) and: { f[\rec].notNil } };
 		buf = BStore.buffByID(Block.recBuf(form[\rec]));
-		if(buf.isNil, { ("Recording " ++ form[\rec] ++ " has no buffer").warn; ^nil });
+		if(buf.isNil, { ("Recording " ++ form[\rec] ++ " has no buffer").radwarn; ^nil });
 		File.mkdir(this.recordingsPath);
 		path = this.recordingsPath +/+ fileName ++ ".wav";
 		buf.write(path, "wav", "float");
 		Radicles.sync(Server.default);
-		if(File.exists(path).not, { ("Could not write " ++ path).warn; ^nil });
+		if(File.exists(path).not, { ("Could not write " ++ path).radwarn; ^nil });
 		("Kept recording " ++ form[\rec] ++ " as recordings/" ++ fileName ++ ".wav").postln;
 		kept = unit.deepCopy;
 		kept[\buffer] = (play: fileName.asSymbol, folder: this.recordingsFolder);
@@ -160,9 +160,9 @@
 		if(this.presetExists(\block, def, name).not, {
 			others = this.allPresets(\block).select{|pair| pair[1] == name.asSymbol }.collect(_[0]);
 			if(others.notEmpty, {
-				("block " ++ block ++ " plays " ++ def ++ "; " ++ name ++ " is a preset for " ++ others.join(", ")).warn;
+				("block " ++ block ++ " plays " ++ def ++ "; " ++ name ++ " is a preset for " ++ others.join(", ")).radwarn;
 			}, {
-				("No preset " ++ name ++ " for " ++ def).warn;
+				("No preset " ++ name ++ " for " ++ def).radwarn;
 			});
 			^nil
 		});
@@ -189,9 +189,9 @@
 	*applyBlock {|block, unit, setFunc, anyDef = false|
 		var tag = this.blockTag(block), current, pairs, cond, folder, before;
 		current = this.readBlock(tag);
-		if(current.isNil and: { anyDef.not }, { ("No block " ++ block ++ " playing").warn; ^false });
+		if(current.isNil and: { anyDef.not }, { ("No block " ++ block ++ " playing").radwarn; ^false });
 		if(current.notNil and: { current[\def] != unit[\def] } and: { anyDef.not }, {
-			("block " ++ block ++ " plays " ++ current[\def] ++ "; the preset is for " ++ unit[\def]).warn; ^false });
+			("block " ++ block ++ " plays " ++ current[\def] ++ "; the preset is for " ++ unit[\def]).radwarn; ^false });
 		if(current.isNil or: { current[\def] != unit[\def] } or: {
 			RadDoc.diff((data: current[\data], buffer: current[\buffer]),
 			(data: unit[\data], buffer: unit[\buffer])).notEmpty }, {
@@ -208,7 +208,7 @@
 				action: { cond.test = true; cond.signal }, folder: folder);
 			Radicles.await(cond, "starting the block");
 			current = this.readBlock(tag);
-			if(current.isNil, { ("Block " ++ block ++ " did not start again").warn; ^false });
+			if(current.isNil, { ("Block " ++ block ++ " did not start again").radwarn; ^false });
 		});
 		this.prApplyArgsMods(Ndef(tag), current, unit, setFunc);
 		//a morphTime in a preset saved before 19 Nov 2026 is ignored
@@ -233,7 +233,7 @@
 		if(unit.isNil, { ^false });
 		shape = (shape ?? { unit[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("blkload: shape is xfade, glide or none, not " ++ shape).warn; ^false });
+			("blkload: shape is xfade, glide or none, not " ++ shape).radwarn; ^false });
 		//the block's own, also while another load holds a typed time
 		fade = Radicles.ownFade(tag);
 		time = (time ? fade).max(0);

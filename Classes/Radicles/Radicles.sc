@@ -83,15 +83,15 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		case
 		{ kind == \blk } {
 			keys = Block.ndefOf(num) !? {|ndef| [ndef.key] };
-			if(keys.isNil, { "Block not found".warn });
+			if(keys.isNil, { "Block not found".radwarn });
 		}
-		{ aZ.isNil } { "could not find assemblage".warn }
+		{ aZ.isNil } { "could not find assemblage".radwarn }
 		{ kind == \fx } {
 			tag = case
 			{ type == \t } { aZ.findFilterTag(\track, num, slot) }
 			{ type == \b } { aZ.findFilterTag(\bus, num, slot) }
 			{ type == \m } { aZ.findFilterTag(\master, 1, slot) };
-			if(tag.isNil, { "No effect in this slot".warn }, { keys = [tag] });
+			if(tag.isNil, { "No effect in this slot".radwarn }, { keys = [tag] });
 		}
 		{ [\t, \b, \m].includes(kind) } {
 			name = case { kind == \t } { "Track" ++ num } { kind == \b } { "Bus" ++ num } { "Master" };
@@ -102,10 +102,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				if(kind == \b and: { (aZ.busArr ? []).any{|item| item[0] == ("busIn" ++ num).asSymbol } }, {
 					keys = keys.add(("busIn" ++ num).asSymbol) });
 			}, {
-				(name ++ " not found").warn;
+				(name ++ " not found").radwarn;
 			});
 		}
-		{ "Command not Found".warn };
+		{ "Command not Found".radwarn };
 		^keys
 	}
 
@@ -479,7 +479,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		if(selLibs.collect({|item| allLibs.indexOfEqual(item) }).includes(nil).not, {
 			excludeLibs = allLibs.reject({|item| selLibs.indexOfEqual(item).notNil });
 		}, {
-			"Libary not found".warn;
+			"Libary not found".radwarn;
 		});
 	}
 

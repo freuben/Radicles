@@ -247,11 +247,11 @@
 					action.();
 				}.radfork(AppClock);
 			}, {
-				"Filter slot not found".warn;
+				"Filter slot not found".radwarn;
 				action.(); //a caller waiting for the removal carries on
 			});
 		}, {
-			"No filters to remove".warn;
+			"No filters to remove".radwarn;
 			action.();
 		});
 	}
@@ -303,7 +303,7 @@
 				}.radfork;
 			}, {
 				if(post, {
-					"No filters to remove".warn;
+					"No filters to remove".radwarn;
 				});
 				action.();
 			});
@@ -365,7 +365,7 @@
 			});
 			this.setFilterTag(filterTag, key, arg2, post);
 		}, {
-			"Filter info not found".warn;
+			"Filter info not found".radwarn;
 		});
 	}
 
@@ -505,7 +505,7 @@
 			});
 		};
 		if(cannot.notEmpty, {
-			("cannot travel (no spec, or a spec with real steps): " ++ cannot.join(", ")).warn;
+			("cannot travel (no spec, or a spec with real steps): " ++ cannot.join(", ")).radwarn;
 		});
 		if(args.notEmpty, {
 			("Ndef(" ++ ndefKey.cs ++ ").set(" ++ args.collect(_.cs).join(", ") ++ ");").radcode;
@@ -552,15 +552,15 @@
 		on = can.select{|key| Assemblage.unitLag(ndef, key) > 0 };
 		case
 		{ mode == \on } {
-			if(can.isEmpty, { "none of its parameters can travel".warn }, {
+			if(can.isEmpty, { "none of its parameters can travel".radwarn }, {
 				Assemblage.unitLagSet(ndefKey, can.collect{|key| [key, globalTime] }.flat) }) }
 		{ mode == \off } {
 			Assemblage.unitLagSet(ndefKey, on.collect{|key| [key, 0] }.flat) }
 		{ mode.isNumber } {
-			if(on.isEmpty, { "none of its parameters is on (on turns them on)".warn }, {
+			if(on.isEmpty, { "none of its parameters is on (on turns them on)".radwarn }, {
 				Assemblage.unitLagSet(ndefKey, on.collect{|key| [key, mode] }.flat) }) }
 		{ (mode == \exc or: { mode == \inc }) and: { list.asArray.isEmpty } } {
-			(mode ++ ": which parameters? (" ++ mode ++ " [freq, 2])").warn }
+			(mode ++ ": which parameters? (" ++ mode ++ " [freq, 2])").radwarn }
 		{ mode == \exc } {
 			names = Assemblage.unitParamNames(ndefKey, list);
 			Assemblage.unitLagSet(ndefKey, names.collect{|key| [key, 0] }.flat) }
@@ -569,7 +569,7 @@
 			Assemblage.unitLagSet(ndefKey, (names.collect{|key|
 				[key, if((Assemblage.unitLag(ndef, key) ? 0) > 0, { Assemblage.unitLag(ndef, key) }, { globalTime })] }
 			++ can.reject{|key| names.includes(key) }.select{|key| on.includes(key) }.collect{|key| [key, 0] }).flat) }
-		{ ("on, off, exc or inc, not " ++ mode).warn };
+		{ ("on, off, exc or inc, not " ++ mode).radwarn };
 	}
 
 	fxTrackLagMode {arg trackType, trackNum, trackSlot, mode, list;
@@ -604,7 +604,7 @@
 	// block that feeds it.
 	setTrackLag {arg trackType=\track, trackNum=1, lag=0;
 		var name = if(trackType == \master, { \master }, { (trackType ++ trackNum).asSymbol });
-		if((mixTrackNames ? []).includes(name).not, { ^"Track not found".warn });
+		if((mixTrackNames ? []).includes(name).not, { ^"Track not found".radwarn });
 		lag = lag.max(0);
 		this.setVolumeLag(trackType, trackNum, lag);
 		this.setTrimLag(trackType, trackNum, lag);
@@ -628,7 +628,7 @@
 		pairs.pairsDo{|key, value|
 			var rampKey = (key ++ "Ramp").asSymbol, move;
 			if((time ? 0) > 0 and: { Assemblage.lagParams(ndef).includes(key).not }, {
-				(key ++ " cannot travel (no spec, or a spec with real steps): set at once").warn });
+				(key ++ " cannot travel (no spec, or a spec with real steps): set at once").radwarn });
 			if(Assemblage.lagParams(ndef).includes(key), {
 				move = time ? Assemblage.unitLag(ndef, key);
 				if((ndef.nodeMap.at(rampKey) ? 0) != move and: { ndef.nodeMap.at(key) != value }, {
@@ -735,7 +735,7 @@
 							});
 						});
 					}, {
-						"wrong arg number, should be numbers starting with 1".warn;
+						"wrong arg number, should be numbers starting with 1".radwarn;
 					});
 				}, {
 					extraArgsBool = true;
@@ -748,7 +748,7 @@
 				});
 			});
 		}, {
-			"filter doesn't exist or is not loaded".warn;
+			"filter doesn't exist or is not loaded".radwarn;
 		});
 	}
 
@@ -794,13 +794,13 @@
 				if(ndefKey.notNil, {
 					action.(ndefKey, filterType);
 				}, {
-					"Filter not found".warn;
+					"Filter not found".radwarn;
 				});
 			}, {
-				"Incorrect filter number".warn;
+				"Incorrect filter number".radwarn;
 			});
 		}, {
-			"No filters are active".warn;
+			"No filters are active".radwarn;
 		});
 	}
 
@@ -812,12 +812,12 @@
 				action.(ndefKey);
 			}, {
 				if(post, {
-					"No filter matches specified track and slot numbers".warn;
+					"No filter matches specified track and slot numbers".radwarn;
 				});
 			});
 		}, {
 			if(post, {
-				"No filters are active".warn;
+				"No filters are active".radwarn;
 			});
 		});
 	}
@@ -858,7 +858,7 @@
 						if(thisArg.notNil, {
 							Assemblage.unitSetCode(ndefKey, [thisArg, value], time).radcode(\radpostcont);
 						}, {
-							"Fx argument doesn't exist".warn;
+							"Fx argument doesn't exist".radwarn;
 						});
 					}, {
 						if(fxArg.isSymbol, {
@@ -887,7 +887,7 @@
 						if(thisArg.notNil, {
 							Assemblage.unitSetCode(ndefKey, [thisArg, value], time).radcode(\radpostcont);
 						}, {
-							"Fx argument doesn't exist".warn;
+							"Fx argument doesn't exist".radwarn;
 						});
 					}, {
 						if(fxArg.isSymbol, {
@@ -896,7 +896,7 @@
 							if(fxArg.select({|item, index| index.even.and(item == 0) }).isEmpty, {
 								this.prepArrArg(fxArg, ndefKey, \set, value, time);
 							}, {
-								"wrong arg number, should be numbers starting with 1".warn;
+								"wrong arg number, should be numbers starting with 1".radwarn;
 							});
 						});
 					});
@@ -922,7 +922,7 @@
 						if(thisArg.notNil, {
 							Assemblage.unitLagSet(ndefKey, [thisArg, value]);
 						}, {
-							"Fx argument doesn't exist".warn;
+							"Fx argument doesn't exist".radwarn;
 						});
 					}, {
 						this.prepArrArg(fxArg, ndefKey, \lag, value);
@@ -945,7 +945,7 @@
 						if(thisArg.notNil, {
 							Assemblage.unitLagSet(ndefKey, [thisArg, value]);
 						}, {
-							"Fx argument doesn't exist".warn;
+							"Fx argument doesn't exist".radwarn;
 						});
 					}, {
 						this.prepArrArg(fxArg, ndefKey, \lag, value);

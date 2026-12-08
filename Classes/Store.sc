@@ -7,7 +7,7 @@ Store : Radicles {classvar <storeIDs, <stores;
 				storeIDs = storeIDs.add([type, subtype, format, settings]);
 				return = true;
 			}, {
-				"This store already exists".warn;
+				"This store already exists".radwarn;
 				return = false;
 			});
 		}, {

@@ -122,11 +122,11 @@
 	writeUnitPreset {arg ndefKey, presetName, action;
 		var unit, path, write;
 		unit = RadUnit.read(ndefKey, this);
-		if(unit.isNil, { "No filter to save".warn; ^this });
+		if(unit.isNil, { "No filter to save".radwarn; ^this });
 		if(RadUnit.validPresetName(presetName).not, {
-			("Preset names use letters, digits, - and _ only: " ++ presetName).warn; ^this });
+			("Preset names use letters, digits, - and _ only: " ++ presetName).radwarn; ^this });
 		if(presetName.asSymbol == \default, {
-			"default is the effect's own default values (fxload t 1 1 default); choose another name".warn; ^this });
+			"default is the effect's own default values (fxload t 1 1 default); choose another name".radwarn; ^this });
 		write = {
 			path = RadUnit.writePreset(unit, presetName);
 			("Saved preset " ++ presetName ++ " for " ++ unit[\def] ++ ": " ++ path).postln;
@@ -140,7 +140,7 @@
 					" exists. Replace it?", write) }.defer;
 			}, {
 				("Preset " ++ presetName ++ " for " ++ unit[\def] ++
-					" exists; not replaced (no window to ask in)").warn;
+					" exists; not replaced (no window to ask in)").radwarn;
 			});
 		}, write);
 	}
@@ -159,7 +159,7 @@
 		if(unit.isNil, { ^true });
 		shape = (shape ?? { unit[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("fxload: shape is xfade, glide or none, not " ++ shape).warn; ^true });
+			("fxload: shape is xfade, glide or none, not " ++ shape).radwarn; ^true });
 		//already there: nothing to do
 		current = RadUnit.read(ndefKey, this);
 		if(current.notNil and: {
@@ -265,7 +265,7 @@
 					action.();
 				});
 			}, {
-				"Wrong filter type for preset".warn;
+				"Wrong filter type for preset".radwarn;
 			});
 		});
 	}
@@ -308,7 +308,7 @@
 			others = RadUnit.allPresets(\filter).select{|item| item[1] == presetName.asSymbol }
 			.collect(_[0]);
 			("No preset " ++ presetName ++ " for " ++ filterType ++ if(others.notEmpty, {
-				" (there is one for " ++ others.join(", ") ++ ")" }, { "" })).warn;
+				" (there is one for " ++ others.join(", ") ++ ")" }, { "" })).radwarn;
 		});
 	}
 
