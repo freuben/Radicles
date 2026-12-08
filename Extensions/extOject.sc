@@ -234,14 +234,33 @@
 		}, {
 			this.radpostcont(type);
 		});
-		^this.interpret;
+		^this.radrun;
+	}
+
+	// Run posted code (5a). Code that does not compile, or fails as it runs,
+	// used to pass in silence for the performer: it was posted as if it had
+	// run, and an error ended the routine of the command, leaving whoever
+	// waited for it waiting. Now the performer is told, on the line after the
+	// code, and the command carries on (the result is nil).
+	radrun {
+		var func = this.compile, short;
+		short = { this.asString.replace(10.asAscii, " ").keep(70) };
+		if(func.isNil, {
+			Radicles.problem("this code is not right and did not run: " ++ short.value);
+			^nil
+		});
+		^try { func.value } {|error|
+			error.reportError;
+			Radicles.problem("this code failed (" ++ error.errorString.replace("ERROR: ", "") ++ "): " ++ short.value);
+			nil
+		}
 	}
 
 	// Log and run code without displaying it: for code a method deliberately
 	// keeps out of the document (it still reaches the research code log).
 	radlog {
 		if(RadCodeLog.isOn, {RadCodeLog.add(this.asString, \nopost, Radicles.source)});
-		^this.interpret;
+		^this.radrun;
 	}
 
 	// Display code on the channel its source calls for, without running it:

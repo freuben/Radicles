@@ -3,7 +3,8 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	<bpm, <postDoc, <>lineSize=68, <>oscCode, <>myImprov, <>reducePostControl=false,
 	<>ignorePost=false, <>ignorePostcont=false, <>postCapture, <>colorCritical, <>colorMeter, <>colorWarning,
 	<>colorTrack, <>colorBus, <>colorMaster, <>colorTextField, <>cW, <aZ, <excludeLibs,
-	<>filesPath, <>soundFilePath, <>postWindow, <>postWindowCont, <>oscCodeCont=true, <>beatsFuncArr, traceFunc, <>liveBlockArr, <>modelNum=0, <>codeTime=0, <>codeDev=0, heldFades;
+	<>filesPath, <>soundFilePath, <>postWindow, <>postWindowCont, <>oscCodeCont=true, <>beatsFuncArr, traceFunc, <>liveBlockArr, <>modelNum=0, <>codeTime=0, <>codeDev=0, heldFades,
+	<>waitLimit = 10, <problems;
 	/*	<>numOutputs = 16, <>numInputs = 16, <>numBuffers = 512, <>numBuses = 1024,
 	<>numControlBuses=16384, <>memorySize=409600, <>sampleRate=41000, */
 
@@ -158,6 +159,66 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	*forgetHeldFades {arg keys;
 		if(keys.isNil, { heldFades = nil }, {
 			keys.do{|key| heldFades !? {|held| held.removeAt(key) } } });
+	}
+
+	// ---- nothing waits for ever, and what goes wrong is said (5a) ----
+	// docs/design/step5a-one-at-a-time.md
+	//
+	// A command that builds or removes something waits for the server and
+	// for other methods to call back. Each of those waits has a time limit
+	// (waitLimit, 10 seconds; a slower computer can be given more:
+	// Radicles.waitLimit = 20). When it runs out the performer is told what
+	// did not finish, and the command carries on from there: it does not
+	// stop half way, holding everything that waits for it.
+
+	// What went wrong, said where the performer looks: with the code the
+	// commands post (the post window, the document, the code log, OSC), as a
+	// comment, so that what is posted stays code.
+	*problem {arg string;
+		string = string.asString;
+		problems = (problems ? []).add(string).keep(-50);
+		("// !! " ++ string.replace(10.asAscii, " ")).radpost;
+	}
+
+	// the time a wait is given: the limit, and the longest fade time in use
+	// on top (what is waited for may fade something out first)
+	*waitAllowance {
+		var fades = [fadeTime ? 0] ++ (heldFades !? {|held| held.values.asArray } ? []);
+		try { Ndef.dictFor(Server.default).envir.do{|proxy|
+			if(proxy.fadeTime.isNumber, { fades = fades.add(proxy.fadeTime) }) } };
+		^(waitLimit ? 10) + fades.select(_.isNumber).maxItem
+	}
+
+	// Run func; if it fails the error is posted as SuperCollider posts it,
+	// the performer is told what failed, and onFail is called (the action
+	// someone is waiting for), so that a failure is never a silence.
+	*guard {arg what, onFail, func;
+		^try { func.value } {|error|
+			error.reportError;
+			this.problem(what ++ " failed: " ++ error.errorString.replace("ERROR: ", ""));
+			onFail.value;
+			nil
+		}
+	}
+
+	// cond.wait with the time limit. what: the thing waited for, in words
+	// the performer can read ("adding a block"). Returns false when the
+	// limit ran out. Call inside a Routine, as cond.wait.
+	*await {arg cond, what = "a step";
+		var late = false, done = false, allowance;
+		if(cond.test.value == true, { ^true });
+		allowance = this.waitAllowance;
+		//(SystemClock: seconds whatever the routine's clock and tempo; the
+		//waiting routine is resumed on its own clock)
+		SystemClock.sched(allowance, {
+			if(done.not, { late = true; cond.test = true; cond.signal });
+			nil });
+		cond.wait;
+		done = true;
+		if(late, {
+			this.problem(what ++ " did not finish in " ++ allowance.round(0.1)
+				++ " seconds: carrying on without it") });
+		^late.not
 	}
 
 	*document {
@@ -402,7 +463,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 						});
 						cond.test = true; cond.signal;
 				});
-				cond.wait;
+				Radicles.await(cond, "a step of loading the session");
 				mixSettings = dataArr[0];
 				prepSettings = dataArr[1];
 				busSettings = dataArr[2];
@@ -435,7 +496,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 						cond.test = false;
 						aZ.modRawPreset(item[0][0], item, {
 							cond.test = true; cond.signal;});
-						cond.wait;
+						Radicles.await(cond, "a step of loading the session");
 					};
 				});
 				if(outSettings.notNil, {
@@ -446,7 +507,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 					cond.test = false;
 					aZ.setBusForPreset(busSettings, false, {
 						cond.test = true; cond.signal;});
-					cond.wait;
+					Radicles.await(cond, "a step of loading the session");
 				});
 				if(ioSettings.notNil, {
 					aZ.recStates = ioSettings[0];
@@ -465,7 +526,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 							aZ.modRawPreset(item[0], item[1], {
 								server.sync;
 								cond.test = true; cond.signal;});
-							cond.wait;
+							Radicles.await(cond, "a step of loading the session");
 						};
 						server.sync;
 						nodeTime.yield;
@@ -474,7 +535,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				}, {
 					cond.test = true; cond.signal;
 				});
-				cond.wait;
+				Radicles.await(cond, "a step of loading the session");
 				if(hidArr[0].notNil, {
 					hidArr[0].do{|item|
 						("HIDMap.map" ++ item.cs.replaceAt("(", 0).replaceAt(")", item.cs.size-1)

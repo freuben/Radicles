@@ -215,12 +215,14 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 							this.callFunc(("numberID " ++ string), postWin, postWhere, postType, postBool);
 						};
 					}, {
-						"Command not Found 1".warn;
+						Radicles.problem("no command called " ++ inputArr[0] ++ " (typed: " ++ string ++ ")");
 					});
 				}, {
 					selectItem = selectArr.select({|item| item[1] == typeArr}).unbubble;
 					if(selectItem.isNil, {
-						"Command not Found 2".warn;
+						//the forms the command does take, by what follows its name
+						Radicles.problem(inputArr[0].asString ++ " does not take what was typed (" ++ string ++ "). It takes: "
+							++ selectArr.collect{|item| if(item[1].size < 2, { "nothing" }, { item[1].drop(1).join(" ") }) }.asSet.asArray.sort.join(" | "));
 					}, {
 						selectItem[2].valueArray(funcArr);
 					});

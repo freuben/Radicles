@@ -96,6 +96,13 @@
 		});
 		{
 			var routine = thisThread, restores = List.new, subs = List.new, atEnd = List.new, current, left = [], morph;
+			//a load that fails part way (5a) says so, puts the times and fade
+			//times back, and still calls back
+			Radicles.guard("tload " ++ name, {
+				restores.do(_.value);
+				if(this.prTrackMorphs[name] === morph, { trackMorphs.removeAt(name) });
+				action.();
+			}, {
 			this.prStopTrackMorph(name);
 			this.prStopStripMorphs(type, num, az);
 			morph = (routine: routine, subs: subs, restore: { restores.do(_.value) });
@@ -146,6 +153,7 @@
 			Server.default.sync;
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 			action.();
+			});
 		}.fork(AppClock);
 		^true
 	}
@@ -404,7 +412,7 @@
 				if(current[bus].isNil, {
 					cond.test = false;
 					az.bus(num, busNum.(bus), -inf, type, { cond.test = true; cond.signal });
-					cond.wait;
+					Radicles.await(cond, "making a send");
 					Server.default.sync;
 				});
 				keys = this.prSendKeys(type, num, busNum.(bus), az);

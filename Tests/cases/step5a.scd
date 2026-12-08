@@ -1,0 +1,117 @@
+// 5a, first part (Dec 2026, docs/design/step5a-one-at-a-time.md): nothing
+// waits for ever, and what goes wrong is said where the performer looks (a
+// "// !!" line with the posted code).
+
+~rad5aSays = {|index, words| (Radicles.problems ? [])[index] !? {|said| said.contains(words) } ? false };
+
+// a wait that is never answered ends when its time runs out (the limit and
+// the longest fade time), says what did not finish, and the routine carries
+// on; a wait that is answered in time says nothing
+~radTest.("a-wait-has-a-limit",
+	code: {
+		var cond = Condition(false), t0 = Main.elapsedTime;
+		Radicles.waitLimit = 1 - Radicles.fadeTime;
+		~rad5aBack = Radicles.await(cond, "a step that never ends");
+		~rad5aTook = Main.elapsedTime - t0;
+		cond = Condition(false);
+		{ 0.2.wait; cond.test = true; cond.signal }.fork;
+		~rad5aInTime = Radicles.await(cond, "a step that ends");
+		Radicles.waitLimit = 10 },
+	check: {
+		case
+		{ ~rad5aBack != false } { "the wait that ran out returned " ++ ~rad5aBack.cs }
+		{ ~rad5aTook < 0.9 or: { ~rad5aTook > 3 } } { "it took " ++ ~rad5aTook.round(0.01) ++ " seconds, not 1" }
+		{ ~rad5aInTime != true } { "the wait that was answered returned " ++ ~rad5aInTime.cs }
+		{ Radicles.problems.size != 1 } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	}
+);
+
+// the time limit can be changed, and a fade time in use is added to it
+~radTest.("the-limit-is-a-setting",
+	check: {
+		var before = Radicles.waitAllowance, more;
+		Radicles.waitLimit = 25;
+		more = Radicles.waitAllowance;
+		Radicles.waitLimit = 10;
+		case
+		{ Radicles.waitLimit != 10 } { "the limit: " ++ Radicles.waitLimit }
+		{ (before - (10 + Radicles.fadeTime)).abs > 1e-6 } { "the time a wait is given: " ++ before ++ ", not 10 and the fade time" }
+		{ ((more - before) - 15).abs > 1e-6 } { "with a limit of 25: " ++ more }
+		{ true }
+	}
+);
+
+// code that fails as it runs, and code that is not right, are said on the
+// line after; the command carries on (before, the error ended it there)
+~radTest.("code-that-fails-is-said",
+	code: {
+		"1.radNoSuchThing;".radcode;
+		~rad5aAfter = 1;
+		"this is not code (".radcode;
+		~rad5aAfter = 2;
+		~rad5aGood = "3 + 4".radcode },
+	check: {
+		case
+		{ ~rad5aAfter != 2 } { "the code stopped after the failure: " ++ ~rad5aAfter.cs }
+		{ ~rad5aGood != 7 } { "code that is right returned " ++ ~rad5aGood.cs }
+		{ ~rad5aSays.(0, "this code failed").not or: { ~rad5aSays.(0, "radNoSuchThing").not } } { "said: " ++ Radicles.problems.cs }
+		{ ~rad5aSays.(1, "did not run").not } { "said: " ++ Radicles.problems.cs }
+		{ Radicles.problems.size != 2 } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	},
+	errors: true
+);
+
+// a command that does not exist is named; one that exists but does not take
+// what was typed says what it takes
+~radTest.("an-unknown-command-is-named",
+	setup: ["nosuchcommand 1", "mixlag banana banana"],
+	check: {
+		case
+		{ ~rad5aSays.(0, "no command called nosuchcommand").not } { "said: " ++ Radicles.problems.cs }
+		{ ~rad5aSays.(1, "mixlag does not take").not or: { ~rad5aSays.(1, "It takes: ").not }
+			or: { ~rad5aSays.(1, "nothing | num").not } } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	}
+);
+
+// starting a block that cannot be there calls back (before: whoever waited
+// for it waited for ever), and so does a start that fails part way
+~radTest.("a-block-start-that-fails-calls-back",
+	setup: ["start 2"],
+	code: {
+		var cond = Condition(false);
+		Block.play(0, \sine, action: { ~rad5aNone = true });
+		Block.play(1, \sine, nil, \oops, action: { ~rad5aFailed = true; cond.test = true; cond.signal });
+		~rad5aWaited = Radicles.await(cond, "the block's start") },
+	check: {
+		case
+		{ ~rad5aNone != true } { "block 0: no call back" }
+		{ ~rad5aSays.(0, "no block 0").not } { "said: " ++ Radicles.problems.cs }
+		{ ~rad5aFailed != true or: { ~rad5aWaited != true } } { "a start that failed did not call back" }
+		{ Radicles.problems.any{|said| said.contains("starting block 1 failed") }.not } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	},
+	errors: true
+);
+
+// a tload that fails part way: the strip's mute goes back to what it was
+// (the preset mutes first, so it was left muted), it is said, and the load
+// still returns
+~radTest.("a-load-that-fails-puts-mute-back",
+	setup: ["start 2"],
+	code: {
+		~rad5aLeft = RadUnit.applyTrack(\track, 1, (mute: 1, sends: 5));
+		~rad5aReturned = true },
+	check: {
+		var strip = RadUnit.readStrip(\track1, Radicles.aZ);
+		case
+		{ ~rad5aReturned != true } { "the load did not return" }
+		{ strip[\mute] == 1 } { "track 1 is left muted" }
+		{ Radicles.problems.any{|said| said.contains("tload track1 failed") }.not } { "said: " ++ Radicles.problems.cs }
+		{ Radicles.problems.any{|said| said.contains("mute and output as they were before") }.not } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	},
+	errors: true
+);
