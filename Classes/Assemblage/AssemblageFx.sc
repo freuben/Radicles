@@ -707,6 +707,13 @@
 	setFx {arg trackType=\track, num=1, slot=1, filter=\pch, extraArgs, buffer,
 		data, remove=false, action, actionBuf;
 		var insert, newFilterNdef, extraArgsBool;
+		//a strip that is not there (removed while this command waited its
+		//turn, or never made): said, and whoever waits is called back
+		if(this.getThisTrack(trackType, num).isNil, {
+			Radicles.problem("Track not found: " ++ if(trackType == \master, { "master" }, { trackType ++ num }));
+			action.();
+			^nil
+		});
 		if(SynthDefFile.read(\filter, exclude: excludeLibs).includes(filter), {
 			if(remove, {
 				this.removeFilter(trackType, num, slot, {this.refreshFunc; action.();}, {actionBuf.()} );

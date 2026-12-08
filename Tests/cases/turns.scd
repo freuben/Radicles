@@ -240,23 +240,102 @@
 	code: {
 		var both;
 		~radTnType.("(lp 1 drums1 & lp 2 marilyn1)");
-		0.05.wait;
 		~radTnLine = RadTurn.current !? {|turn| turn.what };
 		~radTnQueued = RadTurn.waiting;
-		~radTnType.("fx t 1 1 pch");
-		~radTnAfter = RadTurn.waiting;
+		//(typed and looked at in one step; on a fast computer the files may
+		//have loaded already, and then there is nothing to wait for)
+		{ ~radTnLineDone = RadTurn.current.isNil;
+			Radicles.cW.callFunc("fx t 1 1 pch");
+			~radTnAfter = RadTurn.waiting }.fork(AppClock);
+		0.05.wait;
 		~radTnSettle.();
 	},
 	check: {
 		var sound;
 		case
-		{ ~radTnLine != "(lp 1 drums1 & lp 2 marilyn1)" } { "at work: " ++ ~radTnLine.cs }
+		{ ~radTnLineDone.not and: { ~radTnLine != "(lp 1 drums1 & lp 2 marilyn1)" } } { "at work: " ++ ~radTnLine.cs }
 		{ ~radTnQueued.notEmpty } { "a part of the line waited for the other: " ++ ~radTnQueued.cs }
-		{ ~radTnAfter != ["fx t 1 1 pch"] } { "the command after the line did not wait for it: " ++ ~radTnAfter.cs }
+		{ ~radTnLineDone.not and: { ~radTnAfter != ["fx t 1 1 pch"] } } { "the command after the line did not wait for it: " ++ ~radTnAfter.cs }
 		{ ~radTnHasFx.(\filterTrack_1_1).not } { "the command after the line was not run" }
 		{ (sound = ~radSound.([\block1, \block2])) != true } { sound }
 		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
 		{ true }
 	},
+	snapshot: false
+);
+
+// After the independent review (9 Dec 2026).
+
+// a modulator put on with a value command (vol t 1 sin) is something made:
+// it waits its turn. Looking at a modulator (modvol) and the forms that
+// only list (tload, fxload pch) do not wait, nor does a line of commands
+// that only move values
+~radTest.("what-waits-and-what-does-not",
+	setup: ["start 2"],
+	code: {
+		~radTnType.("fx t 1 1 pch");
+		~radTnType.("vol t 1 sin");
+		~radTnMod = RadTurn.waiting;
+		~radTnType.("modvol t 1");
+		~radTnType.("tload");
+		~radTnType.("fxload pch");
+		~radTnType.("(mute t 1 & vol t 2 -9)");
+		~radTnOthers = RadTurn.waiting;
+		~radTnSettle.();
+	},
+	check: {
+		case
+		{ ~radTnMod != ["vol t 1 sin"] } { "the modulator did not wait: " ++ ~radTnMod.cs }
+		{ ~radTnOthers != ["vol t 1 sin"] } { "waiting after the others: " ++ ~radTnOthers.cs }
+		{ (ModMap.modNodes ? []).isEmpty } { "the modulator was not made" }
+		{ Ndef(\track2).nodeMap.at(\volume) != -9 } { "the line of values was not run: " ++ Ndef(\track2).nodeMap.at(\volume) }
+		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		{ true }
+	},
+	snapshot: false
+);
+
+// a stop takes away the start of its block that waits (nothing is heard
+// of it), and an effect for a strip that is not there is said
+~radTest.("a-stop-takes-a-waiting-start-away",
+	setup: ["start 2"],
+	code: {
+		~radTnType.("fx t 1 1 pch");
+		~radTnType.("lp 1 drums1");
+		~radTnType.("st 1");
+		~radTnAfterStop = RadTurn.waiting;
+		~radTnSettle.();
+		~radTnType.("fx t 9 1 pch");
+		~radTnSettle.();
+	},
+	check: {
+		case
+		{ ~radTnAfterStop.includesEqual("lp 1 drums1") } { "the start still waited: " ++ ~radTnAfterStop.cs }
+		{ (Block.liveBlocks ? [])[0].notNil } { "block 1 was started" }
+		{ (Radicles.problems ? []) != ["Track not found: track9"] } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// a routine of a command that fails ends its part of the turn there (the
+// error is posted as it always was), and the next command starts
+~radTest.("a-failure-in-a-turn-ends-it",
+	code: {
+		10.do{|i|
+			RadTurn.take("fails " ++ i, { { var list; 0.01.wait; list = [1, 2] ++ nil.last }.radfork });
+			0.1.wait;
+		};
+		~radTnAfterFailures = RadTurn.current;
+		RadTurn.take("works", { { 0.01.wait; ~radTnWorked = true }.radfork });
+		0.2.wait;
+	},
+	check: {
+		case
+		{ ~radTnAfterFailures.notNil } { "a turn that failed was still at work: " ++ ~radTnAfterFailures.what }
+		{ ~radTnWorked != true } { "the command after the failures did not run" }
+		{ true }
+	},
+	errors: true,
 	snapshot: false
 );

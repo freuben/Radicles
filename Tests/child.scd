@@ -61,7 +61,9 @@ if(test.notNil, {
 		var t0 = Main.elapsedTime;
 		lastPost = t0;
 		while({
-			((Main.elapsedTime - lastPost) < quiet or: { s.serverBooting })
+			//(nor is a command still at work or waiting its turn: 5a, part 3)
+			((Main.elapsedTime - lastPost) < quiet or: { s.serverBooting }
+				or: { RadTurn.current.notNil } or: { RadTurn.queue.notEmpty })
 			and: { (Main.elapsedTime - t0) < timeout }
 		}, { 0.1.wait });
 		if(s.serverRunning, { s.sync });

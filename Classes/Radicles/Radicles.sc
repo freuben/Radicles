@@ -618,7 +618,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 					{Radicles.aZ.mixer;}.defer;
 				});
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	// Sets the call window's text and puts the cursor at the end. The text is a

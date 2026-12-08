@@ -1239,9 +1239,12 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		var typeKey, ndefKey;
 		ndefKey = ("block" ++ blkNum).asSymbol;
 		if(modArg.notNil, {
-			this.modFunc(ndefKey, modArg, modType, extraArgs, func,
-				mul, add, min, val, warp, lag, thisSpec, modifier);
-			if(aZ.notNil, { {server.sync; aZ.updateSourceWin(ndefKey)}.fork(AppClock) });
+			//(a modulator is something made: it takes a turn)
+			{
+				this.modFunc(ndefKey, modArg, modType, extraArgs, func,
+					mul, add, min, val, warp, lag, thisSpec, modifier);
+				if(aZ.notNil, { server.sync; aZ.updateSourceWin(ndefKey) });
+			}.radturn(AppClock);
 		}, {
 			Assemblage.paramKeys(Ndef(ndefKey)).postln;
 		});

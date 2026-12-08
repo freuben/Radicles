@@ -140,7 +140,7 @@
 				mul, add, min, val, warp, lag, thisSpec, modifier);
 			server.sync;
 			this.refreshFunc;
-		}.radfork(AppClock);
+		}.radturn(AppClock);
 	}
 
 	modFx {arg filterNum, modArg, modType, extraArgs,
@@ -153,7 +153,7 @@
 						mul, add, min, val, warp, lag, thisSpec, modifier);
 					server.sync;
 					this.updateFxWin(ndefKey);
-				}.radfork(AppClock);
+				}.radturn(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -169,7 +169,7 @@
 						mul, add, min, val, warp, lag, thisSpec, modifier);
 					server.sync;
 					this.updateFxWin(ndefKey);
-				}.radfork(AppClock);
+				}.radturn(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -218,7 +218,7 @@
 				modSendArr = modSendArr.add([trackType, trackNum, sendSlot, modNdef]);
 				server.sync;
 				this.refreshFunc;
-			}.radfork(AppClock);
+			}.radturn(AppClock);
 		}, {
 			"Track and slot numers don't match active send".warn;
 		});

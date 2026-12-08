@@ -231,8 +231,10 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 					}, {
 						//a command that adds or removes something takes its
 						//turn (RadTurn); one that moves a value runs now
+						RadTurn.typed = string;
 						if(RadTurn.takes(inputArr[0], funcArr), {
-							RadTurn.take(string, { selectItem[2].valueArray(funcArr) });
+							RadTurn.take(string, { selectItem[2].valueArray(funcArr) },
+								if(RadTurn.starts.includes(inputArr[0].asSymbol), { RadTurn.prBlockOf(inputArr[0].asSymbol, funcArr) }));
 						}, {
 							selectItem[2].valueArray(funcArr);
 						});
@@ -272,10 +274,19 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 								//the parts start together, as they always have: the
 								//line takes one turn as a whole (RadTurn), and its
 								//parts run at the same time inside it
-								RadTurn.take(string, {
-									arr1.do{|item|
-										RadTurn.keep({ this.callFunc(item) }).defer;
-									};
+								//(a line of commands that only move values does not
+								//wait; the line holds its turn until every part has
+								//ended, so one part that glides does not end it
+								//while another still builds)
+								if(arr1.any{|item| RadTurn.takesTyped(item) }, {
+									RadTurn.take(string, {
+										RadTurn.hold;
+										arr1.do{|item|
+											RadTurn.keep({ this.callFunc(item) }).defer;
+										};
+									});
+								}, {
+									arr1.do{|item| { this.callFunc(item) }.defer };
 								});
 							}
 							{inputArr.contains("^")} {

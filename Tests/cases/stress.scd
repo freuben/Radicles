@@ -40,7 +40,9 @@
 		(Block.liveBlocks ? [])[n - 1].notNil != want[\playing].includes(n) }).notNil } } {
 		"block " ++ bad ++ " is " ++ if(want[\playing].includes(bad), { "not playing" }, { "still playing" }) }
 	// a command that was not known or did not finish is said (5a, part 1)
-	{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+	// (want[\said]: words that what is said may hold, for a test where
+	// something is rightly said)
+	{ (bad = (Radicles.problems ? []).detect{|said| (want[\said] ? []).any{|words| said.contains(words) }.not }).notNil } { "said: " ++ bad }
 	{ true }
 };
 
@@ -92,11 +94,12 @@
 	snapshot: false
 );
 
-// a track removed while it is given an effect: the track and the effect are gone
+// a track removed while it is given an effect: the track and the effect are
+// gone, and it is said that the track was not there for the effect
 ~radTest.("effect-on-a-track-being-removed",
 	setup: ["start 3"],
 	code: { ~radStressType.(["t rm 2", "fx t 2 1 pch"]) },
-	check: { ~radStressProblem.((tracks: 2, fx: [])) },
+	check: { ~radStressProblem.((tracks: 2, fx: [], said: ["Track not found: track2"])) },
 	snapshot: false
 );
 
