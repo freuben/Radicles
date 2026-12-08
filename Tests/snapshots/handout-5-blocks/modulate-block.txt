@@ -24,7 +24,8 @@ Ndef('mod1').clear(0.5);
 
 >> modblkset 1
 == radpost ==
-(none)
+// !! modblkset does not take what was typed (modblkset 1). It
+//    takes: num num | num num arr | num str | num str arr
 == radpostcont ==
 (none)
 

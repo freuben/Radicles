@@ -262,7 +262,7 @@ HIDMap : Radicles {
 				if(hidNodes.notNil, {
 					if(hidNodes.notEmpty, {
 						this.unmapAll({cond.test=true; cond.signal});
-						cond.wait;
+						Radicles.await(cond, "unmapping the controllers");
 					});
 				});
 			});

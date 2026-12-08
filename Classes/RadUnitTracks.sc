@@ -216,7 +216,7 @@
 	// bring a strip to a track preset, changing only what differs, in the
 	// order above. Call inside a Routine. Returns the parts left out.
 	*applyTrack {|type, num, track, nosrc = false, nofx = false, az, stopTrack = true|
-		var name = this.stripName(type, num), kind = this.stripKind(name), current, left = [];
+		var name = this.stripName(type, num), kind = this.stripKind(name), current, left = [], failed = true;
 		az = az ? Radicles.aZ;
 		current = this.readStrip(name, az);
 		if(current.isNil, { ("No " ++ name).warn; ^nil });
@@ -227,16 +227,35 @@
 		if(track[\mute] == 1 and: { current[\mute] != 1 }, { az.setMute(type, num, 1) });
 		// a preset that doesn't go to the master turns the output off first
 		if(track[\output] == \none, { this.prSetOutput(type, num, \none, az) });
-		// 3. the source
-		if(nosrc.not and: { kind == \track } and: { track[\source].notNil }, {
-			left = left ++ this.prApplySource(num, track[\source], az);
-		});
-		// 4. the chain
-		if(nofx.not, { this.applyChain(type, num, track[\chain] ? (fx: ()), az) });
-		// 5. the strip's own values
-		left = left ++ this.prApplyStripValues(type, num, track, az);
-		// 6. the sends
-		if(kind != \master, { left = left ++ this.prApplySends(type, num, track[\sends] ? (), az) });
+		// a load that fails part way (5a): the strip's mute and output go
+		// back to what they were before it, and it is said: a failure is not
+		// a strip left silent without a word. The error goes on to the
+		// routine's Radicles.guard, which says what failed and calls back
+		// (protect, not try: see Radicles.guard).
+		protect {
+			// 3. the source
+			if(nosrc.not and: { kind == \track } and: { track[\source].notNil }, {
+				left = left ++ this.prApplySource(num, track[\source], az);
+			});
+			// 4. the chain
+			if(nofx.not, { this.applyChain(type, num, track[\chain] ? (fx: ()), az) });
+			// 5. the strip's own values
+			left = left ++ this.prApplyStripValues(type, num, track, az);
+			// 6. the sends
+			if(kind != \master, { left = left ++ this.prApplySends(type, num, track[\sends] ? (), az) });
+			failed = false;
+		} {
+			if(failed, {
+				//(nothing here waits: an error is on its way through)
+				this.readStrip(name, az) !? {|now|
+					if(now[\mute] != current[\mute], { az.setMute(type, num, current[\mute] ? 0) });
+					if(kind != \master and: { current[\output].notNil } and: { now[\output] != current[\output] }, {
+						az.setTrackOut(type, num, if(current[\output] == \master, { 1 }, { 0 })) });
+				};
+				Radicles.problem("tload " ++ name ++ ": its mute and output are put back as they were");
+				{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
+			});
+		};
 		// 7. a preset that unmutes unmutes last
 		if(track[\mute] != 1 and: { this.readStrip(name, az) !? { |s| s[\mute] == 1 } ? false }, { az.setMute(type, num, 0) });
 		// a preset that goes to the master turns the output on last
@@ -282,7 +301,7 @@
 				az.input(ndef, \track, num);
 				cond.test = true; cond.signal;
 			});
-			cond.wait;
+			Radicles.await(cond, "adding a block");
 			Server.default.sync;
 			input = this.readInput(name, az) ? [];
 		});
@@ -443,7 +462,7 @@
 				if(current[bus].isNil, {
 					cond.test = false;
 					az.bus(num, busNum.(bus), send[\level] ? -inf, type, { cond.test = true; cond.signal });
-					cond.wait;
+					Radicles.await(cond, "making a send");
 					Server.default.sync;
 				});
 				keys = this.prSendKeys(type, num, busNum.(bus), az);

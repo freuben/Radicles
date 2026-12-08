@@ -78,7 +78,7 @@ fork {
 			{ thisProcess.platform.name == \linux } { "audio not available (is JACK running?)" }
 			{ "audio not available (check the audio devices in Audio MIDI Setup)" };
 		});
-		if(log.find("RADTEST:SETUP").notNil, {
+		if(log.find("RADTEST:SETUP").notNil and: { t[\errors] != true }, {
 			errors = log.copyToEnd(log.find("RADTEST:SETUP")).split($\n)
 				.select{|l| l.beginsWith("ERROR:") or: { l.beginsWith("FAILURE IN SERVER") } };
 			if(errors.notEmpty and: { res[\status] != \skipped }, {

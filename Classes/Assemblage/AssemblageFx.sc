@@ -83,7 +83,7 @@
 				cond.test = true;
 				cond.signal;
 			});
-			cond.wait;
+			Radicles.await(cond, "the effect's buffer");
 
 			//buffers?
 			if(buffer.notNil, {
@@ -160,7 +160,7 @@
 				});
 				cond.test = false;
 				this.autoRoute(routArr1, {cond.test = true; cond.signal; });
-				cond.wait;
+				Radicles.await(cond, "routing the strip");
 			});
 			server.sync;
 			if(wasBypassed, {
@@ -191,7 +191,7 @@
 							BStore.remove(item[0], item[1], item[2], {
 								cond.test = true; cond.signal;
 							});
-							cond.wait;
+							Radicles.await(cond, "freeing an effect's buffer");
 						};
 						actionBuf.();
 						filterBuff.removeAt(bufArrInd);
@@ -241,7 +241,7 @@
 					this.autoRoute(thisTrack, {
 						cond.test = true; cond.signal;
 					});
-					cond.wait;
+					Radicles.await(cond, "routing the strip");
 					/*					server.sync;*/
 					RadUnit.sync(thisSlot, this); //document (step 1)
 					action.();
@@ -287,13 +287,13 @@
 					if(clear.not, {
 						cond = Condition(false);
 						this.autoRoute(arr1, {cond.test = true; cond.signal;});
-						cond.wait;
+						Radicles.await(cond, "routing the strip");
 					});
 					//removeBufFromFilter only calls back for slots that hold buffers
 					bufSlots.do{|tag|
 						cond = Condition(false);
 						this.removeBufFromFilter(tag, {cond.test = true; cond.signal;});
-						cond.wait;
+						Radicles.await(cond, "freeing an effect's buffer");
 					};
 					RadUnit.syncAll(this); //document (step 1)
 					action.();
@@ -322,7 +322,7 @@
 				this.removeTrackFilters(trackArr[0].asSymbol, trackArr[1], false, false, {
 					cond.test = true; cond.signal;
 				}, false);
-				cond.wait;
+				Radicles.await(cond, "removing a strip's effects");
 			});
 			if(refresh, {
 				{this.refreshFunc;}.defer;
@@ -676,7 +676,7 @@
 						wcond.signal;
 					});
 				});
-				wcond.wait;
+				Radicles.await(wcond, "the reverb's buffer");
 			};
 			server.sync;
 			irArr.do{|item|
@@ -755,7 +755,7 @@
 					server.sync;
 					cond.test = true; cond.signal;
 				}, true);
-				cond.wait;
+				Radicles.await(cond, "making an effect");
 			};
 			thisTracks = settingsArr.collect({|item|
 				if(item[0] == \master, {item[0]}, {

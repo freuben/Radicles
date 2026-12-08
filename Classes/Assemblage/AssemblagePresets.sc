@@ -252,14 +252,14 @@
 					this.removeFilter(tagArr[0], tagArr[1], tagArr[2], actionBuf: {
 						cond.test = true; cond.signal;
 					});
-					cond.wait;
+					Radicles.await(cond, "removing the effect");
 					server.sync;
 					cond.test = false;
 					this.setFx(tagArr[0], tagArr[1], tagArr[2], filterType, filterArgs[1], filterArgs[2],
 						filterArgs[3], action: {
 							cond.test = true; cond.signal;
 					});
-					cond.wait;
+					Radicles.await(cond, "making the effect");
 				});
 				this.modRawPreset(newFilterNdef, hasMod, {
 					action.();
@@ -356,7 +356,7 @@
 			this.removeTrackFilters(trackType, trackNum, false, action: {
 				cond.test = true; cond.signal;
 			}, refresh: false);
-			cond.wait;
+			Radicles.await(cond, "removing the strip's effects");
 			dataArr = PresetFile.read(\track, presetName);
 			arrSettings = this.prepLoadTrackPreset(trackType, trackNum, dataArr[1]);
 			fxSettings = arrSettings[0];
@@ -366,13 +366,13 @@
 				modSettings.do{|item|
 					server.sync;
 					this.modRawPreset(item[0], item[1], {cond.test = true; cond.signal;});
-					cond.wait;
+					Radicles.await(cond, "a modulator of the preset");
 				};
 				//slots saved bypassed (PR 4)
 				(dataArr[2] !? {|extra| extra[\bypass] } ? []).do{|slot|
 					cond.test = false;
 					this.bypassFx(trackType, trackNum, slot, 1, {cond.test = true; cond.signal;});
-					cond.wait;
+					Radicles.await(cond, "the bypass");
 				};
 			});
 		}.fork
@@ -386,12 +386,12 @@
 			this.removeAllFilters(action: {
 				cond.test = true; cond.signal;
 			}, refresh: false);
-			cond.wait;
+			Radicles.await(cond, "removing the effects");
 			cond.test = false;
 			this.removeAllSends(action: {
 				cond.test = true; cond.signal;
 			}, refresh: false);
-			cond.wait;
+			Radicles.await(cond, "removing the sends");
 			dataArr = PresetFile.read(\tracks, presetName);
 			mixSettings = dataArr[0];
 			prepSettings = dataArr[1];
@@ -423,7 +423,7 @@
 				modMixSettings.flop[1].do{|item|
 					cond.test = false;
 					this.modRawPreset(item[0][0], item, {cond.test = true; cond.signal;});
-					cond.wait;
+					Radicles.await(cond, "a modulator of the preset");
 				};
 			});
 			if(outSettings.notNil, {
@@ -433,7 +433,7 @@
 			if(busSettings.notNil, {
 				cond.test = false;
 				this.setBusForPreset(busSettings, false, {cond.test = true; cond.signal;});
-				cond.wait;
+				Radicles.await(cond, "the buses of the preset");
 			});
 			if(ioSettings.notNil, {
 				recStates = ioSettings[0];
@@ -449,7 +449,7 @@
 					modSettings.do{|item|
 						server.sync;
 						this.modRawPreset(item[0], item[1], {cond.test = true; cond.signal;});
-						cond.wait;
+						Radicles.await(cond, "a modulator of the preset");
 					};
 					nodeTime.yield;
 				});
@@ -468,13 +468,13 @@
 			this.removeAllFilters(action: {
 				cond.test = true; cond.signal;
 			}, refresh: false);
-			cond.wait;
+			Radicles.await(cond, "removing the effects");
 			"filters removed".postln;
 			cond.test = false;
 			this.removeAllSends(action: {
 				cond.test = true; cond.signal;
 			}, refresh: false);
-			cond.wait;
+			Radicles.await(cond, "removing the sends");
 			"sends removed".postln;
 
 			dataArr = PresetFile.read(\tracks, presetName);
@@ -517,7 +517,7 @@
 				modMixSettings.flop[1].do{|item|
 					cond.test = false;
 					this.modRawPreset(item[0][0], item, {cond.test = true; cond.signal;});
-					cond.wait;
+					Radicles.await(cond, "a modulator of the preset");
 				};
 				"modMixSettings loaded".postln;
 			});
@@ -530,7 +530,7 @@
 			if(busSettings.notNil, {
 				cond.test = false;
 				this.setBusForPreset(busSettings, false, {cond.test = true; cond.signal;});
-				cond.wait;
+				Radicles.await(cond, "the buses of the preset");
 			});
 			"busSettings loaded".postln;
 			//still some work on this...
@@ -551,7 +551,7 @@
 					modSettings.do{|item|
 						server.sync;
 						this.modRawPreset(item[0], item[1], {cond.test = true; cond.signal;});
-						cond.wait;
+						Radicles.await(cond, "a modulator of the preset");
 					};
 					nodeTime.yield;
 					"fxSettings loaded".postln;

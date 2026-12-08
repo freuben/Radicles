@@ -347,7 +347,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				cond = Condition(false);
 				this.removeTrackFilters(trackType, trackNum, false, true,
 					{ cond.test = true; cond.signal }, false);
-				cond.wait;
+				Radicles.await(cond, "removing the strip's effects");
 				server.sync;
 				//a track's source goes with it (18 Nov 2026)
 				if(trackType == \track, { this.prRemoveTrackSource(trackNum) });
@@ -1416,7 +1416,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				};
 				ModMap.clearLooseMods({|item| cond.test = true; cond.signal;
 					(modNdefs = modNdefs ++ item) });
-				cond.wait;
+				Radicles.await(cond, "clearing the modulators");
 			});
 			//what about unmodding HIDs?
 			keys = masterNdefs.flat.collect({|item| item.key });

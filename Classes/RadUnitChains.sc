@@ -208,7 +208,7 @@
 	*applyChain {|type, num, chain, az|
 		var current, target = chain[\fx] ? (), cond = Condition(false), wait;
 		az = az ? Radicles.aZ;
-		wait = { cond.wait; cond.test = false };
+		wait = { Radicles.await(cond, "a step of the chain load"); cond.test = false };
 		current = this.readChain(type, num, az)[\fx];
 		// 1. slots the preset leaves empty
 		current.keys.asArray.sort.reverseDo{|slot|
