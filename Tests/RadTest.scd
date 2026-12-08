@@ -34,10 +34,15 @@
 // errors: true = the test makes SuperCollider post an error on purpose (code
 //   that fails, to see that the performer is told). Otherwise any error
 //   posted fails the test.
+// snapshot: false = the posted code is not compared or kept (a test whose
+//   commands overlap on purpose, so what is posted depends on timing); only
+//   its check, the document check and "no error posted" decide.
+// timeout: seconds the whole test may take before it is stopped (150 when
+//   none is given), for a test that types many commands.
 // known: a String naming a reported problem (e.g. "issue #39"). The test still
 //   runs, but a failure is listed as KNOWN instead of FAIL, and a pass is
 //   flagged so the marker can be removed.
-~radTest = {|name, setup, cmds, check, gui = false, code, teardown, noWarnings = false, known, note, cloud = true, docCheck = true, anyOrder = false, serverMayExit = false, errors = false|
+~radTest = {|name, setup, cmds, check, gui = false, code, teardown, noWarnings = false, known, note, cloud = true, docCheck = true, anyOrder = false, serverMayExit = false, errors = false, snapshot = true, timeout|
 	~radTests = ~radTests.add((
 		name: name.asString,
 		caseFile: ~radTestCurrentCase,
@@ -52,6 +57,8 @@
 		anyOrder: anyOrder,
 		serverMayExit: serverMayExit,
 		errors: errors,
+		snapshot: snapshot,
+		timeout: timeout,
 		known: known,
 		note: note
 	));

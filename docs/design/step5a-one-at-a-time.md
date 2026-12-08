@@ -32,12 +32,12 @@ session settings across their waits, and a morph could outlive its strip
    (`Radicles.waitLimit`), because computers differ in speed. No separate
    limit for loading. When it runs out the performer is told what did not
    finish and the command carries on from there; nothing is undone.
+   (8 Dec: 10 seconds is enough for his RAVE models.)
 5. **Errors** go where the commands' code is posted (the post window is
    not projected). Code that failed stays in the log, with a line after it
    saying so.
 6. **A way out:** a command that drops everything still waiting; the
-   command that is running is not interrupted. Its name is still open
-   (suggestions: `drop`, `skip`, `unqueue`).
+   command that is running is not interrupted. It is called `drop` (decided 8 Dec).
 7. **Also in 5a,** as its own PR: a load or morph carries its own time and
    folder and never changes the session's (`Radicles.fadeTime`,
    `BStore.playFolder`); removing a track or stopping a block stops what
