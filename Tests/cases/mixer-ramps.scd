@@ -373,6 +373,28 @@
 	}
 );
 
+// the sound of a send made after mixlag 4: it rises from silence to its
+// level over 4 s (a quarter of the amplitude half way), and gets there
+~radTest.("new-send-rises-over-mixlag",
+	setup: ["mixlag 4", "start 2 1", "blk 1 sine"],
+	code: {
+		1.wait;
+		Radicles.cW.callFunc("snd t 1 1 1 0");
+		//(the rise starts about 0.5 s after the command: the send is made first)
+		2.1.wait;
+		~radMrHalf = ~radMrLevel.(\bus1);
+		3.wait;
+		~radMrFull = ~radMrFullLevel.(\bus1) },
+	check: {
+		var half = ~radMrHalf / ~radMrFull.max(0.000001);
+		case
+		{ ~radMrFull < 0.001 } { "the send stayed silent: " ++ ~radMrFull ++ " (vol1 in the Ndef " ++ ~radMrSend.(\vol1) ++ ")" }
+		{ half < 0.1 or: { half > 0.5 } } { "half way the level is " ++ half.round(0.01) ++ " of full (a rise over 4 s: about 0.25)" }
+		{ true }
+	},
+	teardown: { Radicles.mixLag = 0.05 }
+);
+
 // when the last sender leaves a bus its level and times go with it: the next
 // sender starts from the defaults
 ~radTest.("last-sender-leaves-nothing-behind",
