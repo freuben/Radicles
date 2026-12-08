@@ -160,6 +160,87 @@
 	f = File(path, "w"); f.write(str); f.close;
 };
 
+// ---- Is there sound? (for check: and code:, which run inside a Routine) ----
+// A snapshot compares the code a command posts, so a test passes even if the
+// result is silence. These read the level of an Ndef's output on the server.
+// Ndef names: \master, \track1, \bus1, \block1, \spaceTrack1, \inTrack1 ...
+// The server's volume (muted for the tests) is applied after the master, at
+// the hardware output, so it does not change these levels.
+
+// The RMS over 0.1 s of one channel of an Ndef's bus. 0 when the Ndef, its
+// bus or the channel is not there, or the server is not running. Takes about
+// 0.4 s. (From ~radMrLevel in cases/mixer-ramps.scd.)
+~radLevel = {|key = \master, chan = 0|
+	var ndef, index, bus, synth, value, waited = 0;
+	//looked up without making it (Ndef(key) would make an empty one)
+	ndef = Ndef.dictFor(Server.default).envir.at(key.asSymbol);
+	index = ndef !? {|proxy| proxy.bus } !? {|ndefBus|
+		if(ndefBus.rate == \audio and: { chan < ndefBus.numChannels }, { ndefBus.index + chan }) };
+	if(index.notNil and: { Server.default.serverRunning }, {
+		bus = Bus.control(Server.default, 1);
+		//the RMS over the last 0.1 s (a follower ripples with a sine)
+		synth = { Out.kr(bus, A2K.kr((RunningSum.ar(InFeedback.ar(index, 1).squared, 4800) / 4800).sqrt)) }.play;
+		//the meter must be running before its 0.3 s: on a slow machine it was
+		//not, and the level read 0 (mixer-ramps.scd, Nov 2026)
+		Server.default.sync;
+		0.3.wait;
+		bus.get{|v| value = v };
+		//an answer that never comes must not hang the check
+		while({ value.isNil and: { waited < 2 } }, { 0.02.wait; waited = waited + 0.02 });
+		synth.free; bus.free;
+	});
+	value ? 0
+};
+
+// one key or a list of keys
+~radLevelKeys = {|key|
+	if(key.isArray and: { key.isString.not }, { key }, { [key] }).collect(_.asSymbol)
+};
+
+// "Is there sound?": true, or a String saying where there is none (what a
+// check returns on failure). key may be a list: every one must sound. On a
+// slow machine the sound may arrive late (the cloud, 27 Nov 2026), so each is
+// read again for up to about 5 s until there is some.
+~radSound = {|key = \master, chan = 0|
+	var result = true;
+	~radLevelKeys.(key).do{|one|
+		var value, t0;
+		if(result == true, {
+			t0 = Main.elapsedTime;
+			value = ~radLevel.(one, chan);
+			while({ (value > 0.001).not and: { (Main.elapsedTime - t0) < 5 } }, {
+				0.1.wait;
+				value = ~radLevel.(one, chan);
+			});
+			if((value > 0.001).not, {
+				result = "no sound on " ++ one ++ " (level " ++ value.round(0.0001) ++ ")";
+			});
+		});
+	};
+	result
+};
+
+// "Is it silent?": true, or a String saying where there is sound. Waits
+// `wait` seconds first, then reads each key, and once more 1 s later if
+// there is still some (a fade ending). A stop or a removal fades out over the
+// fade time (0.5 s unless set): the test's own waits and `wait` must cover
+// it. An Ndef that is not there is silent.
+~radSilent = {|key = \master, chan = 0, wait = 0.5|
+	var result = true;
+	wait.wait;
+	~radLevelKeys.(key).do{|one|
+		var value;
+		if(result == true, {
+			value = ~radLevel.(one, chan);
+			if((value < 0.0005).not, { 1.wait; value = ~radLevel.(one, chan) });
+			if((value < 0.0005).not, {
+				result = "sound on " ++ one ++ " (level " ++ value.round(0.0001) ++ "), expected silence";
+			});
+		});
+	};
+	result
+};
+
 // Load every case file (registers tests). caseFilter: nil or a case file name.
 ~radTestLoadCases = {|caseFilter|
 	~radTests = [];
