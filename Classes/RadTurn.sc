@@ -38,6 +38,8 @@ RadTurn {
 	*takes {arg name, args;
 		name = name.asSymbol;
 		if(name == \snd or: { name == \sndry }, { ^this.prSendIsThere(args).not });
+		//pl alone lists the sound files and pl N changes their folder
+		if(name == \pl and: { (args ? []).size < 3 }, { ^false });
 		^this.names.includes(name)
 	}
 
