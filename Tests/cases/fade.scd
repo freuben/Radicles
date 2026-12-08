@@ -11,8 +11,12 @@
 	setup: ["start 2 1", "blk 1 sine", "fx t 1 pch"],
 	cmds: ["fade 4"],
 	check: {
-		var fades = ~radFades.(~radFadeAll);
-		(fades.every(_ == 4) and: { Radicles.fadeTime == 4 }) or: { "fade times: " ++ fades.cs ++ ", session " ++ Radicles.fadeTime }
+		var fades = ~radFades.(~radFadeAll), sound;
+		case
+		{ (fades.every(_ == 4) and: { Radicles.fadeTime == 4 }).not } { "fade times: " ++ fades.cs ++ ", session " ++ Radicles.fadeTime }
+		//the sine still sounds through the effect on track 1, and on the master
+		{ (sound = ~radSound.([\track1, \master])) != true } { sound }
+		{ true }
 	}
 );
 ~radTest.("fade-new-things",
@@ -51,7 +55,14 @@
 ~radTest.("fade-stop-time-is-one-off",
 	setup: ["start 2", "blk 1 sine"],
 	cmds: [["blk stop 1 2", 3.5]],
-	check: { (Ndef(\block1).fadeTime == 0.5) or: { "block1's fade time after blk stop 1 2: " ++ Ndef(\block1).fadeTime } }
+	check: {
+		var silent;
+		case
+		{ Ndef(\block1).fadeTime != 0.5 } { "block1's fade time after blk stop 1 2: " ++ Ndef(\block1).fadeTime }
+		//the stop's 2 s fade is over: track 1 and the master are silent
+		{ (silent = ~radSilent.([\track1, \master])) != true } { silent }
+		{ true }
+	}
 );
 ~radTest.("fade-stop-keeps-own-time",
 	setup: ["start 2", "blk 1 sine", "fade blk 1 1"],
@@ -69,8 +80,12 @@
 	setup: ["start 2", "blk 1 sine", "fx t 1 pch", "fx t 2 pch", "fade t 2 3", "fade fx t 2 1 4", "fade m 2"],
 	cmds: [["fx rm t 1 1", 2]],
 	check: {
-		var got = ~radFades.([\inTrack2, \track2, \spaceTrack2, \filterTrack_2_1, \master, \track1]);
-		(got == [3, 3, 3, 4, 2, 0.5]) or: { "fade times: " ++ got.cs }
+		var got = ~radFades.([\inTrack2, \track2, \spaceTrack2, \filterTrack_2_1, \master, \track1]), sound;
+		case
+		{ got != [3, 3, 3, 4, 2, 0.5] } { "fade times: " ++ got.cs }
+		//the sine still sounds on track 1 with its effect removed
+		{ (sound = ~radSound.([\track1, \master])) != true } { sound }
+		{ true }
 	}
 );
 // two stops, the second typed during the first: the block ends with its own time
@@ -90,10 +105,12 @@
 	setup: ["start 2", ["blk 1 play marilyn1", 3]],
 	cmds: [["blk stop 1 3", 1], ["blk 1 play marilyn1", 5]],
 	check: {
-		var index = Block.indexOfBlock(1), live = Block.liveBlocks[index];
+		var index = Block.indexOfBlock(1), live = Block.liveBlocks[index], sound;
 		case
 		{ live.isNil } { "block 1 is marked as not playing" }
 		{ Block.bufferOf(1).isNil or: { Block.bufferOf(1).numFrames.isNil } } { "block 1's buffer is gone" }
+		//and it sounds
+		{ (sound = ~radSound.([\block1, \track1])) != true } { sound }
 		{ true }
 	}
 );

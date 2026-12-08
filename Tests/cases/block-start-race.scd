@@ -14,9 +14,14 @@
 		3.wait;
 	},
 	check: {
-		(Ndef('block1').source.isNil and: { Block.liveBlocks[0].isNil } and: { ~radBufIDs.().isEmpty })
-		or: { "source: " ++ Ndef('block1').source.cs ++ ", live: " ++ Block.liveBlocks[0].cs
+		var silent;
+		case
+		{ (Ndef('block1').source.isNil and: { Block.liveBlocks[0].isNil } and: { ~radBufIDs.().isEmpty }).not }
+		{ "source: " ++ Ndef('block1').source.cs ++ ", live: " ++ Block.liveBlocks[0].cs
 			++ ", buffers: " ++ ~radBufIDs.() }
+		//nothing was heard to start
+		{ (silent = ~radSilent.([\track1, \master])) != true } { silent }
+		{ true }
 	}
 );
 
@@ -30,9 +35,13 @@
 		4.wait;
 	},
 	check: {
-		var bufs = ~radBufIDs.();
-		(Block.liveBlocks[0].notNil and: { bufs.size == 1 } and: { bufs[0].contains("marilyn1") })
-		or: { "live: " ++ Block.liveBlocks[0].cs ++ ", buffers: " ++ bufs }
+		var bufs = ~radBufIDs.(), sound;
+		case
+		{ (Block.liveBlocks[0].notNil and: { bufs.size == 1 } and: { bufs[0].contains("marilyn1") }).not }
+		{ "live: " ++ Block.liveBlocks[0].cs ++ ", buffers: " ++ bufs }
+		//the second one plays
+		{ (sound = ~radSound.([\block1, \track1])) != true } { sound }
+		{ true }
 	},
 	teardown: { Ndef('block1').source = nil }
 );
@@ -43,7 +52,12 @@
 	setup: ["start 2"],
 	cmds: [["pl 1 drums1", 3], ["st 1", 3]],
 	check: {
-		(Block.liveBlocks[0].isNil and: { ~radBufIDs.().isEmpty })
-		or: { "live: " ++ Block.liveBlocks[0].cs ++ ", buffers: " ++ ~radBufIDs.() }
+		var silent;
+		case
+		{ (Block.liveBlocks[0].isNil and: { ~radBufIDs.().isEmpty }).not }
+		{ "live: " ++ Block.liveBlocks[0].cs ++ ", buffers: " ++ ~radBufIDs.() }
+		//and it is silent
+		{ (silent = ~radSilent.([\track1, \master])) != true } { silent }
+		{ true }
 	}
 );

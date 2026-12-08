@@ -26,10 +26,14 @@
 	setup: ["start 2"],
 	cmds: ["blk 1 sine", "blkset 1 freq 330"],
 	check: {
-		var unit = ~radUnitAt.("blocks.block1");
-		(unit.notNil and: { unit[\kind] == \block } and: { unit[\def] == \sine }
-			and: { unit[\args][\freq] == 330 } and: { unit[\buffer].isNil } and: { unit[\data].isNil })
-		or: { "unit: " ++ unit.cs }
+		var unit = ~radUnitAt.("blocks.block1"), sound;
+		case
+		{ (unit.notNil and: { unit[\kind] == \block } and: { unit[\def] == \sine }
+			and: { unit[\args][\freq] == 330 } and: { unit[\buffer].isNil } and: { unit[\data].isNil }).not }
+		{ "unit: " ++ unit.cs }
+		//and it sounds, on the block, its track and the master
+		{ (sound = ~radSound.([\block1, \track1, \master])) != true } { sound }
+		{ true }
 	}
 );
 
@@ -38,7 +42,12 @@
 	setup: ["start 2", "blk 1 sine", "blk 2 sine"],
 	cmds: ["st 1", "st 2"],
 	check: {
-		RadDoc.current.at(\blocks).isNil or: { "blocks: " ++ RadDoc.current.at(\blocks).cs }
+		var silent;
+		case
+		{ RadDoc.current.at(\blocks).notNil } { "blocks: " ++ RadDoc.current.at(\blocks).cs }
+		//and the tracks and the master are silent once the fade (0.5 s) is over
+		{ (silent = ~radSilent.([\track1, \track2, \master])) != true } { silent }
+		{ true }
 	}
 );
 
@@ -57,9 +66,13 @@
 	setup: ["start 2"],
 	cmds: [["lp 1 marilyn1", 2]],
 	check: {
-		var unit = ~radUnitAt.("blocks.block1");
-		(unit[\def] == \loop and: { unit[\buffer] == (play: \marilyn1, folder: BStore.playFolder) })
-		or: { "unit: " ++ unit.cs }
+		var unit = ~radUnitAt.("blocks.block1"), sound;
+		case
+		{ (unit[\def] == \loop and: { unit[\buffer] == (play: \marilyn1, folder: BStore.playFolder) }).not }
+		{ "unit: " ++ unit.cs }
+		//and the file sounds, on its track and the master
+		{ (sound = ~radSound.([\block1, \track1, \master])) != true } { sound }
+		{ true }
 	}
 );
 
@@ -152,11 +165,14 @@
 	setup: ["start 3", "blk 1 sine", "blk 2 sine", "blk 3 sine", "blk rm 1"],
 	cmds: [["blk 2 noise", 3], ["st 3", 2], "blkset 2 mul 0.1"],
 	check: {
-		var two = RadUnit.readBlock(\block2) ? (), three = RadUnit.readBlock(\block3);
+		var two = RadUnit.readBlock(\block2) ? (), three = RadUnit.readBlock(\block3), sound;
 		case
 		{ two[\def] != \noise } { "block 2 plays " ++ two[\def].cs }
 		{ three.notNil } { "block 3 still plays: " ++ three.cs }
 		{ Ndef(\block2).get(\mul) != 0.1 } { "block 2 mul: " ++ Ndef(\block2).get(\mul) }
+		//block 2's noise sounds on track 2; track 3 is silent after st 3
+		{ (sound = ~radSound.(\track2)) != true } { sound }
+		{ (sound = ~radSilent.(\track3)) != true } { sound }
 		{ true }
 	}
 );
@@ -168,11 +184,15 @@
 	setup: ["start 3", "blk 1 sine", "blk 2 sine"],
 	cmds: [["blk rm 1", 3]],
 	check: {
+		var sound;
 		case
 		{ RadUnit.readInput(\track1).notNil } { "track 1 input: " ++ RadUnit.readInput(\track1).cs }
 		{ Ndef(\inTrack1).source.notNil } { "inTrack1 still has a source" }
 		{ RadUnit.readInput(\track2) != [\block2] } { "track 2 input: " ++ RadUnit.readInput(\track2).cs }
 		{ Block.ndefs.collect(_.key) != [\block2, \block3] } { "blocks: " ++ Block.ndefs.collect(_.key).cs }
+		//track 1 is silent, track 2 still sounds
+		{ (sound = ~radSilent.(\track1)) != true } { sound }
+		{ (sound = ~radSound.(\track2)) != true } { sound }
 		{ true }
 	}
 );
@@ -183,12 +203,14 @@
 	setup: ["start 3", "blk 1 sine", "blk 2 sine", ["blk rm 1", 3]],
 	cmds: [["blk 1 noise", 5]],
 	check: {
-		var one = RadUnit.readBlock(\block1) ? (), two = RadUnit.readBlock(\block2) ? ();
+		var one = RadUnit.readBlock(\block1) ? (), two = RadUnit.readBlock(\block2) ? (), sound;
 		case
 		{ one[\def] != \noise } { "block 1 plays " ++ one[\def].cs }
 		{ two[\def] != \sine } { "block 2 plays " ++ two[\def].cs }
 		{ RadUnit.readInput(\track1) != [\block1] } { "track 1 input: " ++ RadUnit.readInput(\track1).cs }
 		{ Block.ndefs.collect(_.key) != [\block1, \block2, \block3] } { "blocks: " ++ Block.ndefs.collect(_.key).cs }
+		//the remade block sounds on its track
+		{ (sound = ~radSound.(\track1)) != true } { sound }
 		{ true }
 	}
 );

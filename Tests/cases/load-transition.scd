@@ -99,8 +99,13 @@
 	setup: ~radLtBlk,
 	cmds: [["blkload 1 radtest_lt", 2]],
 	check: {
-		(Ndef(\block1).get(\freq) == 500 and: { Ndef(\block1).fadeTime == 0.5 })
-		or: { "freq " ++ Ndef(\block1).get(\freq) ++ ", fade " ++ Ndef(\block1).fadeTime }
+		var sound;
+		case
+		{ (Ndef(\block1).get(\freq) == 500 and: { Ndef(\block1).fadeTime == 0.5 }).not }
+		{ "freq " ++ Ndef(\block1).get(\freq) ++ ", fade " ++ Ndef(\block1).fadeTime }
+		//the loaded block sounds on its track
+		{ (sound = ~radSound.([\block1, \track1])) != true } { sound }
+		{ true }
 	},
 	teardown: ~radLtClean
 );
@@ -516,13 +521,15 @@
 	setup: ~radLtWhole,
 	cmds: [["tload t 1 default 1", 5]],
 	check: {
-		var one = ~radLtStripNow.(\track1);
+		var one = ~radLtStripNow.(\track1), silent;
 		case
 		{ ~radLtFx1.() } { "the effect is still there" }
 		{ Ndef(\block1).source.notNil } { "block 1 still plays" }
 		{ one[\volume] != 0 or: { one[\lags].notNil } } { "track1: " ++ one.cs }
 		{ Ndef(\spaceTrack1).get(\pan) != 0 } { "pan " ++ Ndef(\spaceTrack1).get(\pan) }
 		{ Ndef(\track1).fadeTime != 0.5 } { "fade time after: " ++ Ndef(\track1).fadeTime }
+		//the volume is back at 0 dB, but the block has stopped: silent
+		{ (silent = ~radSilent.([\track1, \master])) != true } { silent }
 		{ true }
 	}
 );
@@ -553,10 +560,13 @@
 		~radLtMid = Ndef(\track1).get(\volume);
 		4.wait },
 	check: {
+		var sound;
 		case
 		{ ~radLtMid != 0 } { "volume 1.5 s into the load: " ++ ~radLtMid }
 		{ Ndef(\block1).source.isNil } { "block 1 stopped" }
 		{ ~radLtFx1.() } { "the effect is still there" }
+		//the source still sounds on the track, without the effect
+		{ (sound = ~radSound.([\track1, \master])) != true } { sound }
 		{ true }
 	}
 );
@@ -567,12 +577,14 @@
 	setup: ~radLtWhole ++ ["tsave t 1 radtest_ltt"],
 	cmds: [["tload t 2 radtest_ltt 1", 5]],
 	check: {
-		var two = ~radLtStripNow.(\track2);
+		var two = ~radLtStripNow.(\track2), sound;
 		case
 		{ Radicles.aZ.findFilterTag(\track, 2, 1).isNil } { "no effect on track 2" }
 		{ (RadUnit.readInput(\track2, Radicles.aZ) ? []).isEmpty } { "nothing feeds track 2" }
 		{ two[\volume] != -6 or: { two[\lags].notNil } } { "track2: " ++ two.cs }
 		{ Ndef(\track2).fadeTime != 0.5 } { "fade time after: " ++ Ndef(\track2).fadeTime }
+		//track 2's new source sounds, and track 1 still does
+		{ (sound = ~radSound.([\track2, \track1, \master])) != true } { sound }
 		{ true }
 	},
 	teardown: ~radLtClean
@@ -626,11 +638,13 @@
 		Radicles.cW.callFunc("tload t 1 default 3"); 1.wait;
 		Radicles.cW.callFunc("vol t 1 -9"); 4.wait },
 	check: {
-		var one = ~radLtStripNow.(\track1);
+		var one = ~radLtStripNow.(\track1), sound;
 		case
 		{ ~radLtFx1.().not or: { Ndef(\block1).source.isNil } } { "the effect or the block went" }
 		{ one[\volume] != -9 } { "track1: " ++ one.cs }
 		{ Ndef(\track1).fadeTime != 0.5 } { "fade time after: " ++ Ndef(\track1).fadeTime }
+		//the track still sounds, at the typed level
+		{ (sound = ~radSound.([\track1, \master])) != true } { sound }
 		{ true }
 	},
 	noWarnings: true,

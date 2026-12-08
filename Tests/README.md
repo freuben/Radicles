@@ -65,6 +65,28 @@ Other options: `code:` (actions with no command, such as moving a knob from code
 
 Then run it in update mode to write its snapshot, read the snapshot, and commit it.
 
+## Checking that there is sound
+
+A snapshot only compares the code a command posts, so a test passes even if nothing is heard. Some tests also check the sound: they measure the level of a strip, a block or the master on the test server (the server is muted at its output, after the master, so this does not change what they measure). Three helpers in `RadTest.scd` do it, for use in `check:` or `code:`:
+
+- `~radSound.(\track1)` is true if there is sound on track 1. Otherwise it gives a message such as "no sound on track1 (level 0.0)", which is what the check returns to fail. A slow machine can take a moment to start a sound, so it keeps listening for up to 5 seconds before it gives up.
+- `~radSilent.(\track1)` is true if track 1 is silent. It waits half a second, listens, and listens again a second later if there is still sound (a fade ending). A stop or a removal fades out (half a second unless set otherwise), so the test's own waits must cover the fade.
+- `~radLevel.(\track1)` gives the level itself (the average over a tenth of a second). It is 0 if the thing is not there.
+
+Use the names the mixer uses: `\master`, `\track1`, `\bus1`, `\block1`. Give a list to check several at once: `~radSound.([\block1, \track1, \master])`. They only tell sound from silence, never a particular level. Combine one with a test's other checks like this:
+
+```
+check: {
+	var sound;
+	case
+	{ Ndef('track1').get('volume') != -10 } { "volume " ++ Ndef('track1').get('volume') }
+	{ (sound = ~radSound.(\track1)) != true } { sound }
+	{ true }
+}
+```
+
+A test whose posted code doesn't matter, only its sound, can say `snapshot: false` (see `cases/sound.scd`).
+
 ## When a snapshot changes
 
 A changed snapshot means the generated code changed. In a pull request it shows as red (old) and green (new) lines next to the code change. That is how a change in what performers see gets approved: merge if it is intended, comment if not. Refactors must leave every snapshot unchanged.

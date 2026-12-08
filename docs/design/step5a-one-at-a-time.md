@@ -32,12 +32,12 @@ session settings across their waits, and a morph could outlive its strip
    (`Radicles.waitLimit`), because computers differ in speed. No separate
    limit for loading. When it runs out the performer is told what did not
    finish and the command carries on from there; nothing is undone.
+   (8 Dec: 10 seconds is enough for his RAVE models.)
 5. **Errors** go where the commands' code is posted (the post window is
    not projected). Code that failed stays in the log, with a line after it
    saying so.
 6. **A way out:** a command that drops everything still waiting; the
-   command that is running is not interrupted. Its name is still open
-   (suggestions: `drop`, `skip`, `unqueue`).
+   command that is running is not interrupted. It is called `drop` (decided 8 Dec).
 7. **Also in 5a,** as its own PR: a load or morph carries its own time and
    folder and never changes the session's (`Radicles.fadeTime`,
    `BStore.playFolder`); removing a track or stopping a block stops what
@@ -121,3 +121,31 @@ Left for later PRs of 5a (the independent review's points included):
   naming the expected error would be tighter.
 - The 400 or so `.warn` messages still go to SuperCollider's messages only;
   moving them to `Radicles.problem` is mechanical work (Opus).
+
+### PR 2: the stress case and the sound checks (8 Dec 2026)
+
+- `Tests/cases/stress.scd`: commands typed while another is still at work.
+  No snapshot (what is posted depends on timing; new test option
+  `snapshot: false`): the mixer's lists, the document check and "no error
+  posted" decide. Seven short tests, and 40 commands chosen at random (the
+  same every run) typed one at a time, with up to 0.2 s between them, and
+  with no time between them.
+- **Seen to fail before turn-taking** (cloud, 8 Dec), which until now was
+  only read from the code: two effects typed together for one strip (the
+  first is listed but is not in its strip); an effect and its removal typed
+  together (the effect stays); an effect for a track that is being removed
+  (listed for a track that is gone, and an error). These are marked known
+  until PR 3. The 40 commands with up to 0.2 s between them passed.
+- `~radSound` and `~radSilent` (in `Tests/RadTest.scd`) read the level of an
+  Ndef's output on the server. 21 existing tests also check what is heard
+  after their commands; a new case `sound` covers sound files, mute, solo,
+  sends and `t rm`. No snapshot changed.
+- Left out of the sound checks: `blk stop` during a `blkload` crossfade (the
+  old sound may go on for the crossfade's time: to be heard and decided);
+  `st 2 8` (the check comes before the fade ends); patterns.
+
+- What the stress check does not look at yet (the independent review, for
+  PR 3): the lists `specs`, `masterNdefs`, `trackNames` and `inputs`; that
+  a removed effect's or track's Ndef is really gone from the server; the
+  `inTrack` and `spaceTrack` Ndefs; blocks are looked up by position; and
+  whether what should play is heard.

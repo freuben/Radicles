@@ -53,7 +53,7 @@ fork {
 		cond = Condition.new;
 		t0 = Main.elapsedTime;
 		pid = cmd.unixCmd({ done = true; cond.unhang }, false);
-		while({ done.not and: { (Main.elapsedTime - t0) < timeout } }, { 0.5.wait });
+		while({ done.not and: { (Main.elapsedTime - t0) < (t[\timeout] ? timeout) } }, { 0.5.wait });
 		if(done.not, { ("kill -9 " ++ pid).unixCmd(postOutput: false); 1.wait });
 		// never leave a test server behind (it would block the next test's port)
 		"pkill -f 'scsynt[h] -u 57150'".unixCmd(postOutput: false); 0.5.wait;

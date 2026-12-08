@@ -154,6 +154,11 @@ if(test.notNil, {
 		expected = ~radTestReadFile.(snapPath);
 
 		case
+		{ test[\snapshot] == false } {
+			if(result == true, { finish.(\pass) }, {
+				~radTestWriteFile.(~radTestResultsDir.() +/+ caseName +/+ (testName ++ ".actual.txt"), actual);
+				finish.(\fail, "check failed: " ++ result) });
+		}
 		{ mode == \update } {
 			~radTestWriteFile.(snapPath, actual);
 			if(result == true, { finish.(\updated) }, { finish.(\fail, "snapshot written, but check failed: " ++ result) });
