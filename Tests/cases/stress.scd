@@ -39,6 +39,8 @@
 	{ want[\playing].notNil and: { (bad = (1..3).detect{|n|
 		(Block.liveBlocks ? [])[n - 1].notNil != want[\playing].includes(n) }).notNil } } {
 		"block " ++ bad ++ " is " ++ if(want[\playing].includes(bad), { "not playing" }, { "still playing" }) }
+	// a command that was not known or did not finish is said (5a, part 1)
+	{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
 	{ true }
 };
 
@@ -133,7 +135,9 @@
 // stopped, a fourth and fifth track and a second bus added and removed,
 // sends made, volumes, pans and mutes in between. The list keeps count of
 // what should be there at the end.
-~radStressScript = {
+// (made in a routine of its own, so that the seed is not left on the
+// thread that loads this file: the IDE's, when the tests are run from it)
+~radStressScript = Routine({
 	var cmds = [], tracks = 3, buses = 1, fx = Set[], playing = Set[], slow = [];
 	var add = {|cmd, wait| cmds = cmds.add(cmd); slow = slow.add(if(wait.notNil, { [cmd, wait] }, { cmd })) };
 	thisThread.randSeed = 2026;
@@ -156,8 +160,8 @@
 		].choose.value;
 	};
 	(cmds: cmds, slow: slow,
-		want: (tracks: tracks, buses: buses, fx: fx.asArray, playing: playing.asArray))
-}.value;
+		want: (tracks: tracks, buses: buses, fx: fx.asArray, playing: playing.asArray)).yield
+}).next;
 
 // typed one at a time, each waiting for the one before: this is what the
 // run above must also come to
@@ -168,7 +172,9 @@
 	snapshot: false, timeout: 500
 );
 
-// typed with a fifth of a second or less between them
+// typed with a fifth of a second or less between them (commands do overlap
+// here; it passed in the cloud on 8 Dec, but until part 3 that is a matter
+// of timing: if it fails on another machine, mark it known like the others)
 ~radTest.("forty-commands-typed-fast",
 	setup: ["start 3"],
 	code: { ~radStressType.(~radStressScript[\cmds], { rrand(0.0, 0.2) }, 6) },

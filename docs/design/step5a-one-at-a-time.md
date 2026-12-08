@@ -144,3 +144,8 @@ Left for later PRs of 5a (the independent review's points included):
   old sound may go on for the crossfade's time: to be heard and decided);
   `st 2 8` (the check comes before the fade ends); patterns.
 
+- What the stress check does not look at yet (the independent review, for
+  PR 3): the lists `specs`, `masterNdefs`, `trackNames` and `inputs`; that
+  a removed effect's or track's Ndef is really gone from the server; the
+  `inTrack` and `spaceTrack` Ndefs; blocks are looked up by position; and
+  whether what should play is heard.
