@@ -1,8 +1,10 @@
 // Examples from the teaching handout "Intro to Radicles and SC" (Jan 2020),
 // in handout order. Sound files drums1 etc. come from RadiclesFiles/SoundFiles/Play/0.
 
-~radTest.("start-2", cmds: ["start 2"]);
-~radTest.("start-2-2", cmds: ["start 2 2"]);
+// start builds the mixer in steps that pause for the server: a fixed 5 s wait,
+// so the capture is not cut short on a slow machine (see start-2-panners)
+~radTest.("start-2", cmds: [["start 2", 5]]);
+~radTest.("start-2-2", cmds: [["start 2 2", 5]]);
 // The panner depends on a strip's channels in and the output channels:
 // mono tracks and buses into 2 channels use pan2, the stereo master bal2,
 // the same as start 2.
