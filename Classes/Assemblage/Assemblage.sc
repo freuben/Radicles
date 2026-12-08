@@ -62,9 +62,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				tracks.do{|item|
 					this.autoRoute(item);
 				};
-				server.sync;
+				Radicles.sync(server);
 				this.inputMaster;
-				server.sync;
+				Radicles.sync(server);
 				this.play;
 				this.updateMixInfo;
 				RadUnit.syncStrips(this); //document (step 3): the strips
@@ -72,7 +72,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				/*oiOuts = Ndef(\spaceMaster).numChannels;*/
 				oiOuts = server.options.numOutputBusChannels;
 				basicFont = Font("Monaco", 8);
-				server.sync;
+				Radicles.sync(server);
 				action.(trackNum, chanNum);
 			}.radfork
 		}));
@@ -99,7 +99,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	play {
 		{
 			"Ndef('spaceMaster')[1] = \\filter -> {arg in; (in).clip2};".radcode;
-			server.sync;
+			Radicles.sync(server);
 			"Ndef('spaceMaster').play;".radcode;
 		}.radfork;
 	}
@@ -181,20 +181,20 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			ndefCS.radcode;
 			ndefCS = ("Ndef(" ++ trackInTag.cs ++ ").set('trim', 0);");
 			ndefCS.radcode;
-			server.sync;
+			Radicles.sync(server);
 			ndefCS1 = "Ndef.ar(" ++ trackTag.cs ++ ", ";
 			ndefCS1 = (ndefCS1 ++ chanNum.cs ++ ");");
 			ndefCS1.radcode;
 			ndefCS2 = ("Ndef(" ++ trackTag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";");
 			ndefCS2.radcode;
-			server.sync;
+			Radicles.sync(server);
 			spaceTag = ("space" ++ trackTag.asString.capitalise).asSymbol;
 			ndefCS1 = "Ndef.ar(" ++ spaceTag.cs ++ ", ";
 			ndefCS1 = (ndefCS1 ++ this.spaceTypeToChanOut(spaceType).cs ++ ");");
 			ndefCS1.radcode;
 			ndefCS2 = ("Ndef(" ++ spaceTag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";");
 			ndefCS2.radcode;
-			server.sync;
+			Radicles.sync(server);
 			//made after mixlag N: the strip's times for typed values start at N
 			if(Radicles.mixLag != Assemblage.shortLag, {
 				("Ndef(" ++ trackInTag.cs ++ ").set('lagTime', " ++ Radicles.mixLag ++ ");").radcode;
@@ -272,7 +272,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				});
 				intArr = intArr.add(ndefCS);
 			};
-			intArr.reverse.do{|item| item.value.radcode; server.sync };
+			intArr.reverse.do{|item| item.value.radcode; Radicles.sync(server) };
 			action.();
 		}.radfork;
 	}
@@ -298,16 +298,16 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			//mixTrackNames as the window would make it, so lists kept by position
 			//(soloStates, outputSettings) match it with no window open too
 			this.updateMixInfo;
-			server.sync;
+			Radicles.sync(server);
 			this.autoRoute(trackInfo);
-			server.sync;
+			Radicles.sync(server);
 			//to the master by each strip's output (inputMaster would connect every
 			//strip, also one set to no output, and solo then failed on the extra input)
 			this.outputMasterFunc;
-			server.sync;
+			Radicles.sync(server);
 			RadUnit.syncStrips(this); //document (step 3): the new strip
 			{this.refreshFunc}.defer;
-			server.sync;
+			Radicles.sync(server);
 			action.(trackInfo);
 		}.radfork;
 	}
@@ -354,7 +354,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				this.removeTrackFilters(trackType, trackNum, false, true,
 					{ cond.test = true; cond.signal }, false);
 				Radicles.await(cond, "removing the strip's effects");
-				server.sync;
+				Radicles.sync(server);
 				//a track's source goes with it (18 Nov 2026)
 				if(trackType == \track, { this.prRemoveTrackSource(trackNum) });
 				//where the strip sits now, looked up after the waits above
@@ -388,7 +388,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 						if(indArrBusIn.notNil, {
 							busArr.flop[1][indArrBusIn].collect{|item| item.key.asString.divNumStr}.do{|it|
 								this.removeBus(it[1], trackNum, it[0].asSymbol, true);
-								server.sync;
+								Radicles.sync(server);
 							};
 						});
 					});
@@ -403,7 +403,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 						item.asString.divNumStr[1].interpret };
 					thisBusNums.do{|item|
 						this.removeBus(trackNum, item, trackType);
-						server.sync;
+						Radicles.sync(server);
 					};
 				});
 
@@ -1067,7 +1067,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			});
 			ndefIns.do{|item, index|
 				this.input(item, typeArr[index], numArr[index]);
-				server.sync;
+				Radicles.sync(server);
 			}
 		}.radfork;
 	}
@@ -1117,7 +1117,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				ndefCS1.radcode;
 				ndefCS1 = ("Ndef(" ++ busTag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";");
 				ndefCS1.radcode;
-				server.sync;
+				Radicles.sync(server);
 				this.input(Ndef(busTag), \bus, busNum);
 			});
 			busAdd = {added = true; busArr[busNum-1][1] = busArr[busNum-1][1].add(
@@ -1141,7 +1141,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				inputs = inputs.add( [busTag, busArr[busNum-1][1]]);
 			});
 			funcBus = busArr[busNum-1][1].busFunc;
-			server.sync;
+			Radicles.sync(server);
 			//the send's time and level go into the Ndef before its function does,
 			//so the synth is made with them. Set afterwards, the level could
 			//reach the server before the synth existed and be lost: the send
@@ -1175,14 +1175,14 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
 				ndefCS2.radcode;
 			});
-			server.sync;
+			Radicles.sync(server);
 			if(rise, {
 				//the rise is a move of a synth that must be there already.
 				//JITLib sends the synth from a routine of its own, after its own
 				//sync: wait for that routine to have gone before ours, then sync
 				//after it, so the move cannot arrive before the synth
 				(server.latency + 0.1).wait;
-				server.sync;
+				Radicles.sync(server);
 				levelCS.value.radcode;
 			});
 			action.();
@@ -1361,7 +1361,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	fadeTime {arg secs;
 		{
 			Radicles.fadeTime = secs;
-			server.sync;
+			Radicles.sync(server);
 			this.globFadeTime;
 		}.radfork;
 	}
@@ -1418,7 +1418,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				ModMap.modNodes.atAll(modArr.select({|item| item.notNil }).flat;).do{|item|
 					ModMap.unmap(item[0], item[2], nil);
 					modNdefs = modNdefs.add(item[0]);
-					server.sync;
+					Radicles.sync(server);
 				};
 				ModMap.clearLooseMods({|item| cond.test = true; cond.signal;
 					(modNdefs = modNdefs ++ item) });
@@ -1437,9 +1437,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			});
 			modNdefs = modNdefs.collect({|item| item.key });
 			keys.do({|item| ("Ndef(" ++ item.cs ++ ").clear(" ++ fadeTime ++ ");").radcode;
-				server.sync;
+				Radicles.sync(server);
 			});
-			server.sync;
+			Radicles.sync(server);
 			nodeTime.yield;
 			this.garbage(fadeTime, (modNdefs ++ busNdefs).postln);
 			action.();

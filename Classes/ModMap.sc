@@ -182,7 +182,7 @@ ModMap : Radicles {
 					}, {
 						unmap = unmap.add(false);
 					});
-					server.sync;
+					Radicles.sync(server);
 				};
 			});
 			action.(resultArr);

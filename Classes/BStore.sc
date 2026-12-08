@@ -230,7 +230,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			indices.do{|item|
 				this.removeByIndex((item-count));
 				count = count+1;
-				server.sync;
+				Radicles.sync(server);
 			}
 		}.radfork;
 	}

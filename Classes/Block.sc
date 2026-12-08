@@ -10,10 +10,10 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		ndefCS1 = "Ndef.ar(";
 		ndefCS1 = (ndefCS1 ++ ndefTag.cs ++ ", " ++ channels.cs ++ ");");
 		ndefCS1.radcode;
-		server.sync;
+		Radicles.sync(server);
 		ndefCS2 = ("Ndef(" ++ ndefTag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";");
 		ndefCS2.radcode;
-			server.sync;
+			Radicles.sync(server);
 		ndefs = ndefs.add(Ndef(ndefTag));
 		blocks = blocks.add( [ndefTag, channels] );
 		liveBlocks = liveBlocks.add(nil);
@@ -84,9 +84,9 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			channels = Ndef(("inTrack" ++ block).asSymbol).numChannels ? 1;
 		});
 		("Ndef.ar(" ++ tag.cs ++ ", " ++ channels.cs ++ ");").radcode;
-		server.sync;
+		Radicles.sync(server);
 		("Ndef(" ++ tag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";").radcode;
-		server.sync;
+		Radicles.sync(server);
 		ndef = Ndef(tag);
 		index = (ndefs ? []).count{|item| item.key.asString.divNumStr[1].asInteger < block };
 		ndefs = (ndefs ? []).insert(index, ndef);
@@ -97,7 +97,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		if(aZ.notNil and: { (aZ.trackNames ? []).includes(trackKey) }
 			and: { RadUnit.readInput(trackKey, aZ).isNil }, {
 			aZ.input(ndef, \track, block);
-			server.sync;
+			Radicles.sync(server);
 			connected = true;
 			{ aZ.refreshFunc }.defer;
 		});
@@ -117,7 +117,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			if(ndef.isNil, { ndef = this.make(num) }, {
 				if(aZ.notNil and: { RadUnit.readInput(("track" ++ num).asSymbol, aZ).isNil }, {
 					aZ.input(ndef, \track, num);
-					server.sync;
+					Radicles.sync(server);
 				});
 			});
 			action.(ndef);
@@ -218,7 +218,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			var blockNum;
 			blockNum = item.asString.replace("block").asInteger;
 			this.syncStart(blockNum);
-			/*server.sync;*/
+			/*Radicles.sync(server);*/
 		};
 		/*}.fork;*/
 	}
@@ -290,7 +290,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 									bufInfo = bufferArr[1];
 									bufferID = bufferArr[2];
 									if(bufInfo.notNil.or(bufInfo == \nobuf), {
-										server.sync;
+										Radicles.sync(server);
 										/*buffer*/
 										bufLoaded = false;
 										BStore.add(storeType, bufInfo, {arg buf;
@@ -309,7 +309,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 												this.readWavetable(data, buf);
 											});
 										}, folder);
-										server.sync;
+										Radicles.sync(server);
 										//wait for the buffer (at most 5 s), so the block's code is
 										//posted with the buffer's name instead of \buffer
 										bufWait = Main.elapsedTime;
@@ -351,7 +351,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 											bufferID = bufferID.collect({|item, index| item = [item[0], item[1], item[2]
 												++ [1, bstoreSize+index] ] });
 										});
-										server.sync;
+										Radicles.sync(server);
 										BStore.addAll(bufferID, {arg buf;
 											//all the buffers, as an array (vosc reads buffer[0]
 											//and buffer.size); before Oct 2026 only the last one
@@ -382,7 +382,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 											});
 										}, folder);
 										Radicles.await(cond, "loading the block's buffers");
-										server.sync;
+										Radicles.sync(server);
 										/*nodeTime.wait;*/
 										/*"this buffer array that need to be allocated".postln;*/
 									});
@@ -475,7 +475,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 								});
 							});
 						});
-						server.sync;
+						Radicles.sync(server);
 						if(this.isCurrentStart(startKey, ticket), {
 							//replace out with cs string using presetToNdef
 							if(blockFunc.notNil, {
@@ -647,7 +647,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				others = (liveBlocks ? []).select{|item|
 					item.notNil and: { item !== entry } and: { item[2] == thisBuffer } };
 				if(others.isEmpty, {
-					server.sync;
+					Radicles.sync(server);
 					if(thisBuffer.rank <= 1, {
 						BStore.removeID(thisBuffer);
 					}, {
@@ -1247,7 +1247,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			{
 				this.modFunc(ndefKey, modArg, modType, extraArgs, func,
 					mul, add, min, val, warp, lag, thisSpec, modifier);
-				if(aZ.notNil, { server.sync; aZ.updateSourceWin(ndefKey) });
+				if(aZ.notNil, { Radicles.sync(server); aZ.updateSourceWin(ndefKey) });
 			}.radturn(AppClock);
 		}, {
 			Assemblage.paramKeys(Ndef(ndefKey)).postln;
@@ -1279,7 +1279,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 							};
 							HIDMap.unmap(Ndef(ndefKey), modArg-1, value);
 						};
-						server.sync;
+						Radicles.sync(server);
 						if(aZ.notNil, { aZ.updateSourceWin(ndefKey) });
 					}, {
 						"no mod in this argument".warn;

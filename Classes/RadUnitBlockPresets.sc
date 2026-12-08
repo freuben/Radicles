@@ -141,13 +141,13 @@
 		File.mkdir(this.recordingsPath);
 		path = this.recordingsPath +/+ fileName ++ ".wav";
 		buf.write(path, "wav", "float");
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		if(File.exists(path).not, { ("Could not write " ++ path).warn; ^nil });
 		("Kept recording " ++ form[\rec] ++ " as recordings/" ++ fileName ++ ".wav").postln;
 		kept = unit.deepCopy;
 		kept[\buffer] = (play: fileName.asSymbol, folder: this.recordingsFolder);
 		if(this.applyBlock(block, kept).not, { ^nil });
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		Radicles.aZ !? {|az| az.updateSourceWin(tag) };
 		^this.readBlock(tag)
 	}
@@ -265,7 +265,7 @@
 				blockMorphs[tag] = (routine: routine, restore: restore);
 			});
 			if(this.applyBlock(block, unit), {
-				Server.default.sync;
+				Radicles.sync(Server.default);
 				Radicles.aZ !? {|az| az.updateSourceWin(tag) };
 				//the fade starts one server latency after it is asked for
 				if(timed, { RadTurn.built; (time + (Server.default.latency ? 0.2) + 0.1).wait });

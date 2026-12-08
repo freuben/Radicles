@@ -138,7 +138,7 @@
 		{
 			this.modFunc(ndefKey, modArg, modType, extraArgs, func,
 				mul, add, min, val, warp, lag, thisSpec, modifier);
-			server.sync;
+			Radicles.sync(server);
 			this.refreshFunc;
 		}.radturn(AppClock);
 	}
@@ -151,7 +151,7 @@
 				{
 					this.modFunc(ndefKey, modArg, modType, extraArgs, func,
 						mul, add, min, val, warp, lag, thisSpec, modifier);
-					server.sync;
+					Radicles.sync(server);
 					this.updateFxWin(ndefKey);
 				}.radturn(AppClock);
 			}, {
@@ -167,7 +167,7 @@
 				{
 					this.modFunc(ndefKey, modArg, modType, extraArgs, func,
 						mul, add, min, val, warp, lag, thisSpec, modifier);
-					server.sync;
+					Radicles.sync(server);
 					this.updateFxWin(ndefKey);
 				}.radturn(AppClock);
 			}, {
@@ -216,7 +216,7 @@
 				modNdef = this.modFunc(thisBusIn, volArg, modType, extraArgs, func,
 					mul, add, min, val, warp, lag, thisSpec, modifier);
 				modSendArr = modSendArr.add([trackType, trackNum, sendSlot, modNdef]);
-				server.sync;
+				Radicles.sync(server);
 				this.refreshFunc;
 			}.radturn(AppClock);
 		}, {
@@ -289,13 +289,13 @@
 							};
 							HIDMap.unmap(Ndef(ndefKey), modArg, value);
 						};
-						server.sync;
+						Radicles.sync(server);
 						this.refreshFunc;
 					}, {
 						"no mod in this argument".warn;
 					});
 				}.radfork(AppClock);
-				server.sync;
+				Radicles.sync(server);
 				this.refreshFunc;
 			}.radfork(AppClock);
 		}, {
@@ -328,7 +328,7 @@
 							};
 							HIDMap.unmap(Ndef(ndefKey), modArg-1, value);
 						};
-						server.sync;
+						Radicles.sync(server);
 						this.updateFxWin(ndefKey);
 					}, {
 						"no mod in this argument".warn;
@@ -365,7 +365,7 @@
 							};
 							HIDMap.unmap(Ndef(ndefKey), modArg-1, value);
 						};
-						server.sync;
+						Radicles.sync(server);
 						this.updateFxWin(ndefKey);
 					}, {
 						"no mod in this argument".warn;
@@ -549,7 +549,7 @@
 					modSendArr.collect{|item| item.copyFromStart(2) }.collect{|it, ind|
 						if(it == [trackType, trackNum, sendSlot], {modSendArr.removeAt(ind);});
 					};
-					server.sync;
+					Radicles.sync(server);
 					this.refreshFunc;
 				});
 			}.radfork(AppClock);
@@ -621,7 +621,7 @@
 						activeMods.flop[2].do{|item|
 							this.unmodFxTrack(keyArr[0], keyArr[1], keyArr[2], item, nil, false);
 						};
-						server.sync;
+						Radicles.sync(server);
 						ModMap.clearLooseMods;
 					});
 				});

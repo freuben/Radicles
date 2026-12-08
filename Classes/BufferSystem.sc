@@ -36,7 +36,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 						tags = tags.add((this.pathToTag(pathName) ++
 							channels).asSymbol);
 					});
-					server.sync;
+					Radicles.sync(server);
 					bufAlloc = false;
 					function.(buffer);
 				}.radfork;
@@ -81,7 +81,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 							});
 						});
 						returnArray = returnArray.add(buffer);
-						server.sync;
+						Radicles.sync(server);
 					};
 					function.(returnArray);
 					bufAlloc = false;
@@ -165,7 +165,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					this.bufferCount;
 					tags = tags.add( ("alloc" ++ countTag).asSymbol );
 					countTag = countTag + 1;
-					server.sync;
+					Radicles.sync(server);
 					bufAlloc = false;
 					function.(buffer);
 				}.radfork;
@@ -195,7 +195,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 						tags = tags.add( ("alloc" ++ countTag).asSymbol );
 						countTag = countTag + 1;
 						returnArr = returnArr.add(buffer);
-						server.sync;
+						Radicles.sync(server);
 					};
 					bufAlloc = false;
 					function.(returnArr);
@@ -226,7 +226,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					tags = tags.add(("disk" ++ countCue ++ "_" ++
 						this.pathToTag(pathName)).asSymbol);
 					countCue = countCue + 1;
-					server.sync;
+					Radicles.sync(server);
 					bufAlloc = false;
 					function.(buffer);
 				}.radfork;
@@ -262,7 +262,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 							this.pathToTag(item[0])).asSymbol);
 						countCue = countCue + 1;
 						returnArray = returnArray.add(buffer);
-						server.sync;
+						Radicles.sync(server);
 					};
 					function.(returnArray);
 					bufAlloc = false;
@@ -347,9 +347,9 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 						this.add(item, path[index], {|buf| allBuffers = allBuffers.add(buf)});
 					});
 				});
-				server.sync;
+				Radicles.sync(server);
 			};
-			server.sync;
+			Radicles.sync(server);
 			if(allBuffers.notNil, {
 			function.(allBuffers.rejectSame);
 			}, {
@@ -372,9 +372,9 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 						this.add(item, path, {|buf| allBuffers = allBuffers.add(buf)});
 					});
 				});
-				server.sync;
+				Radicles.sync(server);
 			};
-			server.sync;
+			Radicles.sync(server);
 			if(allBuffers.notNil, {
 			function.(allBuffers.rejectSame);
 			}, {
@@ -571,7 +571,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					}, {
 					{
 						freeFunc.();
-						server.sync;
+						Radicles.sync(server);
 						action.();
 					}.radfork;
 					});
@@ -589,7 +589,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	*freeAtAll {arg indexArr, action;
 		var count=0;
 		{
-		indexArr.do{|index| this.freeAt(index - count); server.sync; count = count + 1};
+		indexArr.do{|index| this.freeAt(index - count); Radicles.sync(server); count = count + 1};
 			action.();
 		}.radfork;
 	}

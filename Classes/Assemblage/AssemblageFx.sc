@@ -19,7 +19,7 @@
 						bufIndex.reverseDo{|index| //from the end, so removeAt keeps earlier indices valid
 							filterBuff.flop[1][index].do{|item|
 								BStore.removeID(item);
-								server.sync;
+								Radicles.sync(server);
 							};
 							filterBuff.removeAt(index);
 						};
@@ -49,7 +49,7 @@
 				ndefCS.radcode;
 				ndefCS = "Ndef(" ++ filterTag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";";
 				ndefCS.radcode;
-				server.sync;
+				Radicles.sync(server);
 			};
 			if(filters.isNil, {
 				startNdefs.();
@@ -162,14 +162,14 @@
 				this.autoRoute(routArr1, {cond.test = true; cond.signal; });
 				Radicles.await(cond, "routing the strip");
 			});
-			server.sync;
+			Radicles.sync(server);
 			if(wasBypassed, {
 				this.prNextActive(arr1, filterTag) !? {|next| this.prRouteStage(arr1, next[0]) };
 			});
 			//a bypassed slot whose effect was given new settings stays paused
 			if(this.isBypassed(filterTag), { ("Ndef(" ++ filterTag.cs ++ ").pause;").radcode });
 			bufFunc.();
-			server.sync;
+			Radicles.sync(server);
 			RadUnit.sync(filterTag, this); //document (step 1)
 			action.();
 		}.radfork;
@@ -181,7 +181,7 @@
 		var cond, bufArrInd;
 		cond = Condition(false);
 		{
-			server.sync;
+			Radicles.sync(server);
 			(fade ? fadeTime).wait;
 			if(filterBuff.notNil, {
 				if(filterBuff.notEmpty, {
@@ -242,7 +242,7 @@
 						cond.test = true; cond.signal;
 					});
 					Radicles.await(cond, "routing the strip");
-					/*					server.sync;*/
+					/*					Radicles.sync(server);*/
 					RadUnit.sync(thisSlot, this); //document (step 1)
 					action.();
 				}.radfork(AppClock);
@@ -282,7 +282,7 @@
 						filters = filters.reject({|it| it[0] == item[0] });
 						trackDataArr = trackDataArr.reject({|it| it[0] == item[0] });
 						trackBufferArr = trackBufferArr.reject({|it| it[0] == item[0] });
-						server.sync;
+						Radicles.sync(server);
 					};
 					if(clear.not, {
 						cond = Condition(false);
@@ -678,10 +678,10 @@
 				});
 				Radicles.await(wcond, "the reverb's buffer");
 			};
-			server.sync;
+			Radicles.sync(server);
 			irArr.do{|item|
 				BStore.removeByIndex(BStore.bstores.indexOf(item));
-				server.sync; };
+				Radicles.sync(server); };
 			filterBuff = filterBuff.add([filterTag, filterBuffArr]);
 			string = "[";
 			buffArr.do{|item, index|
@@ -759,7 +759,7 @@
 			settingsArr.do{|item, index|
 				cond.test = false;
 				this.filter(item[0], item[1], item[2], item[3], item[4], item[5], item[6], {
-					server.sync;
+					Radicles.sync(server);
 					cond.test = true; cond.signal;
 				}, true);
 				Radicles.await(cond, "making an effect");
@@ -775,7 +775,7 @@
 				dest = tracks[arr[0]][arr[1]-1][0];
 				("Ndef(" ++ item.cs ++ ", " ++ thisInfo[1].filterFunc(Ndef(dest ) ).cs
 					++ ");").radcode;
-				server.sync;
+				Radicles.sync(server);
 			};
 			if(refresh, {
 				{this.refreshFunc;}.defer;
@@ -867,7 +867,7 @@
 							this.prepArrArg(fxArg, ndefKey, \set, value, time);
 						});
 					});
-					server.sync;
+					Radicles.sync(server);
 					this.updateFxWin(ndefKey);
 				}.radfork(AppClock);
 			}, {
@@ -900,7 +900,7 @@
 							});
 						});
 					});
-					server.sync;
+					Radicles.sync(server);
 					if(update, {
 						this.updateFxWin(ndefKey);
 					});

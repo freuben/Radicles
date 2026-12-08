@@ -75,7 +75,7 @@
 			"//stop recording".radpost;
 			recBStoreArr.do{|item, index|
 				("Ndef(" ++ ("record_" ++ index).asSymbol.cs ++ ").free;").radcode;
-				server.sync;
+				Radicles.sync(server);
 				(BStore.buffStrByID(item) ++ ".close;").radcode;
 				BStore.removeID(item);
 			};
@@ -125,14 +125,14 @@
 						[key, Ndef(\spaceMaster).nodeMap.at(key)] }.select{|pair| pair[1].isNumber };
 					"Ndef('spaceMaster').clear;".radcode;
 					Ndef(\spaceMaster).fadeTime.yield;
-					server.sync;
+					Radicles.sync(server);
 					if(kept.notEmpty, {
 						("Ndef('spaceMaster').set(" ++ kept.collect{|pair| pair[0].cs ++ ", " ++ pair[1] }.join(", ")
 							++ ");").radcode;
 					});
 					("Ndef('spaceMaster', " ++ funcSource.cs ++ ");").radcode;
 					if(hadLimiter, {
-						server.sync;
+						Radicles.sync(server);
 						"Ndef('spaceMaster')[1] = \\filter -> {arg in; (in).clip2};".radcode;
 					});
 					"Ndef('masterOut').play;".radcode;
