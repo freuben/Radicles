@@ -149,3 +149,48 @@ Left for later PRs of 5a (the independent review's points included):
   a removed effect's or track's Ndef is really gone from the server; the
   `inTrack` and `spaceTrack` Ndefs; blocks are looked up by position; and
   whether what should play is heard.
+
+### PR 3: commands take turns (9 Dec 2026)
+
+- **What takes a turn** (`RadTurn.names`): `start`, `asm`, `t`, `b`, `in`,
+  `in2`; `fx`, `fxload`, `loadfx`, `csload`, `csfree`, `tload`, `load`,
+  `sload`, `imp`; `blk`, `blkn`, `pl`, `pl2`, `plpv`, `lp`, `lp2`, `lppv`,
+  `st`, `pn`, `blkload`; the commands that put a modulator on something or
+  take it off (`mod…`, `unmod…`); `snd` and `sndry` when they make or clear
+  a send. Everything else runs at once, as before: `vol`, `pan`, `trim`,
+  `mute`, `solo`, `fxset`, `blkset`, the lag and fade commands, saves,
+  `snd` for a send that is there, `kill`, `drop`.
+- **How:** the call window gives such a command a turn (`RadTurn.take`). If
+  none is at work it runs at once; else it waits in order. A command typed
+  by a command (a session load) runs as part of that command's turn.
+- **How a turn knows it has finished.** The command's function runs in a
+  `RadSourceEnvir` that carries the turn (`~radTurn`), and every routine
+  made inside inherits it (as the source of a command already was). The
+  engine starts its routines with `.radfork`, which counts them into the
+  turn; the turn ends when the command's function has returned and every
+  counted routine has ended. The server's boot calls back from outside:
+  `RadTurn.keep` carries the turn over it.
+- **Not counted on purpose** (plain `.fork`): what only waits for a fade to
+  end before tidying up (a stopped block's buffer and fade time, a removed
+  effect's buffer), and the mixer window's own routines. So `st 1 30` does
+  not hold the next command for 30 seconds.
+- **A load holds its turn while it builds, not while it glides** (decision
+  2): `RadTurn.built` where the glide or crossfade starts (`fxload`,
+  `blkload`, `csload`, `tload`). A load made of loads takes a hold first
+  (`RadTurn.hold`) so that the inner ones do not end the turn early.
+- **A track load that fades the whole track out first** gives its turn up
+  for the fade (`RadTurn.pause`) and takes a turn again before it builds
+  (`RadTurn.resume`), ahead of commands typed meanwhile.
+- **A turn in which nothing happens** for the time a wait is given (the
+  limit and the longest fade time) is said (`// !! <command> did not
+  finish…: the next command can start`) and the next command starts.
+- **Seeing it:** a command still waiting after a second posts one line,
+  `// <command> waits for <the command at work>` (`RadTurn.showAfter`).
+- **`drop`** drops the commands that wait and names them; the command at
+  work finishes. A load waiting to build after its fade-out is not dropped.
+- **Not in turns yet:** what the mixer window's buttons and menus start
+  (they call the engine, not the call window; the GUI rebuild), `rec`,
+  `fxbypass`, `outmenu`, `inmenu`. A removal with a long fade time of its
+  own (`t rm` on a strip given `fade t 1 20`) holds its turn for the fade.
+- **`(a & b)`** types each part as its own command, so parts that add or
+  remove something now run one after another, in the order written.
