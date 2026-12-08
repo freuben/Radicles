@@ -204,13 +204,15 @@ RadTurn {
 		});
 		cond = Condition(false);
 		index = queue.detectIndex{|entry| entry[3].not } ? queue.size;
-		queue.insert(index, [what.asString, { adopt.value; cond.test = true; cond.signal }, envir[\radSource], true]);
+		queue.insert(index, [what.asString, { adopt.value; cond.test = true; cond.signal }, envir[\radSource], true, routine]);
 		this.prNext;
 		cond.wait;
 	}
 
-	// a routine that was stopped from outside never reaches its end
+	// a routine that was stopped from outside never reaches its end (nor
+	// takes the turn it was waiting for after its fade)
 	*stopped {arg routine;
+		queue = queue.reject{|entry| entry[4] === routine };
 		current !? { current.prLeave(routine) };
 	}
 
