@@ -12,19 +12,19 @@
 
 >> fxclear t 1 1
 == radpost ==
-(none)
+// !! no command called fxclear (typed: fxclear t 1 1)
 == radpostcont ==
 (none)
 
 >> fxrm t 1 1
 == radpost ==
-(none)
+// !! no command called fxrm (typed: fxrm t 1 1)
 == radpostcont ==
 (none)
 
 >> clearfx 1
 == radpost ==
-(none)
+// !! no command called clearfx (typed: clearfx 1)
 == radpostcont ==
 (none)
 

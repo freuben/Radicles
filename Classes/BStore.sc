@@ -155,7 +155,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					cond.test = true;
 					cond.signal;
 				});
-				cond.wait;
+				Radicles.await(cond, "loading a buffer");
 			};
 			function.(arr);
 		}.fork;
@@ -180,7 +180,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 						cond.test = true; cond.signal;
 					});
 					this.removeAt(bstoreIndex);
-					cond.wait;
+					Radicles.await(cond, "freeing a buffer");
 					action.();
 				}
 				{type == \sampler} {
@@ -193,7 +193,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 						cond.test = true; cond.signal;
 					});
 					this.removeAt(bstoreIndex);
-					cond.wait;
+					Radicles.await(cond, "freeing buffers");
 					action.();
 				}
 			});

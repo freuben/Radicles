@@ -76,3 +76,31 @@
 		ModFile.new(\synthdef, \filter).remove('radtest_myfx', false, nil, lib, false);
 	}
 );
+
+// A library file holds more spec functions than SuperCollider allows in one
+// piece of code (about 256): written as one array it did not load, and every
+// unit of the library lost its specs (RAVE with afterImprovLag, 7 Dec 2026).
+// Each unit is now written as its own piece of code.
+~radTest.("library-file-with-many-spec-functions",
+	code: {
+		var path = "/tmp/radtest_lib/SpecFiles/Filter.scd";
+		File.mkdir(path.dirname);
+		File.use(path, "w", {|file| file.write("[]") });
+		3.do{|unit|
+			var specs = 100.collect{|i| [("p" ++ i).asSymbol, [0, 1], ("{|val| val.round(" ++ (i + 1) ++ ") }").interpret] };
+			SpecFile.write('filter', ("radtest_many" ++ unit).asSymbol, specs, false, path, false);
+		};
+		~radManyBack = path.loadPath;
+		~radManyText = File.readAllString(path);
+	},
+	check: {
+		case
+		{ ~radManyBack.isNil } { "the file did not load" }
+		{ ~radManyBack.collect(_[0]) != ['radtest_many0', 'radtest_many1', 'radtest_many2'] } { "units: " ++ ~radManyBack.collect(_[0]).cs }
+		{ ~radManyBack.any{|unit| unit[1].size != 100 } } { "specs per unit: " ++ ~radManyBack.collect{|unit| unit[1].size }.cs }
+		{ ~radManyBack[2][1][99][2].value(250) != 300 } { "the last function: " ++ ~radManyBack[2][1][99][2].value(250) }
+		{ ~radManyText.split($\n).size < 4 } { "not one unit per line: " ++ ~radManyText.split($\n).size ++ " lines" }
+		{ true }
+	},
+	noWarnings: true
+);

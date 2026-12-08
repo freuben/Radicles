@@ -347,7 +347,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				cond = Condition(false);
 				this.removeTrackFilters(trackType, trackNum, false, true,
 					{ cond.test = true; cond.signal }, false);
-				cond.wait;
+				Radicles.await(cond, "removing the strip's effects");
 				server.sync;
 				//a track's source goes with it (18 Nov 2026)
 				if(trackType == \track, { this.prRemoveTrackSource(trackNum) });
@@ -510,9 +510,14 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	//   is smooth;
 	// - the function must go steadily up or steadily down, so that a value
 	//   has one place on the range.
+	// - when every step is a whole number (bits, a ratio rounded to 1) the
+	//   steps are the values themselves, not rounding for the display: the
+	//   path also gives the size of a step (its third item, nil otherwise),
+	//   and a move goes through the whole numbers one after the other, as the
+	//   slider would (8 Dec 2026).
 	// (docs/design/lags-blocks-effects.md, decision 2)
 	*specPath {arg range, func;
-		var key, spec, places, values, steps, nodes, pick, signs;
+		var key, spec, places, values, steps, nodes, pick, signs, whole;
 		if(func.def.sourceCode.isNil, { ^nil });
 		key = (range.cs ++ func.def.sourceCode ++ this.specPathSteps).asSymbol;
 		specPaths = specPaths ?? { IdentityDictionary.new };
@@ -536,13 +541,17 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		//steadily up or steadily down, at every step
 		signs = steps.collect(_[1]).differentiate.drop(1).sign;
 		if(signs.every(_ == 1).not and: { signs.every(_ == -1).not }, { ^nil });
+		//whole numbers all the way: the size of a step (worked out from every
+		//step, before the path is thinned to 65 points)
+		if(steps.every{|step| step[1].frac == 0 }, {
+			whole = steps.collect(_[1]).differentiate.drop(1).abs.asInteger.reduce(\gcd) });
 		nodes = steps.collect{|step, index|
 			[case { index == 0 } { 0.0 } { index == (steps.size - 1) } { 1.0 } { (step[0] + step[2]) / 2 / 2048 }, step[1]] };
 		//at most 65 points
 		if(nodes.size > 65, {
 			pick = (0..64).collect{|index| (index * (nodes.size - 1) / 64).round.asInteger };
 			nodes = pick.collect{|index| nodes[index] } });
-		specPaths[key] = nodes.flop;
+		specPaths[key] = nodes.flop ++ [whole];
 		^specPaths[key]
 	}
 
@@ -550,16 +559,18 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	// (called from the code rampUnit makes, as the effect or block is built).
 	// The value's place on the range is found on the path, the ramp runs
 	// between places, and the path gives the value back. While nothing moves
-	// the value is passed as it is.
+	// the value is passed as it is. A path of whole numbers gives whole
+	// numbers on the way too.
 	*specRamp {arg value, ramp, range, func;
-		var path = this.specPath(range, func), places, values, sign, place, moved;
+		var path = this.specPath(range, func), places, values, sign, place, moved, out;
 		if(path.isNil, { ^value });
 		places = path[0]; values = path[1];
 		sign = (values.last - values.first).sign;
 		place = IEnvGen.kr(Env(places, (values * sign).differentiate.drop(1)), (value * sign) - (values.first * sign));
 		moved = VarLag.kr(place, ramp.max(ControlDur.ir), warp: \lin);
-		^Select.kr((ramp > 0) * ((moved absdif: place) > 0),
-			[value, IEnvGen.kr(Env(values, places.differentiate.drop(1)), moved)])
+		out = IEnvGen.kr(Env(values, places.differentiate.drop(1)), moved);
+		path[2] !? {|step| out = (out - values.first).round(step) + values.first };
+		^Select.kr((ramp > 0) * ((moved absdif: place) > 0), [value, out])
 	}
 
 	// the time controls of a unit with too many parameters for them to be
@@ -1085,8 +1096,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	bus {arg trackNum=1, busNum=1, mix=1, trackType=\track, action, setVal=true;
-		var numChan, busTag, ndefCS1, ndefCS2, ndefCS3, funcBus, thisBusArr,
-		busAdd, argIndex, thisBusLabel, added = false;
+		var numChan, busTag, ndefCS1, ndefCS2, levelCS, funcBus, thisBusArr,
+		busAdd, argIndex, thisBusLabel, added = false, rise = false;
 		{
 			thisBusLabel = ("inBus" ++ busNum).asSymbol;
 			/*"thisBusLabel ".post; thisBusLabel.postln;*/
@@ -1124,28 +1135,49 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				inputs = inputs.add( [busTag, busArr[busNum-1][1]]);
 			});
 			funcBus = busArr[busNum-1][1].busFunc;
-			ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
 			server.sync;
-			ndefCS2.radcode;
-			server.sync;
+			//the send's time and level go into the Ndef before its function does,
+			//so the synth is made with them. Set afterwards, the level could
+			//reach the server before the synth existed and be lost: the send
+			//stayed silent while Radicles showed its level (seen in the cloud,
+			//27 Nov and 7 Dec 2026).
+			argIndex = busArr[busNum-1][1].indexOf(Ndef((trackType.asString ++ trackNum).asSymbol));
 			//a send made after mixlag N: its time for typed values starts at N
-			//(not when a preset or session makes it: its saved time follows)
-			if(added and: { setVal } and: { Radicles.mixLag != Assemblage.shortLag }, {
-				argIndex = busArr[busNum-1][1].indexOf(Ndef((trackType.asString ++ trackNum).asSymbol));
-				if(argIndex.notNil, {
-					("Ndef(" ++ busTag.cs ++ ").set(" ++ ("lag" ++ (argIndex+1)).asSymbol.cs ++ ", "
-						++ Radicles.mixLag ++ ");").radcode;
-				});
+			//(not when a preset or session makes it: its saved time follows),
+			//and it rises to its level over that time
+			rise = added and: { setVal } and: { argIndex.notNil }
+			and: { Radicles.mixLag != Assemblage.shortLag };
+			//a typed move: over the send's own time (sndlag), not the last move's
+			levelCS = { "Ndef(" ++ busTag.cs ++ ").set(" ++ this.rampArgs(Ndef(busTag),
+				("vol" ++ (argIndex+1)).asSymbol, mix,
+				this.stripControl(Ndef(busTag), ("lag" ++ (argIndex+1)).asSymbol),
+				("ramp" ++ (argIndex+1)).asSymbol) ++ ");" };
+			if(rise, {
+				("Ndef(" ++ busTag.cs ++ ").set(" ++ ("lag" ++ (argIndex+1)).asSymbol.cs ++ ", "
+					++ Radicles.mixLag ++ ", " ++ ("vol" ++ (argIndex+1)).asSymbol.cs
+					++ ", -inf);").radcode;
+			}, {
+				if(setVal, { levelCS.value.radcode });
 			});
-			if(setVal, {
-				/*"setVal ".post; setVal.postln;*/
-				argIndex = busArr[busNum-1][1].indexOf(Ndef((trackType.asString ++ trackNum).asSymbol));
-				//a typed move: over the send's own time (sndlag), not the last move's
-				ndefCS3 = "Ndef(" ++ busTag.cs ++ ").set(" ++ this.rampArgs(Ndef(busTag),
-					("vol" ++ (argIndex+1)).asSymbol, mix,
-					this.stripControl(Ndef(busTag), ("lag" ++ (argIndex+1)).asSymbol),
-					("ramp" ++ (argIndex+1)).asSymbol) ++ ");";
-				ndefCS3.radcode;
+			//snd typed again for a sender that is already there: the function is
+			//the same, so only the level moves, over the send's time. Making the
+			//function again would start a new synth at the new level and
+			//crossfade to it: no glide.
+			if(added or: { Ndef(busTag).source.isNil }, {
+				//(worked out after the sets: it sets the Ndef's values again once
+				//the function is in, and must not put an older level back)
+				ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
+				ndefCS2.radcode;
+			});
+			server.sync;
+			if(rise, {
+				//the rise is a move of a synth that must be there already.
+				//JITLib sends the synth from a routine of its own, after its own
+				//sync: wait for that routine to have gone before ours, then sync
+				//after it, so the move cannot arrive before the synth
+				(server.latency + 0.1).wait;
+				server.sync;
+				levelCS.value.radcode;
 			});
 			action.();
 		}.fork;
@@ -1384,7 +1416,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				};
 				ModMap.clearLooseMods({|item| cond.test = true; cond.signal;
 					(modNdefs = modNdefs ++ item) });
-				cond.wait;
+				Radicles.await(cond, "clearing the modulators");
 			});
 			//what about unmodding HIDs?
 			keys = masterNdefs.flat.collect({|item| item.key });

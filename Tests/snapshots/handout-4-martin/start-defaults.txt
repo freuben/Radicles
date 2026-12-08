@@ -1,6 +1,8 @@
 >> start
 == radpost ==
-(none)
+// !! start does not take what was typed (start). It takes: num |
+//    num num | num num arr | num num arr arr | num num arr str |
+//    num num num | num num str
 == radpostcont ==
 (none)
 

@@ -31,10 +31,13 @@
 // serverMayExit: true = the test stops the server on purpose. Otherwise a
 //   server that was running after setup and is not at the check fails the
 //   test with "the server exited during the test".
+// errors: true = the test makes SuperCollider post an error on purpose (code
+//   that fails, to see that the performer is told). Otherwise any error
+//   posted fails the test.
 // known: a String naming a reported problem (e.g. "issue #39"). The test still
 //   runs, but a failure is listed as KNOWN instead of FAIL, and a pass is
 //   flagged so the marker can be removed.
-~radTest = {|name, setup, cmds, check, gui = false, code, teardown, noWarnings = false, known, note, cloud = true, docCheck = true, anyOrder = false, serverMayExit = false|
+~radTest = {|name, setup, cmds, check, gui = false, code, teardown, noWarnings = false, known, note, cloud = true, docCheck = true, anyOrder = false, serverMayExit = false, errors = false|
 	~radTests = ~radTests.add((
 		name: name.asString,
 		caseFile: ~radTestCurrentCase,
@@ -48,6 +51,7 @@
 		docCheck: docCheck,
 		anyOrder: anyOrder,
 		serverMayExit: serverMayExit,
+		errors: errors,
 		known: known,
 		note: note
 	));

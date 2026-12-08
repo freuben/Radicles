@@ -180,7 +180,7 @@
 		if(time == 0, { shape = \none });
 		{
 			var routine = thisThread, restore, held = [], cond = Condition(false), wait, leave;
-			wait = { cond.wait; cond.test = false };
+			wait = { Radicles.await(cond, "a step of the chain load"); cond.test = false };
 			//stages that keep their own fade time: the panner (no load
 			//rebuilds it, and tload glides the pan with its lag, which
 			//crossfades over this fade time before the values move), and

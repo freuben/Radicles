@@ -1,60 +1,61 @@
 >> fxmorph t 1 1 radtest_lt
 == radpost ==
-(none)
+// !! no command called fxmorph (typed: fxmorph t 1 1 radtest_lt)
 == radpostcont ==
 (none)
 
 >> fxmorph t 1 1 radtest_lt 1 glide
 == radpost ==
-(none)
+// !! no command called fxmorph (typed: fxmorph t 1 1 radtest_lt 1
+//    glide)
 == radpostcont ==
 (none)
 
 >> blkmorph 1 radtest_lt
 == radpost ==
-(none)
+// !! no command called blkmorph (typed: blkmorph 1 radtest_lt)
 == radpostcont ==
 (none)
 
 >> csmorph t 1 radtest_ltc
 == radpost ==
-(none)
+// !! no command called csmorph (typed: csmorph t 1 radtest_ltc)
 == radpostcont ==
 (none)
 
 >> tmorph t 1 radtest_ltt
 == radpost ==
-(none)
+// !! no command called tmorph (typed: tmorph t 1 radtest_ltt)
 == radpostcont ==
 (none)
 
 >> morphtime 5
 == radpost ==
-(none)
+// !! no command called morphtime (typed: morphtime 5)
 == radpostcont ==
 (none)
 
 >> morphtime t 1 1 5
 == radpost ==
-(none)
+// !! no command called morphtime (typed: morphtime t 1 1 5)
 == radpostcont ==
 (none)
 
 >> blkmorphtime 1 5
 == radpost ==
-(none)
+// !! no command called blkmorphtime (typed: blkmorphtime 1 5)
 == radpostcont ==
 (none)
 
 >> csmorphtime t 1 5
 == radpost ==
-(none)
+// !! no command called csmorphtime (typed: csmorphtime t 1 5)
 == radpostcont ==
 (none)
 
 >> tmorphtime t 1 5
 == radpost ==
-(none)
+// !! no command called tmorphtime (typed: tmorphtime t 1 5)
 == radpostcont ==
 (none)
 

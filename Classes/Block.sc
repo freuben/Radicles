@@ -30,7 +30,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				cond.test = false;
 			if(channels.isArray, {thisChan = channels[index]}, {thisChan = channels});
 				this.add(thisChan, {|val| cond.test = true; cond.signal; arr = arr.add(val) });
-			cond.wait;
+			Radicles.await(cond, "adding a block");
 		};
 			action.(arr);
 		}.fork;
@@ -43,7 +43,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		arr.do{|item|
 				cond.test = false;
 			this.add(item, {|val| cond.test = true; cond.signal; ndefArr = ndefArr.add(val) });
-			cond.wait;
+			Radicles.await(cond, "adding a block");
 		};
 			action.(ndefArr);
 	}.fork;
@@ -271,7 +271,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					});
 					action.();
 				};
-				{
+				{ Radicles.guard("starting block " ++ block, action, {
 					this.initCond(block);
 					if((blockName == 'pattern').not, {
 						thisExcludeLibs = excludeLibs;
@@ -377,7 +377,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 												});
 											});
 										});
-										cond.wait;
+										Radicles.await(cond, "loading the block's buffers");
 										server.sync;
 										/*nodeTime.wait;*/
 										/*"this buffer array that need to be allocated".postln;*/
@@ -413,6 +413,8 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 						/*blockFuncCS = blockFunc;*/
 					});
 					if(sync, {
+						//(no time limit: a block started in sync waits for
+						//its start to be given, however long that is)
 						timecond[blockIndex].wait;
 					});
 					if(this.isCurrentStart(startKey, ticket).not, { cancelStart.value }, {
@@ -494,7 +496,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 							action.();
 						}, { cancelStart.value });
 					});
-				}.fork;
+				}) }.fork;
 			}, {
 				//a block that isn't there (removed, or never made) is made, then
 				//played; a newer start for the same number while it is being
@@ -509,11 +511,15 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 						this.play(block, *args);
 					}.fork(AppClock);
 				}, {
+					//(the start this one replaces is not made: who waits for
+					//it carries on)
+					making[block][6].value;
 					making[block] = [blockName, buffer, extraArgs, data, sync, xfade, action];
 				});
 			});
 		}, {
-			"Block not found".warn;
+			Radicles.problem("no block " ++ block);
+			action.();
 		});
 	}
 
@@ -594,7 +600,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 						cond.signal;
 				});
 				if(syncArr[index].not, {
-					cond.wait;
+					Radicles.await(cond, "starting a block");
 				});
 			};
 			action.();

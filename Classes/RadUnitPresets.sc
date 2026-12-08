@@ -207,7 +207,7 @@
 			cond = Condition(false);
 			az.filter(info[0], info[1].asInteger, info[2].asInteger, unit[\def], pairs,
 				unit[\buffer], this.dataArg(unit[\data]), { cond.test = true; cond.signal }, true);
-			cond.wait;
+			Radicles.await(cond, "making the effect again");
 			current = this.read(tag, az);
 		});
 		this.prApplyArgsMods(Ndef(tag), current, unit, setFunc);

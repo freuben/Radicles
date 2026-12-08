@@ -193,7 +193,7 @@
 						);
 
 						cond1.test = false;
-						cond1.wait;
+						Radicles.await(cond1, "loading a model");
 					};
 				}.fork;
 
@@ -223,7 +223,7 @@
 						);
 
 						cond1.test = false;
-						cond1.wait;
+						Radicles.await(cond1, "loading a model");
 					};
 				}.fork;
 			},
@@ -248,7 +248,7 @@
 						);
 
 						cond1.test = false;
-						cond1.wait;
+						Radicles.await(cond1, "loading a model");
 					};
 				}.fork;
 
@@ -275,7 +275,7 @@
 						);
 
 						cond1.test = false;
-						cond1.wait;
+						Radicles.await(cond1, "loading a model");
 					};
 				}.fork;
 
@@ -312,7 +312,7 @@
 						);
 
 						cond1.test = false;
-						cond1.wait;
+						Radicles.await(cond1, "loading a model");
 					};
 				}.fork;
 

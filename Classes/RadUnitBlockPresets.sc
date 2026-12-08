@@ -207,7 +207,7 @@
 			cond = Condition(false);
 			Block.play(block, unit[\def], Block.bufferArgOf(unit[\buffer]), pairs, unit[\data],
 				action: { cond.test = true; cond.signal });
-			cond.wait;
+			Radicles.await(cond, "starting the block");
 			BStore.playFolder = before;
 			current = this.readBlock(tag);
 			if(current.isNil, { ("Block " ++ block ++ " did not start again").warn; ^false });

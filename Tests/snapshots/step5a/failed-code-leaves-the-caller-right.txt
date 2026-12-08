@@ -1,0 +1,12 @@
+>> <code>
+== radpost ==
+[2] ++ 5.radNoSuchThing
+// !! this code failed (Message 'radNoSuchThing' not understood.):
+//    [2] ++ 5.radNoSuchThing
+4 + 5.radNoSuchThing
+// !! this code failed (Message 'radNoSuchThing' not understood.):
+//    4 + 5.radNoSuchThing
+0.1.wait; 7
+== radpostcont ==
+(none)
+

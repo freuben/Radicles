@@ -40,7 +40,7 @@
 		read = {
 			var cond = Condition(false), value;
 			Block.position(block, {|v| value = v; cond.test = true; cond.signal });
-			cond.wait;
+			Radicles.await(cond, "reading the block's position");
 			[value, Main.elapsedTime]
 		};
 		a = read.(); 0.05.wait; b = read.();
