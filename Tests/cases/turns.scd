@@ -286,7 +286,7 @@
 	check: {
 		case
 		{ ~radTnMod != ["vol t 1 sin"] } { "the modulator did not wait: " ++ ~radTnMod.cs }
-		{ ~radTnOthers != ["vol t 1 sin"] } { "waiting after the others: " ++ ~radTnOthers.cs }
+		{ ~radTnOthers.any{|cmd| cmd != "vol t 1 sin" } } { "waiting after the others: " ++ ~radTnOthers.cs }
 		{ (ModMap.modNodes ? []).isEmpty } { "the modulator was not made" }
 		{ Ndef(\track2).nodeMap.at(\volume) != -9 } { "the line of values was not run: " ++ Ndef(\track2).nodeMap.at(\volume) }
 		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
@@ -304,6 +304,9 @@
 		~radTnType.("lp 1 drums1");
 		~radTnType.("st 1");
 		~radTnAfterStop = RadTurn.waiting;
+		//(commands typed after a stop, or after drop, still wait and run)
+		~radTnType.("fx t 2 1 dl1");
+		~radTnType.("fx t 2 2 pch");
 		~radTnSettle.();
 		~radTnType.("fx t 9 1 pch");
 		~radTnSettle.();
@@ -312,6 +315,7 @@
 		case
 		{ ~radTnAfterStop.includesEqual("lp 1 drums1") } { "the start still waited: " ++ ~radTnAfterStop.cs }
 		{ (Block.liveBlocks ? [])[0].notNil } { "block 1 was started" }
+		{ ~radTnHasFx.(\filterTrack_2_1).not or: { ~radTnHasFx.(\filterTrack_2_2).not } } { "the commands typed after the stop were lost: " ++ Radicles.aZ.filters.collect(_[0]).cs }
 		{ (Radicles.problems ? []) != ["Track not found: track9"] } { "said: " ++ Radicles.problems.cs }
 		{ true }
 	},

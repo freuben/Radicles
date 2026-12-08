@@ -61,7 +61,7 @@ RadTurn {
 		if(forBlock.notNil, {
 			if(current.notNil and: { current.block == forBlock }, { ^false });
 			//a stop also takes away the starts of its block that wait
-			if(name == \st, { queue = queue.reject{|entry| entry[3].not and: { entry[5] == forBlock } } });
+			if(name == \st, { queue = List.newFrom(queue.reject{|entry| entry[3].not and: { entry[5] == forBlock } }) });
 		});
 		if(name == \snd or: { name == \sndry }, { ^this.prSendIsThere(args).not });
 		//pl alone lists the sound files and pl N changes their folder
@@ -184,7 +184,7 @@ RadTurn {
 	// interrupted (nor a load that waits to carry on after its fade)
 	*drop {
 		var dropped = this.waiting;
-		queue = queue.select{|entry| entry[3] };
+		queue = List.newFrom(queue.select{|entry| entry[3] });
 		if(dropped.isEmpty, {
 			Radicles.say("nothing is waiting");
 		}, {
@@ -269,7 +269,9 @@ RadTurn {
 	// takes the turn it was waiting for after its fade)
 	*stopped {arg routine;
 		if(routine.isNil, { ^this });
-		queue = queue.reject{|entry| entry[4] === routine };
+		//(select and reject on a List give an Array, and add on an Array does
+		//not always change it: commands typed after this were lost)
+		queue = List.newFrom(queue.reject{|entry| entry[4] === routine });
 		current !? { current.prLeave(routine) };
 	}
 
