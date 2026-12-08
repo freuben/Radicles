@@ -14,14 +14,16 @@
 	names = (az.mixTrackNames ? []).collect(_.asSymbol);
 	fx = (az.filters ? []).collect{|item| item[0] };
 	inTracks = (az.tracks ? []).flat.select{|item| item.isKindOf(Symbol) and: { item.asString.beginsWith("filter") } };
-	// one entry for each strip in each of these lists
+	// one entry for each strip in each of these lists (a list that is not
+	// made yet is left out; outputSettings has none for the master)
 	sizes = [\mixTrackNdefs, \outputSettings, \soloStates, \muteStates, \recStates, \tracks, \space]
-		.collect{|key| key -> (az.perform(key) ? []).size };
+		.select{|key| az.perform(key).notNil }
+		.collect{|key| key -> (az.perform(key).size + if(key == \outputSettings, { 1 }, { 0 })) };
 	blockSizes = [Block.ndefs, Block.blocks, Block.liveBlocks].collect{|list| (list ? []).size };
 	case
 	{ names.asSet.size != names.size } { "a strip is listed twice: " ++ names.cs }
 	{ (bad = sizes.detect{|pair| pair.value != names.size }).notNil } {
-		"there are " ++ names.size ++ " strips (" ++ names.cs ++ ") but " ++ bad.value ++ " in the mixer's list " ++ bad.key }
+		"there are " ++ names.size ++ " strips (" ++ names.cs ++ ") but the mixer's list " ++ bad.key ++ " is " ++ (names.size - bad.value).abs ++ if(bad.value > names.size, { " too long" }, { " too short" }) }
 	{ (bad = names.detect{|name| Ndef(name).source.isNil }).notNil } { "the strip " ++ bad ++ " has nothing in it" }
 	{ fx.asSet.size != fx.size } { "an effect is listed twice: " ++ fx.cs }
 	{ (bad = fx.detect{|tag| inTracks.includes(tag).not }).notNil } { "the effect " ++ bad ++ " is listed but not in its strip" }
