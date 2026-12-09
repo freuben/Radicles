@@ -101,12 +101,12 @@
 		var path, data, chain;
 		if(name.asSymbol == \default and: { this.findChainPresetPath(name).isNil }, { ^(fx: ()) });
 		path = this.findChainPresetPath(name);
-		if(path.isNil, { ("No chain preset " ++ name).warn; ^nil });
+		if(path.isNil, { ("No chain preset " ++ name).radwarn; ^nil });
 		data = RadDoc.readData(File.readAllString(path), path);
 		if(data.isNil, { ^nil });
 		chain = data[\chain];
 		if(data[\type] != \chain or: { chain.isKindOf(Dictionary).not }, {
-			("RadUnit: " ++ path ++ " is not a chain preset").warn; ^nil });
+			("RadUnit: " ++ path ++ " is not a chain preset").radwarn; ^nil });
 		^this.prValidChain(chain, "Chain preset " ++ name)
 	}
 
@@ -122,7 +122,7 @@
 		};
 		if(bad.notEmpty, {
 			(label ++ ": left out slot(s) " ++ bad.collect(_.asString).sort.join(", ") ++
-				" (not an effect this Radicles has)").warn;
+				" (not an effect this Radicles has)").radwarn;
 			bad.do{|slot| chain[\fx].removeAt(slot) };
 		});
 		^chain
@@ -135,11 +135,11 @@
 	*saveChainPreset {|type, num, name, action, az|
 		var chain, write;
 		az = az ? Radicles.aZ;
-		if(az.isNil, { "could not find assemblage".warn; ^nil });
+		if(az.isNil, { "could not find assemblage".radwarn; ^nil });
 		if(this.validPresetName(name).not, {
-			("Preset names use letters, digits, - and _ only: " ++ name).warn; ^nil });
+			("Preset names use letters, digits, - and _ only: " ++ name).radwarn; ^nil });
 		if(name.asSymbol == \default, {
-			"default is an empty chain (csload t 1 default); choose another name".warn; ^nil });
+			"default is an empty chain (csload t 1 default); choose another name".radwarn; ^nil });
 		chain = this.readChain(type, num, az);
 		if(chain[\fx].isEmpty, { ("No effects on " ++ this.stripName(type, num) ++ "; saving an empty chain").postln });
 		write = {
@@ -151,7 +151,7 @@
 			if(GUI.current.notNil, {
 				{ Window.warnQuestion("Chain preset " ++ name ++ " exists. Replace it?", write) }.defer;
 			}, {
-				("Chain preset " ++ name ++ " exists; not replaced (no window to ask in)").warn;
+				("Chain preset " ++ name ++ " exists; not replaced (no window to ask in)").radwarn;
 			});
 		}, write);
 		^chain
@@ -167,11 +167,11 @@
 	*loadChainPreset {|type, num, name, action, az, time, shape|
 		var chain, strip, typed = time.notNil or: { shape.notNil };
 		az = az ? Radicles.aZ;
-		if(az.isNil, { "could not find assemblage".warn; ^false });
-		if(az.getThisTrack(type, num).isNil, { ("No " ++ this.stripName(type, num)).warn; ^false });
+		if(az.isNil, { "could not find assemblage".radwarn; ^false });
+		if(az.getThisTrack(type, num).isNil, { ("No " ++ this.stripName(type, num)).radwarn; ^false });
 		if(this.chainPresetExists(name).not, {
 			if(this.isOldChainPreset(name), { az.loadTrackPreset(type, num, name); action.(); ^true });
-			("No chain preset " ++ name).warn; ^false;
+			("No chain preset " ++ name).radwarn; ^false;
 		});
 		chain = this.readChainPreset(name);
 		if(chain.isNil, { ^false });
@@ -180,7 +180,7 @@
 		strip = this.stripName(type, num);
 		shape = (shape ?? { chain[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("csload: shape is xfade, glide or none, not " ++ shape).warn; ^false });
+			("csload: shape is xfade, glide or none, not " ++ shape).radwarn; ^false });
 		time = (time ?? { Radicles.ownFade(strip) } ? 0).max(0);
 		//a track load still running on the strip stops (a new load on a
 		//strip stops the old one: it went on moving the strip under this one)

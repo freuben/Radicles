@@ -1,12 +1,12 @@
 >> width t 1 3
 == radpost ==
-(none)
+// !! track1 has no pan control called width
 == radpostcont ==
 (none)
 
 >> panx t 1 0.5
 == radpost ==
-(none)
+// !! track1 has no pan control called panx
 == radpostcont ==
 (none)
 

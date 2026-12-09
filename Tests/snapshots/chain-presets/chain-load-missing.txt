@@ -1,6 +1,6 @@
 >> csload t 1 radtest_nochain
 == radpost ==
-(none)
+// !! No chain preset radtest_nochain
 == radpostcont ==
 (none)
 

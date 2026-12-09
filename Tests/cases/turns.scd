@@ -44,7 +44,7 @@
 		{ ~radTnAtWork != "fx t 1 1 pch" } { "at work: " ++ ~radTnAtWork.cs }
 		{ ~radTnWaiting != ["fx t 1 2 dl1"] } { "waiting: " ++ ~radTnWaiting.cs }
 		{ ~radTnHasFx.(\filterTrack_1_1).not or: { ~radTnHasFx.(\filterTrack_1_2).not } } { "effects: " ++ Radicles.aZ.filters.collect(_[0]).cs }
-		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.first }
 		{ true }
 	},
 	snapshot: false
@@ -97,10 +97,10 @@
 		RadTurn.showAfter = 1;
 	},
 	check: {
-		var said = ~radTnLines.select{|line| line.contains("waits for") };
+		var said = ~radNotes.select{|line| line.contains("waits for") };
 		case
 		{ said.size != 1 } { "said: " ++ said.cs }
-		{ said[0] != "// fx t 2 1 dl1 waits for fx t 1 1 pch" } { "said: " ++ said[0].cs }
+		{ said[0] != "fx t 2 1 dl1 waits for fx t 1 1 pch" } { "said: " ++ said[0].cs }
 		{ ~radTnHasFx.(\filterTrack_2_1).not } { "the second effect was not made" }
 		{ true }
 	},
@@ -127,8 +127,8 @@
 		var fx = (Radicles.aZ.filters ? []).collect(_[0]);
 		case
 		{ fx != [\filterTrack_1_1] } { "effects: " ++ fx.cs }
-		{ ~radTnLines.includesEqual("// dropped: fx t 1 2 dl1, fx t 2 1 pch").not } { "posted: " ++ ~radTnLines.select{|line| line.beginsWith("//") }.cs }
-		{ ~radTnLines.includesEqual("// nothing is waiting").not } { "posted: " ++ ~radTnLines.select{|line| line.beginsWith("//") }.cs }
+		{ ~radNotes.includesEqual("dropped: fx t 1 2 dl1, fx t 2 1 pch").not } { "notes: " ++ ~radNotes.cs }
+		{ ~radNotes.includesEqual("nothing is waiting").not } { "notes: " ++ ~radNotes.cs }
 		{ true }
 	},
 	snapshot: false
@@ -148,7 +148,7 @@
 		case
 		{ ~radTnTook > 6 } { "the next command waited " ++ ~radTnTook.round(0.1) ++ " seconds" }
 		{ ~radTnHasFx.(\filterTrack_2_1).not } { "the effect typed after the load was not made" }
-		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.first }
 		{ true }
 	},
 	teardown: ~radTnClean,
@@ -177,7 +177,7 @@
 		case
 		{ ~radTnTook.any{|took| took > 6 } } { "the commands after blkload, csload, tload waited " ++ ~radTnTook.round(0.1) ++ " seconds" }
 		{ [\filterTrack_1_1, \filterTrack_1_2, \filterTrack_1_3].any{|tag| ~radTnHasFx.(tag).not } } { "effects: " ++ Radicles.aZ.filters.collect(_[0]).cs }
-		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.first }
 		{ true }
 	},
 	teardown: ~radTnClean,
@@ -205,7 +205,7 @@
 		{ ~radTnStillThere.not } { "the load built before its fade-out was over" }
 		{ ~radTnHasFx.(\filterTrack_1_1) } { "the load did not build afterwards: track 1's effect is still there" }
 		{ Ndef(\block1).source.notNil } { "the load did not build afterwards: block 1 still plays" }
-		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.first }
 		{ true }
 	},
 	snapshot: false
@@ -225,7 +225,7 @@
 	check: {
 		case
 		{ ~radTnTook > 6 } { "the stalled turn was not ended: " ++ ~radTnTook.round(0.1) ++ " seconds" }
-		{ (Radicles.problems ? []).any{|said| said.contains("a command that stalls did not finish") }.not } { "said: " ++ Radicles.problems.cs }
+		{ ~radSaid.any{|said| said.contains("a command that stalls did not finish") }.not } { "said: " ++ ~radSaid.cs }
 		{ ~radTnHasFx.(\filterTrack_1_1).not } { "the next command did not run" }
 		{ true }
 	},
@@ -258,7 +258,7 @@
 		{ ~radTnLineDone.not and: { ~radTnAfter != ["fx t 1 1 pch"] } } { "the command after the line did not wait for it: " ++ ~radTnAfter.cs }
 		{ ~radTnHasFx.(\filterTrack_1_1).not } { "the command after the line was not run" }
 		{ (sound = ~radSound.([\block1, \block2])) != true } { sound }
-		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.first }
 		{ true }
 	},
 	snapshot: false
@@ -289,7 +289,8 @@
 		{ ~radTnOthers.any{|cmd| cmd != "vol t 1 sin" } } { "waiting after the others: " ++ ~radTnOthers.cs }
 		{ (ModMap.modNodes ? []).isEmpty } { "the modulator was not made" }
 		{ Ndef(\track2).nodeMap.at(\volume) != -9 } { "the line of values was not run: " ++ Ndef(\track2).nodeMap.at(\volume) }
-		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		//(modvol was typed before the modulator was made: that is said)
+		{ ~radSaid.any{|said| said != "no modulation in this track" } } { "said: " ++ ~radSaid.cs }
 		{ true }
 	},
 	snapshot: false
@@ -316,7 +317,7 @@
 		{ ~radTnAfterStop.includesEqual("lp 1 drums1") } { "the start still waited: " ++ ~radTnAfterStop.cs }
 		{ (Block.liveBlocks ? [])[0].notNil } { "block 1 was started" }
 		{ ~radTnHasFx.(\filterTrack_2_1).not or: { ~radTnHasFx.(\filterTrack_2_2).not } } { "the commands typed after the stop were lost: " ++ Radicles.aZ.filters.collect(_[0]).cs }
-		{ (Radicles.problems ? []) != ["Track not found: track9"] } { "said: " ++ Radicles.problems.cs }
+		{ ~radSaid != ["Track not found: track9"] } { "said: " ++ ~radSaid.cs }
 		{ true }
 	},
 	snapshot: false

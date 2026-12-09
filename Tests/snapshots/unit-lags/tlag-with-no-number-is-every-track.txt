@@ -24,7 +24,7 @@ Ndef('spaceBus2').set('panLag', 3);
 
 >> tlag x 1
 == radpost ==
-(none)
+// !! tlag x: t (every track), b (every bus) or m
 == radpostcont ==
 (none)
 

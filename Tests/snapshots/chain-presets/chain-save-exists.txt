@@ -1,6 +1,7 @@
 >> cssave t 1 radtest_chain6
 == radpost ==
-(none)
+// !! Chain preset radtest_chain6 exists; not replaced (no window
+//    to ask in)
 == radpostcont ==
 (none)
 

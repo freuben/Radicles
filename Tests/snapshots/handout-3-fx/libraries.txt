@@ -6,7 +6,7 @@
 
 >> imp SpectraLib
 == radpost ==
-(none)
+// !! Libary not found
 == radpostcont ==
 (none)
 
@@ -18,7 +18,7 @@
 
 >> imp [MarkLib, SpectraLib]
 == radpost ==
-(none)
+// !! Libary not found
 == radpostcont ==
 (none)
 

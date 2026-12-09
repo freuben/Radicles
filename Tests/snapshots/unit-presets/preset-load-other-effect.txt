@@ -1,6 +1,6 @@
 >> fxload t 2 1 radtest_warm
 == radpost ==
-(none)
+// !! No preset radtest_warm for dl1 (there is one for pch)
 == radpostcont ==
 (none)
 

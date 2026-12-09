@@ -4,7 +4,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	<>ignorePost=false, <>ignorePostcont=false, <>postCapture, <>colorCritical, <>colorMeter, <>colorWarning,
 	<>colorTrack, <>colorBus, <>colorMaster, <>colorTextField, <>cW, <aZ, <excludeLibs,
 	<>filesPath, <>soundFilePath, <>postWindow, <>postWindowCont, <>oscCodeCont=true, <>beatsFuncArr, traceFunc, <>liveBlockArr, <>modelNum=0, <>codeTime=0, <>codeDev=0, heldFades,
-	<>waitLimit = 10, <problems, lastProgress,
+	<>waitLimit = 10, <>problemCapture, lastProgress,
 	<serverAway = false, serverBack = false, syncWaits, syncResp;
 	/*	<>numOutputs = 16, <>numInputs = 16, <>numBuffers = 512, <>numBuses = 1024,
 	<>numControlBuses=16384, <>memorySize=409600, <>sampleRate=41000, */
@@ -83,15 +83,15 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		case
 		{ kind == \blk } {
 			keys = Block.ndefOf(num) !? {|ndef| [ndef.key] };
-			if(keys.isNil, { "Block not found".warn });
+			if(keys.isNil, { "Block not found".radwarn });
 		}
-		{ aZ.isNil } { "could not find assemblage".warn }
+		{ aZ.isNil } { "could not find assemblage".radwarn }
 		{ kind == \fx } {
 			tag = case
 			{ type == \t } { aZ.findFilterTag(\track, num, slot) }
 			{ type == \b } { aZ.findFilterTag(\bus, num, slot) }
 			{ type == \m } { aZ.findFilterTag(\master, 1, slot) };
-			if(tag.isNil, { "No effect in this slot".warn }, { keys = [tag] });
+			if(tag.isNil, { "No effect in this slot".radwarn }, { keys = [tag] });
 		}
 		{ [\t, \b, \m].includes(kind) } {
 			name = case { kind == \t } { "Track" ++ num } { kind == \b } { "Bus" ++ num } { "Master" };
@@ -102,10 +102,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				if(kind == \b and: { (aZ.busArr ? []).any{|item| item[0] == ("busIn" ++ num).asSymbol } }, {
 					keys = keys.add(("busIn" ++ num).asSymbol) });
 			}, {
-				(name ++ " not found").warn;
+				(name ++ " not found").radwarn;
 			});
 		}
-		{ "Command not Found".warn };
+		{ "Command not Found".radwarn };
 		^keys
 	}
 
@@ -172,20 +172,16 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// did not finish, and the command carries on from there: it does not
 	// stop half way, holding everything that waits for it.
 
-	// What went wrong, said where the performer looks: with the code the
-	// commands post (the post window, the document, the code log, OSC), as a
-	// comment, so that what is posted stays code.
+	// a warning or a failure, told to the performer: one WARNING line in
+	// SuperCollider's post window. It is not part of the generated code
+	// (the code is what is projected; decided 9 Dec 2026) and nothing is
+	// kept. problemCapture: optional listener (tests) that is given each one
+	// (the words, then \problem or \note).
 	*problem {arg string;
-		var lines = [], line = "// !!", limit = (lineSize ? 68) - 2;
 		string = string.asString.replace(10.asAscii, " ");
-		problems = (problems ? []).add(string).keep(-50);
-		//(long ones on several lines, each a comment: the post window's own
-		//folding would leave the lines after the first as code)
-		string.split($ ).do{|word|
-			if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
-				lines = lines.add(line); line = "//   " });
-			line = line ++ " " ++ word };
-		lines.add(line).do{|item| item.radpost };
+		problemCapture !? { problemCapture.value(string, \problem) };
+		this.progress; //(as a line of code does: other waits count from here)
+		string.warn;
 	}
 
 	// an error in a few words: its first line, without "ERROR: " (the hint
@@ -204,14 +200,14 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	}
 
 	// a word to the performer that is not a problem (a command waits its
-	// turn, what was dropped): comment lines where the commands post
+	// turn, what was dropped): a plain line in SuperCollider's post window,
+	// not part of the generated code either. Tests hear it through
+	// problemCapture, as a \note.
 	*say {arg string;
-		var lines = [], line = "//", limit = (lineSize ? 68) - 2;
-		string.asString.replace(10.asAscii, " ").split($ ).do{|word|
-			if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
-				lines = lines.add(line); line = "//   " });
-			line = line ++ " " ++ word };
-		lines.add(line).do{|item| item.radpost };
+		string = string.asString.replace(10.asAscii, " ");
+		problemCapture !? { problemCapture.value(string, \note) };
+		this.progress;
+		string.postln;
 	}
 
 	// the time a wait is given: the limit, and the longest fade time in use
@@ -479,7 +475,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		if(selLibs.collect({|item| allLibs.indexOfEqual(item) }).includes(nil).not, {
 			excludeLibs = allLibs.reject({|item| selLibs.indexOfEqual(item).notNil });
 		}, {
-			"Libary not found".warn;
+			"Libary not found".radwarn;
 		});
 	}
 

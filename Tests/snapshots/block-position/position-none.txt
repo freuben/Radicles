@@ -1,6 +1,7 @@
 >> blkget 1 position
 == radpost ==
-(none)
+// !! block1 reports no position (sound-file blocks such as play
+//    and loop do)
 == radpostcont ==
 (none)
 

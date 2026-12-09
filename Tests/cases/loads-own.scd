@@ -103,7 +103,8 @@
 		{ ~radOwnFading.not } { "the track was not fading out" }
 		{ RadUnit.prTrackMorphs[\track2].notNil } { "the track load went on after csload" }
 		{ Ndef(\track2).nodeMap.at(\volume) != -12 } { "track 2's volume: " ++ Ndef(\track2).nodeMap.at(\volume) }
-		{ ~radOwnPosted.any{|line| line.contains("is stopped by this csload") }.not } { "nothing was said" }
+		{ ~radNotes.any{|line| line.contains("is stopped by this csload") }.not } { "nothing was said" }
+		{ ~radOwnPosted.any{|line| line.contains("is stopped by this csload") } } { "the note was posted as code" }
 		{ true }
 	},
 	teardown: ~radOwnClean,

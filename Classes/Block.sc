@@ -148,7 +148,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			RadUnit.syncBlocks; //document (step 2)
 			if(aZ.notNil, { aZ.refreshSourceSlots; { aZ.refreshFunc }.defer });
 		}, {
-			"Block Number not Found".warn;
+			"Block Number not Found".radwarn;
 		});
 	}
 
@@ -161,7 +161,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				string = (ndefs[index].cs ++ ".clear;");
 				string.radcode;
 			}, {
-				"Block Number not Found".warn;
+				"Block Number not Found".radwarn;
 			});
 		};
 		ndefs.removeAtAll(newArr);
@@ -317,7 +317,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 											0.01.wait;
 										});
 									}, {
-										"Buffer not provided".warn;
+										"Buffer not provided".radwarn;
 									});
 								}, {
 									if([\alloc, \play, \cue].includes(buffer[0]), {
@@ -455,7 +455,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 										});
 										});
 									}, {
-										"wrong arg number, should be numbers starting with 1".warn;
+										"wrong arg number, should be numbers starting with 1".radwarn;
 									});
 								});
 								if(xfade, {
@@ -575,7 +575,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				}.fork;
 			});
 		}, {
-			"Block not found".warn;
+			"Block not found".radwarn;
 		});
 
 	}
@@ -668,7 +668,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				Assemblage.unitSetCode(ndefs[blockIndex].key, argArr, time, true).radcode;
 			});
 		}, {
-			"Block not found".warn;
+			"Block not found".radwarn;
 		});
 	}
 
@@ -681,7 +681,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					argArr.cs.replace("[", "").replace("]", "") ++  ");").radcode;
 			});
 		}, {
-			"Block not found".warn;
+			"Block not found".radwarn;
 		});
 	}
 
@@ -697,7 +697,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			.reject{|pair| pair[0].isNil }.flatten(1);
 			Assemblage.unitLagSet(ndefs[blockIndex].key, argArr);
 		}, {
-			"Block not found".warn;
+			"Block not found".radwarn;
 		});
 	}
 
@@ -708,7 +708,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		if(blockIndex.notNil, {
 			Assemblage.unitLagMode(ndefs[blockIndex].key, mode, list, Radicles.blkLag);
 		}, {
-			"Block not found".warn;
+			"Block not found".radwarn;
 		});
 	}
 
@@ -721,7 +721,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			.reject(_.isNil);
 			Assemblage.unitLagSet(ndefs[blockIndex].key, pairs.flat);
 		}, {
-			"Block not found".warn;
+			"Block not found".radwarn;
 		});
 	}
 
@@ -818,7 +818,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 				recBufInfo.removeAt(recindex);
 			}.radfork;
 		}, {
-			"Record Buffer not Found".warn;
+			"Record Buffer not Found".radwarn;
 		});
 	}
 
@@ -897,13 +897,13 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 							preLevel ++ ");").radcode;
 					});
 				}, {
-					"This recblock does not exist".warn;
+					"This recblock does not exist".radwarn;
 				});
 			}, {
-				"No Recblocks active".warn;
+				"No Recblocks active".radwarn;
 			});
 		}, {
-			"Recblock not found".warn;
+			"Recblock not found".radwarn;
 		});
 	}
 
@@ -925,7 +925,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			this.play(block, \looptr, Block.recBuf(timeInfo[0]),
 				extraArgs: [\triggerRate, 1/elapsedTime]);
 		}, {
-			"loopTime only works with audio format".warn;
+			"loopTime only works with audio format".radwarn;
 		});
 	}
 
@@ -1204,7 +1204,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			if(spec.isNil, {spec = [-1,1] });
 			^spec;
 		}, {
-			"Argument doesn't match synth".warn;
+			"Argument doesn't match synth".radwarn;
 		});
 	}
 
@@ -1234,7 +1234,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			});
 
 		}, {
-			"Argument doesn't match synth".warn;
+			"Argument doesn't match synth".radwarn;
 		});
 	}
 
@@ -1282,7 +1282,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 						Radicles.sync(server);
 						if(aZ.notNil, { aZ.updateSourceWin(ndefKey) });
 					}, {
-						"no mod in this argument".warn;
+						"no mod in this argument".radwarn;
 					});
 				}.radfork(AppClock);
 			});
@@ -1294,7 +1294,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		if(modArg.isNil or: {modArg.isInteger}, {^modArg});
 		index = Assemblage.paramKeys(Ndef(ndefKey)).indexOf(modArg.asSymbol);
 		if(index.isNil, {
-			("argument not found: " ++ modArg).warn;
+			("argument not found: " ++ modArg).radwarn;
 			^nil;
 		});
 		^(index + 1);
@@ -1337,16 +1337,16 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					if(modIndex.notNil, {
 						result = findModArr.flop[0][modIndex];
 					}, {
-						"key not found".warn;
+						"key not found".radwarn;
 					});
 				}, {
-					"no modulation in this block".warn;
+					"no modulation in this block".radwarn;
 				});
 			}, {
-				"no modulation in this block".warn;
+				"no modulation in this block".radwarn;
 			});
 		}, {
-			"block doesn't exist".warn;
+			"block doesn't exist".radwarn;
 		});
 		^result;
 	}

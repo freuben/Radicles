@@ -8,6 +8,14 @@
 }
 
 + String {
+
+	// a warning, said where the performer looks too: SuperCollider's own
+	// "WARNING:" line as before, and a "// !!" line with the posted code
+	// (5a: Radicles.problem). Answers the string, as warn does.
+	radwarn {
+		Radicles.problem(this);
+	}
+
 	loadPath { arg warnIfNotFound=true;
 		var obj,path;
 		path = this.standardizePath;

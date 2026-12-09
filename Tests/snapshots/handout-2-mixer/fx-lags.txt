@@ -1,12 +1,12 @@
 >> fxlag t 1 10
 == radpost ==
-(none)
+// !! No filter matches specified track and slot numbers
 == radpostcont ==
 (none)
 
 >> fxlag 1 2 5
 == radpost ==
-(none)
+// !! none of its parameters is on (on turns them on)
 == radpostcont ==
 (none)
 

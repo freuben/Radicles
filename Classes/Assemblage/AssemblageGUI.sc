@@ -878,7 +878,7 @@
 							if(item.notNil, {item.asSymbol}, {item});
 						}).includes(outputSettings[index]);
 						if((busInBool1).or(busInBool2), {
-							"This bus is already assigned to this track".warn;
+							"This bus is already assigned to this track".radwarn;
 							sendsMenuArr[index][ind].value = 0;
 							sendsKnobArr[index][ind].value = 0;
 							sendsKnobArr[index][ind].action = {};
@@ -1492,7 +1492,7 @@
 			case
 			{ name.isEmpty } { }
 			{ RadUnit.validPresetName(name).not } {
-				("Preset names use letters, digits, - and _ only: " ++ name).warn }
+				("Preset names use letters, digits, - and _ only: " ++ name).radwarn }
 			{
 				saveFunc.(name.asSymbol, keepBox !? {|box| box.value } ? false);
 				win.close;
@@ -1582,10 +1582,10 @@
 				});
 				this.filterWinGUI(filterTag, filterKey, filterPairs, left, top, mixButton);
 			}, {
-				"Filter not found".warn;
+				"Filter not found".radwarn;
 			});
 		}, {
-			"No active filters".warn;
+			"No active filters".radwarn;
 		});
 	}
 
@@ -1598,7 +1598,7 @@
 				this.filterGUIIndex(filterIndex, topLeftArr, mixButton);
 			});
 		}, {
-			"No filters active".warn;
+			"No filters active".radwarn;
 		});
 	}
 
@@ -1700,13 +1700,13 @@
 			if(blockIndex.notNil, { liveBlock = Block.liveBlocks[blockIndex] });
 			case
 			{blockIndex.isNil} {
-				("no source window for " ++ ndefKey).warn;
+				("no source window for " ++ ndefKey).radwarn;
 			}
 			{liveBlock.isNil} {
-				(ndefKey.asString ++ ": no block playing").warn;
+				(ndefKey.asString ++ ": no block playing").radwarn;
 			}
 			{liveBlock[1] == \pattern} {
-				(ndefKey.asString ++ ": no source window for patterns").warn;
+				(ndefKey.asString ++ ": no source window for patterns").radwarn;
 			}
 			{
 				blockName = liveBlock[1];
@@ -1718,7 +1718,7 @@
 				argNames = argNames.reject{|name| Assemblage.timeControl(argNames, name) };
 				pairs = Ndef(ndefKey).getKeysValues.select({|pair| argNames.includes(pair[0]) });
 				if(pairs.isEmpty, {
-					(ndefKey.asString ++ ": " ++ blockName ++ " has no arguments").warn;
+					(ndefKey.asString ++ ": " ++ blockName ++ " has no arguments").radwarn;
 				}, {
 					specs = SpecFile.read(\block, blockName, false) ? [];
 					specArr = pairs.collect{|pair| specs.detect{|spec| spec[0] == pair[0] } };
@@ -1836,7 +1836,7 @@
 		blockIndex = this.prTrackBlockIndex(trackNum);
 		case
 		{blockIndex.isNil} {
-			("track " ++ trackNum ++ ": its input is not a single block").warn;
+			("track " ++ trackNum ++ ": its input is not a single block").radwarn;
 		}
 		{this.prBlockPlaying(blockIndex)} {
 			this.sourceGUI(Block.ndefs[blockIndex], winLeft, winDown, trackNum);
@@ -1864,7 +1864,7 @@
 				items = this.prBufferItems(kind);
 				if(items.isEmpty, {
 					this.prCloseSourceMenu;
-					(name ++ ": no buffers to choose from").warn;
+					(name ++ ": no buffers to choose from").radwarn;
 				}, {
 					this.prSourceMenu(nil, items, {|item|
 						run.("blk " ++ blockNum ++ " " ++ name ++ " " ++ item);
@@ -1957,8 +1957,8 @@
 		var source;
 		source = this.prTrackSource(trackNum);
 		case
-		{source.isNil} { ("track " ++ trackNum ++ " has no source").warn }
-		{source.isArray} { ("track " ++ trackNum ++ " has more than one source").warn }
+		{source.isNil} { ("track " ++ trackNum ++ " has no source").radwarn }
+		{source.isArray} { ("track " ++ trackNum ++ " has more than one source").radwarn }
 		{ this.sourceGUI(source, winLeft, winDown, trackNum) };
 	}
 

@@ -38,7 +38,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 				});
 
 			}, {
-				"Buffer: file not found".warn;
+				"Buffer: file not found".radwarn;
 				function.(nil);
 			});
 		}
@@ -95,7 +95,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					});
 				});
 				}, {
-				"Buffer: file not found".warn;
+				"Buffer: file not found".radwarn;
 				function.(nil);
 			});
 		}
@@ -112,7 +112,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					function.(buf);
 				});
 				/*}, {
-				"Buffer: file not found".warn;
+				"Buffer: file not found".radwarn;
 				function.(nil);
 			});*/
 		}
@@ -272,7 +272,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 				folderPath = (playPath ++ "scpv" ++ dash ++ subDir.asString);
 			});
 		}, {
-			"not a recognized audio format".warn;
+			"not a recognized audio format".radwarn;
 		});
 		^folderPath.asString;
 	}
@@ -310,7 +310,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			samplerArr = DataFile.read(\sampler, settings);
 			^BufferSystem.addAll(samplerArr, path, function);
 		}, {
-			"Sampler not found".warn;
+			"Sampler not found".radwarn;
 		});
 	}
 

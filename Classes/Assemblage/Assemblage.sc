@@ -221,7 +221,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			space = space.add([spaceTag, spaceType]);
 			^thisTrackInfo;
 		}, {
-			"Track type not found".warn;
+			"Track type not found".radwarn;
 		});
 	}
 
@@ -335,7 +335,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		//three clear lines for Ndefs that didn't exist, then failed)
 		if(trackType != \master and: {
 			(mixTrackNames ? []).includes((trackType ++ trackNum).asSymbol).not }, {
-			(trackType.asString.capitalise ++ " " ++ trackNum ++ " not found").warn;
+			(trackType.asString.capitalise ++ " " ++ trackNum ++ " not found").radwarn;
 			action.();
 			^this
 		});
@@ -422,7 +422,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			}.radfork;
 
 		}, {
-			"You can\'t remove the master track".warn;
+			"You can\'t remove the master track".radwarn;
 		});
 	}
 
@@ -488,7 +488,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		^("{arg " ++ args.join(", ") ++ ";\n\t"
 			++ if(byName, { "Assemblage.unitTimes(" ++ keys.cs ++ ");\n\t" }, { "" })
 			++ func.cs ++ ".value(" ++ values.join(",\n\t\t") ++ ") }").interpret
-		?? { "the ramps could not be added to this function; it is used as it is".warn; func }
+		?? { "the ramps could not be added to this function; it is used as it is".radwarn; func }
 	}
 
 	// true for a library spec ([name, [min, max, scale, step ...], function])
@@ -886,7 +886,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			space[space.flop[0].indexOf(trackName)] = [trackName, spaceType];
 			/*space.do{|item| if(item[0] == trackName, {item[1] = chanNum; item[2] = spaceType }) };*/
 		}, {
-			"Track name not found".warn;
+			"Track name not found".radwarn;
 		});
 	}
 
@@ -960,12 +960,12 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					ndefCS = this.ndefPrepare(Ndef(trackArr[0][0]), trackArr[0][1].filterFunc(ndefsIn));
 					ndefCS.radcode;
 				}, {
-					"Channel number input doesn't match track".warn;
+					"Channel number input doesn't match track".radwarn;
 				});
 			});
 			if(type == \track, { this.prSourceChanged(num, ndefsIn) });
 		}, {
-			"Wrong track type".warn;
+			"Wrong track type".radwarn;
 		});
 	}
 
@@ -1022,10 +1022,10 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			if(index.notNil, {
 				^inputs.flop[1][index];
 			}, {
-				"No input assigned to this track".warn;
+				"No input assigned to this track".radwarn;
 			});
 		}, {
-			"Track doesn't exist".warn;
+			"Track doesn't exist".radwarn;
 		});
 		^nil;
 	}
@@ -1096,7 +1096,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				^inputs.flop[0].atAll(ind);
 			});
 		}, {
-			"Destination not found".warn;
+			"Destination not found".radwarn;
 			^nil;
 		});
 	}
@@ -1256,7 +1256,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				});
 			});
 		}, {
-			"Bus not found".warn;
+			"Bus not found".radwarn;
 		});
 	}
 

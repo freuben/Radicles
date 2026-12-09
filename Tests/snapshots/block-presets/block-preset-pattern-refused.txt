@@ -1,6 +1,7 @@
 >> blksave 1 radtest_p
 == radpost ==
-(none)
+// !! No block 1 to save (blocks that are playing; patterns have
+//    no presets)
 == radpostcont ==
 (none)
 

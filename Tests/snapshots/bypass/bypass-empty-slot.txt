@@ -1,6 +1,6 @@
 >> fxbypass t 1 2
 == radpost ==
-(none)
+// !! No effect in this slot
 == radpostcont ==
 (none)
 

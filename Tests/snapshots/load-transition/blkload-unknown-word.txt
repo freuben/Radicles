@@ -1,12 +1,14 @@
 >> blkload 1 radtest_lt sideways
 == radpost ==
-(none)
+// !! blkload: after the preset, a time in seconds, xfade, glide
+//    or none, nobuf; not sideways
 == radpostcont ==
 (none)
 
 >> blkload 1 radtest_lt 2 sideways
 == radpost ==
-(none)
+// !! blkload: after the preset, a time in seconds, xfade, glide
+//    or none, nobuf; not sideways
 == radpostcont ==
 (none)
 

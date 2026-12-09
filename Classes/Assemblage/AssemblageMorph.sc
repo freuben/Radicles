@@ -182,7 +182,7 @@
 		time = (time ?? { Radicles.ownFade(strip) } ? 0).max(0);
 		shape = (shape ?? { chain[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("csload: shape is xfade, glide or none, not " ++ shape).warn; built.(); ^this });
+			("csload: shape is xfade, glide or none, not " ++ shape).radwarn; built.(); ^this });
 		if(time == 0, { shape = \none });
 		{
 			var routine = thisThread, restore, held = [], cond = Condition(false), wait, leave;

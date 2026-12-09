@@ -76,12 +76,12 @@
 		lib = lib.asString;
 		case
 		{ this.libraries.includesEqual(lib).not } {
-			("No library " ++ lib ++ " (libraries: " ++ this.libraries.join(", ") ++ ")").warn }
-		{ owner.isNil } { ("No " ++ if(kind == \block, { "block " }, { "effect " }) ++ def).warn }
+			("No library " ++ lib ++ " (libraries: " ++ this.libraries.join(", ") ++ ")").radwarn }
+		{ owner.isNil } { ("No " ++ if(kind == \block, { "block " }, { "effect " }) ++ def).radwarn }
 		{ owner != lib } { (def ++ " is from " ++ owner ++ ", not " ++ lib ++
-			"; its presets can only go into " ++ owner).warn }
+			"; its presets can only go into " ++ owner).radwarn }
 		{ File.exists(from).not } { ("No preset " ++ name ++ " of your own for " ++ def ++
-			" (save it first with " ++ if(kind == \block, { "blksave 1 " }, { "fxsave t 1 1 " }) ++ name ++ ")").warn }
+			" (save it first with " ++ if(kind == \block, { "blksave 1 " }, { "fxsave t 1 1 " }) ++ name ++ ")").radwarn }
 		{
 			to = this.libraryPresetRoot(lib) +/+ kind.asString +/+ def.asString +/+ name.asString ++ ".scd";
 			copy = {
@@ -96,7 +96,7 @@
 						". Replace it?", copy) }.defer;
 				}, {
 					(lib ++ " already has a preset " ++ name ++ " for " ++ def ++
-						"; not replaced (no window to ask in)").warn;
+						"; not replaced (no window to ask in)").radwarn;
 				});
 			}, copy);
 		};
@@ -171,14 +171,14 @@
 		var path = this.findPresetPath(kind, def, name) ? this.presetPath(kind, def, name), data, unit;
 		if(name.asSymbol == \default and: { File.exists(path).not }, { ^this.defaultUnit(kind, def) });
 		if(this.presetExists(kind, def, name).not, {
-			("No preset '" ++ name ++ "' for " ++ def).warn; ^nil });
+			("No preset '" ++ name ++ "' for " ++ def).radwarn; ^nil });
 		data = RadDoc.readData(File.readAllString(path), path);
 		if(data.isNil, { ^nil });
 		unit = data[\unit];
 		if(data[\type] != \unit or: { unit.isKindOf(Dictionary).not }, {
-			("RadUnit: " ++ path ++ " is not a unit preset").warn; ^nil });
+			("RadUnit: " ++ path ++ " is not a unit preset").radwarn; ^nil });
 		if(unit[\kind] != kind or: { unit[\def] != def }, {
-			("RadUnit: " ++ path ++ " is a preset for " ++ unit[\kind] ++ " " ++ unit[\def]).warn; ^nil });
+			("RadUnit: " ++ path ++ " is a preset for " ++ unit[\kind] ++ " " ++ unit[\def]).radwarn; ^nil });
 		^unit
 	}
 
@@ -193,9 +193,9 @@
 		var current, info, cond, pairs;
 		az = az ? Radicles.aZ;
 		current = this.read(tag, az);
-		if(current.isNil, { ("No effect at " ++ RadDoc.addressString(this.address(tag))).warn; ^false });
+		if(current.isNil, { ("No effect at " ++ RadDoc.addressString(this.address(tag))).radwarn; ^false });
 		if(current[\def] != unit[\def], {
-			("This slot holds " ++ current[\def] ++ "; the preset is for " ++ unit[\def]).warn; ^false });
+			("This slot holds " ++ current[\def] ++ "; the preset is for " ++ unit[\def]).radwarn; ^false });
 		// different data or buffer (the convolution reverb's impulse response):
 		// insert the effect again, with the preset's values
 		if(RadDoc.diff((data: current[\data], buffer: current[\buffer]),

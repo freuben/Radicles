@@ -42,7 +42,7 @@
 		var filterTag, trackInfo, next;
 		filterTag = this.findFilterTag(type, num, slot);
 		if(filters.isNil or: { filters.flop[0].includes(filterTag).not }, {
-			"No effect in this slot".warn; ^this });
+			"No effect in this slot".radwarn; ^this });
 		state = state ?? { if(this.isBypassed(filterTag), 0, 1) };
 		if((state == 1) == this.isBypassed(filterTag), { action.(); ^this }); //already so
 		trackInfo = this.getThisTrack(type, num);

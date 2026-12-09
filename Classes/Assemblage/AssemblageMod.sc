@@ -111,7 +111,7 @@
 			});
 
 		}, {
-			"Argument doesn't match synth".warn;
+			"Argument doesn't match synth".radwarn;
 		});
 	}
 
@@ -220,7 +220,7 @@
 				this.refreshFunc;
 			}.radturn(AppClock);
 		}, {
-			"Track and slot numers don't match active send".warn;
+			"Track and slot numers don't match active send".radwarn;
 		});
 	}
 
@@ -230,7 +230,7 @@
 		if(modArg.isNil or: {modArg.isInteger}, {^modArg});
 		index = Assemblage.paramKeys(Ndef(ndefKey)).indexOf(modArg.asSymbol);
 		if(index.isNil, {
-			("argument not found: " ++ modArg).warn;
+			("argument not found: " ++ modArg).radwarn;
 			^nil;
 		});
 		^(index + 1);
@@ -292,14 +292,14 @@
 						Radicles.sync(server);
 						this.refreshFunc;
 					}, {
-						"no mod in this argument".warn;
+						"no mod in this argument".radwarn;
 					});
 				}.radfork(AppClock);
 				Radicles.sync(server);
 				this.refreshFunc;
 			}.radfork(AppClock);
 		}, {
-			"no mod in this argument".warn;
+			"no mod in this argument".radwarn;
 		});
 	}
 
@@ -331,7 +331,7 @@
 						Radicles.sync(server);
 						this.updateFxWin(ndefKey);
 					}, {
-						"no mod in this argument".warn;
+						"no mod in this argument".radwarn;
 					});
 				}.radfork(AppClock);
 			});
@@ -368,7 +368,7 @@
 						Radicles.sync(server);
 						this.updateFxWin(ndefKey);
 					}, {
-						"no mod in this argument".warn;
+						"no mod in this argument".radwarn;
 					});
 				}.radfork(AppClock);
 			});
@@ -393,16 +393,16 @@
 					if(modIndex.notNil, {
 						result = findModArr.flop[0][modIndex];
 					}, {
-						"key not found".warn;
+						"key not found".radwarn;
 					});
 				}, {
-					"no modulation in this filter".warn;
+					"no modulation in this filter".radwarn;
 				});
 			}, {
-				"no modulation in this filter".warn;
+				"no modulation in this filter".radwarn;
 			});
 		}, {
-			"filter doesn't exist".warn;
+			"filter doesn't exist".radwarn;
 		});
 		^result;
 	}
@@ -451,16 +451,16 @@
 					if(modIndex.notNil, {
 						result = findModArr.flop[0][modIndex];
 					}, {
-						"key not found".warn;
+						"key not found".radwarn;
 					});
 				}, {
-					"no modulation in this track".warn;
+					"no modulation in this track".radwarn;
 				});
 			}, {
-				"no modulation in this track".warn;
+				"no modulation in this track".radwarn;
 			});
 		}, {
-			"track doesn't exist".warn;
+			"track doesn't exist".radwarn;
 		});
 		^result;
 	}
@@ -554,7 +554,7 @@
 				});
 			}.radfork(AppClock);
 		}, {
-			"Track and slot numers don't match active send".warn;
+			"Track and slot numers don't match active send".radwarn;
 		});
 	}
 

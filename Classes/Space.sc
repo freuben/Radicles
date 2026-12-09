@@ -19,7 +19,7 @@ Space : Radicles {
 		arrPan = panArr;
 
 		if(inputArr.isNil, {
-			"No ndef array specified".warn;
+			"No ndef array specified".radwarn;
 		}, {
 
 			this.define(inputArr, arrPan, play, fadeTime);

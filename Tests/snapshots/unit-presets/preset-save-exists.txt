@@ -1,6 +1,7 @@
 >> fxsave t 1 1 radtest_warm
 == radpost ==
-(none)
+// !! Preset radtest_warm for pch exists; not replaced (no window
+//    to ask in)
 == radpostcont ==
 (none)
 

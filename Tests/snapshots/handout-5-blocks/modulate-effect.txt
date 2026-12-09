@@ -56,13 +56,21 @@ Ndef('mod1').setn('freq', 5)
 
 >> unmodfx 1 1
 == radpost ==
-(none)
+// !! unmodfx does not take what was typed (unmodfx 1 1). It
+//    takes: num num num | num num num num | num str num | num str
+//    num num | str num num | str num num num | str num num num
+//    num | str num num str | str num num str num | str num str |
+//    str num str num
 == radpostcont ==
 (none)
 
 >> unmodfx 1 2
 == radpost ==
-(none)
+// !! unmodfx does not take what was typed (unmodfx 1 2). It
+//    takes: num num num | num num num num | num str num | num str
+//    num num | str num num | str num num num | str num num num
+//    num | str num num str | str num num str num | str num str |
+//    str num str num
 == radpostcont ==
 (none)
 

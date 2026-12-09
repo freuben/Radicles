@@ -36,7 +36,7 @@ GPlane : Plane {
 		if(arr.notNil, {
 			arr.postin(\ide, \doln);
 		}, {
-			"No active GPlanes".warn;
+			"No active GPlanes".radwarn;
 		});
 	}
 
@@ -53,12 +53,12 @@ GPlane : Plane {
 		arr = this.planeIndeces;
 		if(arr.notNil, {
 			if((index > (arr.size-1)).or(index.isNegative), {
-				"Index out of bounds".warn;
+				"Index out of bounds".radwarn;
 			}, {
 				super.removeAt(arr[index]);
 			});
 		}, {
-			"No active GPlanes".warn;
+			"No active GPlanes".radwarn;
 		});
 	}
 

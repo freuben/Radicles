@@ -41,7 +41,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					function.(buffer);
 				}.radfork;
 			});
-		}, {"Server not running".warn});
+		}, {"Server not running".radwarn});
 	}
 
 	*readAll {arg pathArr, function, channelsArr;
@@ -87,7 +87,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					bufAlloc = false;
 				}.radfork;
 			});
-		}, {"Server not running".warn});
+		}, {"Server not running".radwarn});
 	}
 
 	*readDir {arg path, function, channelsArr;
@@ -97,7 +97,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			myPath.files.do{|item| newArr = newArr.add(item.fullPath)};
 			this.readAll(newArr, function, channelsArr);
 		}, {
-			"Not path specified".warn;
+			"Not path specified".radwarn;
 		});
 	}
 
@@ -141,7 +141,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			myPath.files.do{|item| newerArr = newerArr.add(item.fullPath)};
 			selectedPath = newerArr[fileIndex]
 		}, {
-			"Incorrect fileName, soundfile does not exist".warn;
+			"Incorrect fileName, soundfile does not exist".radwarn;
 		});
 
 		^selectedPath;
@@ -171,7 +171,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 				}.radfork;
 			});
 		}, {
-			"Server is not running".warn;
+			"Server is not running".radwarn;
 		});
 	}
 
@@ -202,7 +202,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 				}.radfork;
 			});
 		}, {
-			"Server is not running".warn;
+			"Server is not running".radwarn;
 		});
 	}
 
@@ -231,7 +231,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					function.(buffer);
 				}.radfork;
 			});
-		}, {"Server not running".warn});
+		}, {"Server not running".radwarn});
 	}
 
 	*cueAll {arg arr, function;
@@ -268,7 +268,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					bufAlloc = false;
 				}.radfork;
 			});
-		}, {"Server not running".warn});
+		}, {"Server not running".radwarn});
 	}
 
 	*add {arg arg1, arg2, function;
@@ -328,7 +328,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					});
 				});
 			}, {
-				"No path selected".warn;
+				"No path selected".radwarn;
 			});
 		});
 	}
@@ -394,7 +394,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 				this.addAllPaths(newArr[0], newArr[1], function, readChansArr);
 			});
 		}, {
-			"Not all infomation is specified".warn;
+			"Not all infomation is specified".radwarn;
 		});
 	}
 
@@ -408,7 +408,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			)};
 			this.addAll(newArr, path, function);
 		}, {
-			"Not path specified".warn;
+			"Not path specified".radwarn;
 		});
 	}
 
@@ -424,7 +424,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			newArr.postln;
 			this.addAll(newArr, path, function);
 		}, {
-			"Not path specified".warn;
+			"Not path specified".radwarn;
 		});
 	}
 
@@ -441,10 +441,10 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			if(tagArr.notNil, {
 				^tagArr;
 			}, {
-				"No files allocated".warn;
+				"No files allocated".radwarn;
 			});
 		}, {
-			"No buffers allocated".warn;
+			"No buffers allocated".radwarn;
 		});
 	}
 
@@ -456,10 +456,10 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			if(bufIndex.notNil, {
 				resultBuf = bufferArray[bufIndex];
 			}, {
-				"Tag not found".warn;
+				"Tag not found".radwarn;
 			});
 		}, {
-			"No buffers allocated".warn;
+			"No buffers allocated".radwarn;
 		});
 		^resultBuf;
 	}
@@ -484,7 +484,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 				});
 			};
 		}, {
-			"No buffers allocated".warn;
+			"No buffers allocated".radwarn;
 		});
 		^resultBuf;
 	}
@@ -498,7 +498,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 				});
 			};
 		}, {
-			"No buffers allocated".warn;
+			"No buffers allocated".radwarn;
 		});
 		^resultBuf;
 	}
@@ -536,7 +536,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 		if(fullPaths.notNil, {
 			this.readAll(fullPaths, { function.(this.bufferByDir); }, readChansArr);
 		}, {
-			"No subdirectories in this directory".warn;
+			"No subdirectories in this directory".radwarn;
 		});
 	}
 
@@ -550,7 +550,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 		if(arr.notNil, {
 			this.addAllPaths(arr.flop[0], arr.flop[1], { function.(this.bufferByDir); });
 		}, {
-			"No subdirectories in this directory".warn;
+			"No subdirectories in this directory".radwarn;
 		});
 	}
 
@@ -576,13 +576,13 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					}.radfork;
 					});
 				}, {
-					"Index not found".warn;
+					"Index not found".radwarn;
 				});
 			}, {
-				"Buffers system is empty".warn;
+				"Buffers system is empty".radwarn;
 			});
 		}, {
-			"No buffers found".warn;
+			"No buffers found".radwarn;
 		});
 	}
 
@@ -606,10 +606,10 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 				globVarArray.removeAt(bufIndex);
 				tags.removeAt(bufIndex);
 			}, {
-				"Tag not found".warn;
+				"Tag not found".radwarn;
 			});
 		}, {
-			"No buffers allocated".warn;
+			"No buffers allocated".radwarn;
 		});
 	}
 
@@ -649,7 +649,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			this.dirTags(path[0]).radpost(\doln);
 			path[0].radpost(\post);
 		}, {
-			"cancelled".warn;
+			"cancelled".radwarn;
 		}, 2);
 	}
 
@@ -658,7 +658,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			defaultPath = path[0];
 			defaultPath.radpost(\post)
 		}, {
-			"cancelled".warn;
+			"cancelled".radwarn;
 		}, 2);
 	}
 

@@ -39,7 +39,7 @@ ModFile : Radicles {var <filePath, <libArr;
 			fileName = (class.asString.firstToUpper ++ ".scd");
 			^(dir ++ fileName);
 		}, {
-			"Class not found".warn;
+			"Class not found".radwarn;
 		});
 	}
 
@@ -101,7 +101,7 @@ ModFile : Radicles {var <filePath, <libArr;
 					result = arr[index][1];
 				}, {
 					if(warn, {
-						"Key not found".warn;
+						"Key not found".radwarn;
 					});
 				});
 			}, {result = nil});
@@ -154,7 +154,7 @@ ModFile : Radicles {var <filePath, <libArr;
 							this.writeFunc(arrayFromFile, path, post);
 							func.();
 						}, {
-							"This fx name already exists in another library".warn;
+							"This fx name already exists in another library".radwarn;
 						});
 					});
 				}, {
@@ -194,7 +194,7 @@ ModFile : Radicles {var <filePath, <libArr;
 					func.();
 				});
 			}, {
-				"Key not found".warn;
+				"Key not found".radwarn;
 			});
 		}, {^arrayFromFile});
 	}
@@ -567,7 +567,7 @@ SynthDefFile {
 				});
 			}, path: path, post: post);
 		}, {
-			"You need to provide at least one argument and spec".warn;
+			"You need to provide at least one argument and spec".radwarn;
 		});
 	}
 

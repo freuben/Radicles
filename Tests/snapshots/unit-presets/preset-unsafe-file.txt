@@ -1,6 +1,10 @@
 >> <code>
 == radpost ==
-(none)
+// !! RadDoc:
+//    <RadiclesFiles>/Settings/Presets/units/filter/pch/radtest_bad.scd
+//    not read: RadLiteral: line 1: unexpected '~radPwned = '
+//    (only Events, Arrays, numbers, Symbols, Strings, Chars, nil,
+//    true, false)
 == radpostcont ==
 (none)
 

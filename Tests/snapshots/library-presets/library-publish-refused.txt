@@ -1,5 +1,11 @@
 >> <code>
 == radpost ==
+// !! pch is from Main, not RadTestLib; its presets can only go
+//    into Main
+// !! No preset radtest_none of your own for radtestgain (save it
+//    first with fxsave t 1 1 radtest_none)
+// !! No library NoSuchLib (libraries: EmptyLib, FedLib, MarkLib,
+//    RAVE, RadTestLib, SpectralLib, UserLib)
 Ndef.ar('filterTrack_2_1', 1);
 Ndef('filterTrack_2_1').fadeTime = 0.5;
 Ndef('filterTrack_2_1', {arg gain = 1, gainLag = 0, gainRamp = 0;
@@ -10,6 +16,8 @@ Ndef('track2', {arg volume=0, lagTime=0.05, mute=0, solo=1, ramp=0.05;
 Ndef('track2').set('volume', 0, 'lagTime', 0.05, 'mute', 0, 'solo', 1, 'ramp', 0.05);
 Ndef('filterTrack_2_1').set('gain', 0.5);
 Ndef('filterTrack_2_1').set('gain', 0.75);
+// !! RadTestLib already has a preset radtest_twice for
+//    radtestgain; not replaced (no window to ask in)
 == radpostcont ==
 (none)
 

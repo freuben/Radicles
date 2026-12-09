@@ -1,12 +1,12 @@
 >> pan t 1 2 sin
 == radpost ==
-(none)
+// !! Argument doesn't match synth
 == radpostcont ==
 (none)
 
 >> panlag t 1 2 4
 == radpost ==
-(none)
+// !! No pan control number 2 to give a time to
 == radpostcont ==
 (none)
 

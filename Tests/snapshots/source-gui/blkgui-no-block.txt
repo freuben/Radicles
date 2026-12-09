@@ -1,6 +1,6 @@
 >> blkgui 1
 == radpost ==
-(none)
+// !! block1: no block playing
 == radpostcont ==
 (none)
 

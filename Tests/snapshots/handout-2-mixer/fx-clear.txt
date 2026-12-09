@@ -1,18 +1,18 @@
 >> fxclear t 1
 == radpost ==
-(none)
+// !! no command called fxclear (typed: fxclear t 1)
 == radpostcont ==
 (none)
 
 >> fxclear 2 2
 == radpost ==
-(none)
+// !! no command called fxclear (typed: fxclear 2 2)
 == radpostcont ==
 (none)
 
 >> clear fx 1
 == radpost ==
-(none)
+// !! no command called clear (typed: clear fx 1)
 == radpostcont ==
 (none)
 
