@@ -4,7 +4,7 @@
 // you have running in the IDE.
 (
 var args, caseName, testName, mode, resultFile, test, blocks, current, lastPost;
-var quietWait, runCmd, finish, headless, docCheck, docProblem, serverWasUp;
+var quietWait, runCmd, finish, headless, docCheck, docProblem, serverWasUp, said;
 
 args = thisProcess.argv;
 #caseName, testName, mode, resultFile = args;
@@ -53,6 +53,25 @@ if(test.notNil, {
 	Radicles.postCapture = {|str, channel|
 		lastPost = Main.elapsedTime;
 		if(current.notNil, { current[channel] = current[channel].add(str) });
+	};
+
+	// What is said to the performer (warnings, failures) is not generated
+	// code: tests hear it here. ~radSaid holds every one, for checks; in a
+	// snapshot each is a "// !!" comment in the block of the command that
+	// was running (folded as the lines of code are).
+	said = currentEnvironment;
+	said[\radSaid] = [];
+	Radicles.problemCapture = {|str|
+		var line = "// !!", limit = (Radicles.lineSize ? 68) - 2;
+		lastPost = Main.elapsedTime;
+		said[\radSaid] = said[\radSaid].add(str);
+		if(current.notNil, {
+			str.split($ ).do{|word|
+				if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
+					current[\radpost] = current[\radpost].add(line); line = "//   " });
+				line = line ++ " " ++ word };
+			current[\radpost] = current[\radpost].add(line);
+		});
 	};
 
 	// Wait until nothing has been posted for `quiet` seconds and the server

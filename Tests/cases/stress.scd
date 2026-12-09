@@ -42,7 +42,7 @@
 	// a command that was not known or did not finish is said (5a, part 1)
 	// (want[\said]: words that what is said may hold, for a test where
 	// something is rightly said)
-	{ (bad = (Radicles.problems ? []).detect{|said| (want[\said] ? []).any{|words| said.contains(words) }.not }).notNil } { "said: " ++ bad }
+	{ (bad = ~radSaid.detect{|said| (want[\said] ? []).any{|words| said.contains(words) }.not }).notNil } { "said: " ++ bad }
 	{ true }
 };
 

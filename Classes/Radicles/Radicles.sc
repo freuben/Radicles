@@ -4,7 +4,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	<>ignorePost=false, <>ignorePostcont=false, <>postCapture, <>colorCritical, <>colorMeter, <>colorWarning,
 	<>colorTrack, <>colorBus, <>colorMaster, <>colorTextField, <>cW, <aZ, <excludeLibs,
 	<>filesPath, <>soundFilePath, <>postWindow, <>postWindowCont, <>oscCodeCont=true, <>beatsFuncArr, traceFunc, <>liveBlockArr, <>modelNum=0, <>codeTime=0, <>codeDev=0, heldFades,
-	<>waitLimit = 10, <problems, lastProgress,
+	<>waitLimit = 10, <>problemCapture, lastProgress,
 	<serverAway = false, serverBack = false, syncWaits, syncResp;
 	/*	<>numOutputs = 16, <>numInputs = 16, <>numBuffers = 512, <>numBuses = 1024,
 	<>numControlBuses=16384, <>memorySize=409600, <>sampleRate=41000, */
@@ -172,20 +172,15 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// did not finish, and the command carries on from there: it does not
 	// stop half way, holding everything that waits for it.
 
-	// What went wrong, said where the performer looks: with the code the
-	// commands post (the post window, the document, the code log, OSC), as a
-	// comment, so that what is posted stays code.
+	// a warning or a failure, told to the performer: one WARNING line in
+	// SuperCollider's post window. It is not part of the generated code
+	// (the code is what is projected; decided 9 Dec 2026) and nothing is
+	// kept. problemCapture: optional listener (tests) that is given each one.
 	*problem {arg string;
-		var lines = [], line = "// !!", limit = (lineSize ? 68) - 2;
 		string = string.asString.replace(10.asAscii, " ");
-		problems = (problems ? []).add(string).keep(-50);
-		//(long ones on several lines, each a comment: the post window's own
-		//folding would leave the lines after the first as code)
-		string.split($ ).do{|word|
-			if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
-				lines = lines.add(line); line = "//   " });
-			line = line ++ " " ++ word };
-		lines.add(line).do{|item| item.radpost };
+		problemCapture !? { problemCapture.value(string) };
+		this.progress; //(as a line of code does: other waits count from here)
+		string.warn;
 	}
 
 	// an error in a few words: its first line, without "ERROR: " (the hint

@@ -69,10 +69,11 @@ Model: Fable for 1, 3 and 4; the sound checks in 2 can go to Opus.
   on without it`.
 - One wait keeps no limit on purpose: a block started "in sync" waits for
   its start to be given (`Block.play`, `timecond`).
-- `Radicles.problem(string)` is the one way to tell the performer: `// !! `
-  comment lines through `radpost` (post window, document, code log, OSC),
-  folded by Radicles so that every line is a comment. `Radicles.problems`
-  keeps the last 50.
+- `Radicles.problem(string)` is the one way to tell the performer: one
+  `WARNING:` line in SuperCollider's post window. (First built as `// !!`
+  comment lines in the generated code; changed on 9 Dec 2026, see "What is
+  said is not generated code" below. Where this note writes `// !! …`, read
+  the `WARNING:` line.)
 - `radcode` and `radlog` run code through `radrun`: code that does not
   compile or fails as it runs is said on the next line, and the command
   carries on with nil (before, an error ended the command's routine and
@@ -119,8 +120,8 @@ Left for later PRs of 5a (the independent review's points included):
 - A block start that fails does not free the buffer it loaded.
 - `errors: true` in a test turns the whole error check off for that test;
   naming the expected error would be tighter.
-- The 400 or so `.warn` messages still go to SuperCollider's messages only;
-  moving them to `Radicles.problem` is mechanical work (Opus).
+- (Done, 9 Dec 2026: the old `.warn` messages are `.radwarn` and go
+  through `Radicles.problem`.)
 
 ### PR 2: the stress case and the sound checks (8 Dec 2026)
 
@@ -267,3 +268,30 @@ After the independent review (9 Dec 2026), also:
 - **Left as it is:** `fxload` or `blkload` during a `tload` of the same
   track does not stop the track load; the track load goes on with the
   rest. A send's glide to a bus that is removed meanwhile is not stopped.
+
+## What is said is not generated code (9 Dec 2026)
+
+Federico's decision, after seeing warnings as `// !!` lines in the code:
+
+- The generated code is what is projected in a performance; a warning or a
+  failure is a note to the performer, not part of the piece. He can always
+  see SuperCollider's post window while performing and does not project it.
+- So everything said this way (the old warnings, now `.radwarn`, and the 5a
+  failures: "did not finish", "failed", "Track not found") is one
+  `WARNING:` line in SuperCollider's post window and nothing else: not in
+  the Radicles post window or document, not sent by OSC, not in the code
+  log.
+- Nothing is kept. `Radicles.problems` (the last 50) is gone: sessions hold
+  state, not what happened on the way, and the post window can be saved as
+  text after a gig. If a history of a performance is built later, whether
+  each command's outcome belongs in it is a question for that note.
+- Tests hear what is said through `Radicles.problemCapture` (nil unless a
+  test sets it, as `postCapture` is for code). The harness keeps every one
+  in `~radSaid` for checks and writes each as a `// !!` line in the
+  snapshot of the command that was running, so a snapshot still shows what
+  a command says.
+
+Still in the generated code, as `//` comments, and a question for him:
+the notes that are not problems (`Radicles.say`: "blk 2 waits for blk 1",
+"dropped: …", "nothing is waiting", "the server answers again", "the tload
+on track1 is stopped by this csload…").

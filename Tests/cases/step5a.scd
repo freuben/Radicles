@@ -1,8 +1,9 @@
 // 5a, first part (Dec 2026, docs/design/step5a-one-at-a-time.md): nothing
-// waits for ever, and what goes wrong is said where the performer looks (a
-// "// !!" line with the posted code).
+// waits for ever, and what goes wrong is said to the performer: a WARNING
+// line in SuperCollider's post window, not part of the generated code
+// (9 Dec 2026). Tests hear it in ~radSaid (Tests/child.scd).
 
-~rad5aSays = {|index, words| (Radicles.problems ? [])[index] !? {|said| said.contains(words) } ? false };
+~rad5aSays = {|index, words| ~radSaid[index] !? {|said| said.contains(words) } ? false };
 
 // a wait that is never answered ends when its time runs out (the limit and
 // the longest fade time), says what did not finish, and the routine carries
@@ -22,8 +23,8 @@
 		{ ~rad5aBack != false } { "the wait that ran out returned " ++ ~rad5aBack.cs }
 		{ ~rad5aTook < 0.9 or: { ~rad5aTook > 3 } } { "it took " ++ ~rad5aTook.round(0.01) ++ " seconds, not 1" }
 		{ ~rad5aInTime != true } { "the wait that was answered returned " ++ ~rad5aInTime.cs }
-		{ Radicles.problems.size != 1 } { "said: " ++ Radicles.problems.cs }
-		{ ~rad5aSays.(0, "a step that never ends did not finish").not } { "said: " ++ Radicles.problems.cs }
+		{ ~radSaid.size != 1 } { "said: " ++ ~radSaid.cs }
+		{ ~rad5aSays.(0, "a step that never ends did not finish").not } { "said: " ++ ~radSaid.cs }
 		{ true }
 	}
 );
@@ -56,9 +57,9 @@
 		case
 		{ ~rad5aAfter != 2 } { "the code stopped after the failure: " ++ ~rad5aAfter.cs }
 		{ ~rad5aGood != 7 } { "code that is right returned " ++ ~rad5aGood.cs }
-		{ ~rad5aSays.(0, "this code failed").not or: { ~rad5aSays.(0, "radNoSuchThing").not } } { "said: " ++ Radicles.problems.cs }
-		{ ~rad5aSays.(1, "did not run").not } { "said: " ++ Radicles.problems.cs }
-		{ Radicles.problems.size != 2 } { "said: " ++ Radicles.problems.cs }
+		{ ~rad5aSays.(0, "this code failed").not or: { ~rad5aSays.(0, "radNoSuchThing").not } } { "said: " ++ ~radSaid.cs }
+		{ ~rad5aSays.(1, "did not run").not } { "said: " ++ ~radSaid.cs }
+		{ ~radSaid.size != 2 } { "said: " ++ ~radSaid.cs }
 		{ true }
 	},
 	errors: true
@@ -70,9 +71,9 @@
 	setup: ["nosuchcommand 1", "mixlag banana banana"],
 	check: {
 		case
-		{ ~rad5aSays.(0, "no command called nosuchcommand").not } { "said: " ++ Radicles.problems.cs }
+		{ ~rad5aSays.(0, "no command called nosuchcommand").not } { "said: " ++ ~radSaid.cs }
 		{ ~rad5aSays.(1, "mixlag does not take").not or: { ~rad5aSays.(1, "It takes: ").not }
-			or: { ~rad5aSays.(1, "nothing | num").not } } { "said: " ++ Radicles.problems.cs }
+			or: { ~rad5aSays.(1, "nothing | num").not } } { "said: " ++ ~radSaid.cs }
 		{ true }
 	}
 );
@@ -89,9 +90,9 @@
 	check: {
 		case
 		{ ~rad5aNone != true } { "block 0: no call back" }
-		{ ~rad5aSays.(0, "no block 0").not } { "said: " ++ Radicles.problems.cs }
+		{ ~rad5aSays.(0, "no block 0").not } { "said: " ++ ~radSaid.cs }
 		{ ~rad5aFailed != true or: { ~rad5aWaited != true } } { "a start that failed did not call back" }
-		{ Radicles.problems.any{|said| said.contains("starting block 1 failed") }.not } { "said: " ++ Radicles.problems.cs }
+		{ ~radSaid.any{|said| said.contains("starting block 1 failed") }.not } { "said: " ++ ~radSaid.cs }
 		{ true }
 	},
 	errors: true
@@ -111,8 +112,8 @@
 		case
 		{ ~rad5aBack != true } { "the load did not call back" }
 		{ strip[\mute] == 1 } { "track 1 is left muted" }
-		{ Radicles.problems.any{|said| said.contains("tload track1 failed") }.not } { "said: " ++ Radicles.problems.cs }
-		{ Radicles.problems.any{|said| said.contains("mute and output are put back") }.not } { "said: " ++ Radicles.problems.cs }
+		{ ~radSaid.any{|said| said.contains("tload track1 failed") }.not } { "said: " ++ ~radSaid.cs }
+		{ ~radSaid.any{|said| said.contains("mute and output are put back") }.not } { "said: " ++ ~radSaid.cs }
 		{ true }
 	},
 	errors: true
@@ -157,7 +158,7 @@
 		3.do{ ~rad5aSyncLater = Radicles.sync(gone) };
 		~rad5aSyncLaterTook = Main.elapsedTime - t0;
 		~rad5aSyncAway = Radicles.serverAway;
-		~rad5aSyncSaid = Radicles.problems.copy;
+		~rad5aSyncSaid = ~radSaid.copy;
 		~rad5aSyncBack = Radicles.sync(Server.default);
 		~rad5aSyncAwayAfter = Radicles.serverAway;
 		before = Radicles.postCapture;
@@ -181,7 +182,32 @@
 		{ ~rad5aSyncAwayAfter != false } { "the server was still thought away" }
 		{ ~rad5aSyncPosted.any{|line| line.contains("the server answers again") }.not } {
 			"posted when it was back: " ++ ~rad5aSyncPosted.cs }
-		{ Radicles.problems.size != 1 } { "said: " ++ Radicles.problems.cs }
+		{ ~radSaid.size != 1 } { "said: " ++ ~radSaid.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// a warning or a failure is said to the performer, and is not part of the
+// generated code (what is projected): nothing of it goes where code goes
+~radTest.("what-is-said-is-not-generated-code",
+	setup: ["asm 1"],
+	code: {
+		var lines = List.new, before = Radicles.postCapture;
+		Radicles.postCapture = {|str, channel, source| lines.add(str.asString); before.value(str, channel, source) };
+		"an old warning".radwarn;
+		Radicles.problem("a failure of some kind");
+		Radicles.cW.callFunc("fx 9 1 lpf");
+		1.wait;
+		Radicles.postCapture = before;
+		~rad5aNotCode = lines },
+	check: {
+		case
+		{ ~radSaid.includesEqual("an old warning").not or: { ~radSaid.includesEqual("a failure of some kind").not } } {
+			"said: " ++ ~radSaid.cs }
+		{ ~radSaid.size < 3 } { "fx on a track that is not there said nothing: " ++ ~radSaid.cs }
+		{ ~rad5aNotCode.any{|line| line.contains("!!") or: { ~radSaid.any{|said| line.contains(said) } } } } {
+			"posted as code: " ++ ~rad5aNotCode.cs }
 		{ true }
 	},
 	snapshot: false

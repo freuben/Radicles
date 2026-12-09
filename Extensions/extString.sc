@@ -13,7 +13,6 @@
 	// "WARNING:" line as before, and a "// !!" line with the posted code
 	// (5a: Radicles.problem). Answers the string, as warn does.
 	radwarn {
-		this.warn;
 		Radicles.problem(this);
 	}
 
