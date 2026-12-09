@@ -92,7 +92,7 @@
 			morphs = morphs ?? { IdentityDictionary.new };
 			morphs[ndefKey] = (routine: routine, restore: restore);
 			if(RadUnit.apply(ndefKey, unit, this, setFunc), {
-				server.sync;
+				Radicles.sync(server);
 				this.updateFxWin(ndefKey);
 				//built: the next command does not wait for the glide (RadTurn)
 				if(shape != \none, { RadTurn.built; time.wait });
@@ -255,7 +255,7 @@
 					this.bypassFx(type, num, slot, (unit[\bypass] == true).binaryValue);
 				});
 			};
-			server.sync;
+			Radicles.sync(server);
 			built.();
 			changed.do{|slot| this.updateFxWin(RadUnit.chainTag(type, num, slot)) };
 			this.refreshFunc;

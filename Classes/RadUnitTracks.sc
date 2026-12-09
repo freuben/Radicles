@@ -260,7 +260,7 @@
 		if(track[\mute] != 1 and: { this.readStrip(name, az) !? { |s| s[\mute] == 1 } ? false }, { az.setMute(type, num, 0) });
 		// a preset that goes to the master turns the output on last
 		if(track[\output] == \master, { this.prSetOutput(type, num, \master, az) });
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 		if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).warn });
 		^left
@@ -275,7 +275,7 @@
 		current = this.readStrip(name, az) !? {|strip| strip[\output] };
 		if(current != output, {
 			az.setTrackOut(type, num, if(output == \master, { 1 }, { 0 }));
-			Server.default.sync;
+			Radicles.sync(Server.default);
 		});
 	}
 
@@ -302,7 +302,7 @@
 				cond.test = true; cond.signal;
 			});
 			Radicles.await(cond, "adding a block");
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			input = this.readInput(name, az) ? [];
 		});
 		blocks = input.select{|key| this.isBlockTag(key) };
@@ -330,7 +330,7 @@
 				if(this.isBlockTag(key), {
 					block = key.asString.divNumStr[1].asInteger;
 					if(this.prBlockShared(block, num, az).not and: { this.readBlock(key).notNil }, {
-						Block.stop(block); Server.default.sync;
+						Block.stop(block); Radicles.sync(Server.default);
 					});
 				});
 			};
@@ -354,7 +354,7 @@
 				left = left.add("block " ++ block ++ " also feeds another track: source " ++ unit[\def] ++ " not loaded") }
 			{
 				if(this.applyBlock(block, unit, anyDef: true), {
-					Server.default.sync;
+					Radicles.sync(Server.default);
 					{ az.updateSourceWin(this.blockTag(block)) }.defer;
 				}, {
 					left = left.add("block " ++ block ++ ": source " ++ unit[\def] ++ " not loaded");
@@ -412,7 +412,7 @@
 				az.setPanLag(type, num, tgt, keys.indexOf(k) + 1);
 			});
 		};
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		^left
 	}
 
@@ -449,7 +449,7 @@
 			if(sends[bus].isNil, {
 				if(current[bus][\mod].notNil, { this.prUnmodSend(type, num, busNum.(bus), sends, az) });
 				az.removeBus(num, busNum.(bus), type);
-				Server.default.sync;
+				Radicles.sync(Server.default);
 			});
 		};
 		// the preset's sends, lowest bus first
@@ -463,7 +463,7 @@
 					cond.test = false;
 					az.bus(num, busNum.(bus), send[\level] ? -inf, type, { cond.test = true; cond.signal });
 					Radicles.await(cond, "making a send");
-					Server.default.sync;
+					Radicles.sync(Server.default);
 				});
 				keys = this.prSendKeys(type, num, busNum.(bus), az);
 				cur = this.readSends(name, az) !? {|s| s[bus] } ? ();
@@ -484,7 +484,7 @@
 				});
 			};
 		};
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		^left
 	}
 
@@ -501,7 +501,7 @@
 		level = (sends[("bus" ++ bus).asSymbol] ? ())[\level] ? -inf;
 		ModMap.unmap(keys[0], keys[1], level);
 		az.prForgetModSend(type, num, this.prSendSlot(type, num, bus, az));
-		Server.default.sync;
+		Radicles.sync(Server.default);
 	}
 
 	// a send's modulator, by what it is
@@ -514,6 +514,6 @@
 			this.prApplyArgsMods(modNdef, (args: modCurrent[0], mods: modCurrent[1]), mod);
 			az.prAddModSend(type, num, this.prSendSlot(type, num, bus, az), modNdef);
 		});
-		Server.default.sync;
+		Radicles.sync(Server.default);
 	}
 }

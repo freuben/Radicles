@@ -154,7 +154,7 @@
 			if(kind != \master, {
 				left = left ++ this.prGlideSends(type, num, track[\sends] ? (), time, restores, atEnd, az);
 			});
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 			if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).warn });
 			//built: the next command does not wait for the glide
@@ -170,7 +170,7 @@
 				restores.do(_.value);
 				trackMorphs.removeAt(name);
 			});
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 			action.();
 			});
@@ -267,7 +267,7 @@
 			//stopped, or an effect's tail, may still sound, and a cut clicks
 			if(current[\volume] != -inf, { az.setVolume(type, num, -inf, 0.1); 0.15.wait });
 			apply.();
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			latency.wait;
 			//built: the next command does not wait for the fade-in
 			RadTurn.built;
@@ -275,7 +275,7 @@
 			if(volMod.notNil, { this.prApplyStripValues(type, num, track, az) });
 		});
 		if(this.prTrackMorphs[name] === morph, { trackMorphs.removeAt(name) });
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 		action.();
 	}
@@ -327,7 +327,7 @@
 					Radicles.holdFade(tag, time);
 					restores.add({ Radicles.releaseFade(tag) });
 					if(this.applyBlock(block, unit, anyDef: true), {
-						Server.default.sync;
+						Radicles.sync(Server.default);
 						{ az.updateSourceWin(tag) }.defer;
 					}, {
 						left = left.add("block " ++ block ++ ": source " ++ unit[\def] ++ " not loaded");
@@ -442,7 +442,7 @@
 					cond.test = false;
 					az.bus(num, busNum.(bus), -inf, type, { cond.test = true; cond.signal });
 					Radicles.await(cond, "making a send");
-					Server.default.sync;
+					Radicles.sync(Server.default);
 				});
 				keys = this.prSendKeys(type, num, busNum.(bus), az);
 				cur = this.readSends(name, az) !? {|s| s[bus] } ? ();
@@ -469,7 +469,7 @@
 				});
 			};
 		};
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		^left
 	}
 }

@@ -195,7 +195,7 @@
 							var ndefKey;
 							ndefKey = item[0][0];
 							Block.forTrack(ndefKey.asString.divNumStr[1], {
-								server.sync;
+								Radicles.sync(server);
 								cond.test = true; cond.signal;
 							});
 							Radicles.await(cond, "the track's block");
@@ -354,7 +354,7 @@
 							var ndefKey;
 							ndefKey = item[0][0];
 							Block.forTrack(ndefKey.asString.divNumStr[1], {
-								server.sync;
+								Radicles.sync(server);
 								cond.test = true; cond.signal;
 							});
 							Radicles.await(cond, "the track's block");

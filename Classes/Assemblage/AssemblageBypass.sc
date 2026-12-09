@@ -33,7 +33,7 @@
 		index = active.flop[0].indexOf(key);
 		if(index.notNil and: { index > 0 }, {
 			code = this.prStageCode(active[index], active[index-1][0]);
-			if(code.notNil, { code.radcode; server.sync });
+			if(code.notNil, { code.radcode; Radicles.sync(server) });
 		});
 	}
 
@@ -59,7 +59,7 @@
 			}, {
 				bypassed = bypassed.reject{|tag| tag == filterTag };
 				("Ndef(" ++ filterTag.cs ++ ").resume;").radcode;
-				server.sync;
+				Radicles.sync(server);
 				//the effect reads the stage before it: re-routed only if that stage
 				//changed while it was bypassed, since a new source would restart it
 				//(a delay or reverb continues from where it was)

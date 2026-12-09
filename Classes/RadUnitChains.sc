@@ -247,7 +247,7 @@
 				az.bypassFx(type, num, slot, (unit[\bypass] == true).binaryValue, { cond.test = true; cond.signal });
 				wait.();
 			});
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			{ az.updateFxWin(tag) }.defer;
 		};
 		//a morphTime in a preset saved before 19 Nov 2026 is ignored

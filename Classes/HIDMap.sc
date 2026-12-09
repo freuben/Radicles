@@ -96,7 +96,7 @@ HIDMap : Radicles {
 			if(hidNodes.notEmpty, {
 				{
 					hidNodes.size.do{HIDMap.unmapAt(0);
-						server.sync;
+						Radicles.sync(server);
 					};
 					action.();
 				}.fork;
@@ -272,7 +272,7 @@ HIDMap : Radicles {
 					dataArr[0].do{|item|
 						("HIDMap.map" ++ item.cs.replaceAt("(", 0).replaceAt(")", item.cs.size-1)
 							++ ";" ).interpret;
-						server.sync;
+						Radicles.sync(server);
 					};
 				});
 				if(dataArr[1].notNil, {

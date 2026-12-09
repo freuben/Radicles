@@ -78,7 +78,7 @@
 				nodeTime.yield;
 				oldMixerWin.close;
 				server.latency.yield;
-				server.sync;
+				Radicles.sync(server);
 				oscDefFunc.();
 			}.fork(AppClock);
 		});
@@ -944,7 +944,7 @@
 						fltMenuWindow.close;
 						fltMenuWindow = nil;
 						if((ind+1) > (fxsNum-1), {
-							server.sync; this.refreshMixGUI;
+							Radicles.sync(server); this.refreshMixGUI;
 						});
 					}.fork(AppClock);
 				};
@@ -965,7 +965,7 @@
 									fltMenuWindow.close;
 									fltMenuWindow = nil;
 									if((ind+1) > (fxsNum-1), {
-										server.sync; this.refreshMixGUI
+										Radicles.sync(server); this.refreshMixGUI
 									});
 								}.fork(AppClock);
 						});
@@ -1238,7 +1238,7 @@
 									item.asString.split($_).last.asInteger }).maxItem.max(1) + 1;
 								{
 									if(fxsNum2 < fxsNum, {
-										server.sync; this.refreshMixGUI;
+										Radicles.sync(server); this.refreshMixGUI;
 									});
 								}.fork(AppClock);
 							});
@@ -2006,7 +2006,7 @@
 			//a closed window stays listed until its onClose runs, which can
 			//be later: drop it now, so reopening never reads its bounds
 			filtersWindow = filtersWindow.reject{|item| item === getWin };
-			server.sync;
+			Radicles.sync(server);
 			convTag = this.convFilterTag(ndefKey);
 			this.filterGUI(convTag[0], convTag[1], convTag[2], [bounds.left, bounds.top]);
 			//placed again once Qt has shown it: a window placed before it is shown

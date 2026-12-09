@@ -123,7 +123,7 @@
 			blockMorphs = blockMorphs ?? { IdentityDictionary.new };
 			blockMorphs[tag] = (routine: routine, restore: restore);
 			if(this.applyBlock(block, unit, setFunc), {
-				Server.default.sync;
+				Radicles.sync(Server.default);
 				Radicles.aZ !? {|az| az.updateSourceWin(tag) };
 				if(shape != \none, { RadTurn.built; time.wait });
 			});

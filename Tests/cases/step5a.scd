@@ -140,6 +140,53 @@
 	errors: true
 );
 
+// a wait for the server has the time limit too (Radicles.sync, in place of
+// the 135 server.sync): a server that does not answer is said once, the
+// waits after it are short ones while it is away, and when the server
+// answers again the waits are whole again and that is said
+~radTest.("a-server-that-does-not-answer-is-said-once",
+	setup: ["start 2"],
+	code: {
+		var gone = Server(\radtestGone, NetAddr("127.0.0.1", 57199)), t0, lines = List.new, before;
+		Radicles.waitLimit = 1;
+		~rad5aSyncAllowed = Radicles.waitAllowance;
+		t0 = Main.elapsedTime;
+		~rad5aSyncFirst = Radicles.sync(gone);
+		~rad5aSyncTook = Main.elapsedTime - t0;
+		t0 = Main.elapsedTime;
+		3.do{ ~rad5aSyncLater = Radicles.sync(gone) };
+		~rad5aSyncLaterTook = Main.elapsedTime - t0;
+		~rad5aSyncAway = Radicles.serverAway;
+		~rad5aSyncSaid = Radicles.problems.copy;
+		~rad5aSyncBack = Radicles.sync(Server.default);
+		~rad5aSyncAwayAfter = Radicles.serverAway;
+		before = Radicles.postCapture;
+		Radicles.postCapture = {|str, channel, source| lines.add(str.asString); before.value(str, channel, source) };
+		Radicles.sync(Server.default);
+		Radicles.postCapture = before;
+		~rad5aSyncPosted = lines;
+		gone.remove;
+		Radicles.waitLimit = 10 },
+	check: {
+		case
+		{ ~rad5aSyncFirst != false } { "the wait for a server that is not there returned " ++ ~rad5aSyncFirst.cs }
+		{ ~rad5aSyncTook < (~rad5aSyncAllowed - 0.2) or: { ~rad5aSyncTook > (~rad5aSyncAllowed + 2) } } {
+			"it took " ++ ~rad5aSyncTook.round(0.01) ++ " seconds, not " ++ ~rad5aSyncAllowed }
+		{ ~rad5aSyncLater != false or: { ~rad5aSyncLaterTook > 1 } } {
+			"the three waits after it took " ++ ~rad5aSyncLaterTook.round(0.01) ++ " seconds" }
+		{ ~rad5aSyncAway != true } { "the server was not known to be away" }
+		{ ~rad5aSyncSaid.size != 1 or: { ~rad5aSyncSaid[0].contains("the server does not answer").not } } {
+			"said: " ++ ~rad5aSyncSaid.cs }
+		{ ~rad5aSyncBack != true } { "the wait for the server that is there returned " ++ ~rad5aSyncBack.cs }
+		{ ~rad5aSyncAwayAfter != false } { "the server was still thought away" }
+		{ ~rad5aSyncPosted.any{|line| line.contains("the server answers again") }.not } {
+			"posted when it was back: " ++ ~rad5aSyncPosted.cs }
+		{ Radicles.problems.size != 1 } { "said: " ++ Radicles.problems.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
 // a library file that is there and does not load is said (decided 8 Dec
 // 2026: RAVE's specs had passed what SuperCollider compiles in one piece
 // of code, the file did not load, and nothing said so). Once for each file,
