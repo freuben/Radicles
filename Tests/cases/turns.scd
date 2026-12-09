@@ -97,10 +97,10 @@
 		RadTurn.showAfter = 1;
 	},
 	check: {
-		var said = ~radTnLines.select{|line| line.contains("waits for") };
+		var said = ~radNotes.select{|line| line.contains("waits for") };
 		case
 		{ said.size != 1 } { "said: " ++ said.cs }
-		{ said[0] != "// fx t 2 1 dl1 waits for fx t 1 1 pch" } { "said: " ++ said[0].cs }
+		{ said[0] != "fx t 2 1 dl1 waits for fx t 1 1 pch" } { "said: " ++ said[0].cs }
 		{ ~radTnHasFx.(\filterTrack_2_1).not } { "the second effect was not made" }
 		{ true }
 	},
@@ -127,8 +127,8 @@
 		var fx = (Radicles.aZ.filters ? []).collect(_[0]);
 		case
 		{ fx != [\filterTrack_1_1] } { "effects: " ++ fx.cs }
-		{ ~radTnLines.includesEqual("// dropped: fx t 1 2 dl1, fx t 2 1 pch").not } { "posted: " ++ ~radTnLines.select{|line| line.beginsWith("//") }.cs }
-		{ ~radTnLines.includesEqual("// nothing is waiting").not } { "posted: " ++ ~radTnLines.select{|line| line.beginsWith("//") }.cs }
+		{ ~radNotes.includesEqual("dropped: fx t 1 2 dl1, fx t 2 1 pch").not } { "notes: " ++ ~radNotes.cs }
+		{ ~radNotes.includesEqual("nothing is waiting").not } { "notes: " ++ ~radNotes.cs }
 		{ true }
 	},
 	snapshot: false

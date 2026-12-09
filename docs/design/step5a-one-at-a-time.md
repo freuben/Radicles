@@ -291,7 +291,9 @@ Federico's decision, after seeing warnings as `// !!` lines in the code:
   snapshot of the command that was running, so a snapshot still shows what
   a command says.
 
-Still in the generated code, as `//` comments, and a question for him:
-the notes that are not problems (`Radicles.say`: "blk 2 waits for blk 1",
+The notes that are not problems (`Radicles.say`: "blk 2 waits for blk 1",
 "dropped: …", "nothing is waiting", "the server answers again", "the tload
-on track1 is stopped by this csload…").
+on track1 is stopped by this csload…") left the generated code the same
+day, on his word: each is a plain line in SuperCollider's post window.
+Tests hear them through the same listener (`~radNotes`); they are in no
+snapshot, since when they come depends on timing.

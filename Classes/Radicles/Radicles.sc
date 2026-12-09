@@ -175,10 +175,11 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// a warning or a failure, told to the performer: one WARNING line in
 	// SuperCollider's post window. It is not part of the generated code
 	// (the code is what is projected; decided 9 Dec 2026) and nothing is
-	// kept. problemCapture: optional listener (tests) that is given each one.
+	// kept. problemCapture: optional listener (tests) that is given each one
+	// (the words, then \problem or \note).
 	*problem {arg string;
 		string = string.asString.replace(10.asAscii, " ");
-		problemCapture !? { problemCapture.value(string) };
+		problemCapture !? { problemCapture.value(string, \problem) };
 		this.progress; //(as a line of code does: other waits count from here)
 		string.warn;
 	}
@@ -199,14 +200,14 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	}
 
 	// a word to the performer that is not a problem (a command waits its
-	// turn, what was dropped): comment lines where the commands post
+	// turn, what was dropped): a plain line in SuperCollider's post window,
+	// not part of the generated code either. Tests hear it through
+	// problemCapture, as a \note.
 	*say {arg string;
-		var lines = [], line = "//", limit = (lineSize ? 68) - 2;
-		string.asString.replace(10.asAscii, " ").split($ ).do{|word|
-			if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
-				lines = lines.add(line); line = "//   " });
-			line = line ++ " " ++ word };
-		lines.add(line).do{|item| item.radpost };
+		string = string.asString.replace(10.asAscii, " ");
+		problemCapture !? { problemCapture.value(string, \note) };
+		this.progress;
+		string.postln;
 	}
 
 	// the time a wait is given: the limit, and the longest fade time in use

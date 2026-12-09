@@ -55,17 +55,21 @@ if(test.notNil, {
 		if(current.notNil, { current[channel] = current[channel].add(str) });
 	};
 
-	// What is said to the performer (warnings, failures) is not generated
-	// code: tests hear it here. ~radSaid holds every one, for checks; in a
+	// What is said to the performer is not generated code: tests hear it
+	// here. ~radSaid holds every warning and failure, for checks; in a
 	// snapshot each is a "// !!" comment in the block of the command that
-	// was running (folded as the lines of code are).
+	// was running (folded as the lines of code are). ~radNotes holds the
+	// notes that are not problems ("blk 2 waits for blk 1"); they are in
+	// no snapshot (when they come depends on timing).
 	said = currentEnvironment;
 	said[\radSaid] = [];
-	Radicles.problemCapture = {|str|
+	said[\radNotes] = [];
+	Radicles.problemCapture = {|str, kind|
 		var line = "// !!", limit = (Radicles.lineSize ? 68) - 2;
 		lastPost = Main.elapsedTime;
-		said[\radSaid] = said[\radSaid].add(str);
-		if(current.notNil, {
+		if(kind == \note, { said[\radNotes] = said[\radNotes].add(str) },
+			{ said[\radSaid] = said[\radSaid].add(str) });
+		if(current.notNil and: { kind != \note }, {
 			str.split($ ).do{|word|
 				if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
 					current[\radpost] = current[\radpost].add(line); line = "//   " });

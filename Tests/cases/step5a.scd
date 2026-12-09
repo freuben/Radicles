@@ -180,8 +180,9 @@
 			"said: " ++ ~rad5aSyncSaid.cs }
 		{ ~rad5aSyncBack != true } { "the wait for the server that is there returned " ++ ~rad5aSyncBack.cs }
 		{ ~rad5aSyncAwayAfter != false } { "the server was still thought away" }
-		{ ~rad5aSyncPosted.any{|line| line.contains("the server answers again") }.not } {
-			"posted when it was back: " ++ ~rad5aSyncPosted.cs }
+		{ ~radNotes.includesEqual("the server answers again").not } { "notes: " ++ ~radNotes.cs }
+		{ ~rad5aSyncPosted.any{|line| line.contains("the server answers again") } } {
+			"the note was posted as code: " ++ ~rad5aSyncPosted.cs }
 		{ ~radSaid.size != 1 } { "said: " ++ ~radSaid.cs }
 		{ true }
 	},
