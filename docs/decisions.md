@@ -6,6 +6,12 @@ index, so a decision can be found without reading a conversation.
 
 | Date | Decision | Where |
 | --- | --- | --- |
+| 9 Dec 2026 | Working as a team, for a two-week trial from 10 Dec (review 24 Dec): two contacts a day (the morning list is the go-ahead; one evening report with one "Try this", also in `docs/daily/`); no interruptions in between; the team merges into `dev` after the whole suite and an independent review; `master` stays Federico's. Replaces the 18 Nov lines on merging and models. | `working-as-a-team.md`; `CLAUDE.md` |
+| 9 Dec 2026 | Three lines of work: the main line (5b, then sessions), side lines in other files (first: library files, one file per unit), prototypes never merged (first: points). At most three sessions build at once. Only the main line waits for the release answer. | same |
+| 9 Dec 2026 | Opus builds by default; Fable leads, designs, reviews and builds the hardest engine pieces; a smaller model for chores. | same |
+| 9 Dec 2026 | The dev Mac's main checkout is Federico's, always on `dev`; sessions work in their own copies; Mac-only tests run overnight. | same |
+| 9 Dec 2026 | Design notes are drafted in the repository; merging the note is the decision. | same; `docs/README.md` |
+| 9 Dec 2026 | What is said to the performer (warnings, failures, notes) is not generated code: one line in SuperCollider's post window, nothing kept. | `design/step5a-one-at-a-time.md`, #152 |
 | 9 Dec 2026 | `(a & b)` starts its parts together, as it always has; the line takes one turn as a whole. | `design/step5a-one-at-a-time.md`, PR 3 |
 | 8 Dec 2026 | 5a: the command that drops what waits is `drop`; one time limit of 10 seconds is enough (RAVE models included). | same |
 | 8 Dec 2026 | `tlag t 4` means every track, as `vollag t 4` does. | #148 |
@@ -18,8 +24,8 @@ index, so a decision can be found without reading a conversation.
 | 18 Nov 2026 | A command during a load or a morph: structural commands wait their turn; a value command wins for its own parameter; a new load or morph on the same strip stops the old one. | same; built in 5a |
 | 18 Nov 2026 | After a server crash the session should be rebuilt (autosave and recovery move into the sessions step). | same |
 | 18 Nov 2026 | `dev` is released to `master` after every step; Claude raises it. | `CLAUDE.md`, "Releases" |
-| 18 Nov 2026 | Every piece of work names its model: Fable for design, the engine, sessions, the parser and reviews; Opus for work that is easy to check. The session stays on Fable; Claude hands Opus work to Opus subagents itself. | `CLAUDE.md`, "Which model does what" |
-| 18 Nov 2026 | Claude may merge into `dev` itself when no snapshot changes and the tests pass. | `CLAUDE.md`, "How we work" |
+| 18 Nov 2026 | (Replaced 9 Dec.) Every piece of work names its model: Fable for design, the engine, sessions, the parser and reviews; Opus for work that is easy to check. The session stays on Fable; Claude hands Opus work to Opus subagents itself. | `CLAUDE.md`, "Which model does what" |
+| 18 Nov 2026 | (Replaced 9 Dec.) Claude may merge into `dev` itself when no snapshot changes and the tests pass. | `CLAUDE.md`, "How we work" |
 | 18 Nov 2026 | Tests run automatically on GitHub (Actions). | plan, row D |
 | 18 Nov 2026 | Performances and test runs are at 48 kHz. | `CLAUDE.md`, "Tests" |
 | 18 Nov 2026 | `tload default`: no source, output to the master; `nosrc` keeps the source. | `design/step4-track-presets.md`, #102 |

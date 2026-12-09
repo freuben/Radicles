@@ -5,17 +5,15 @@ on it (Federico, Claude in a chat, Claude Code on a Mac) reads the same thing.
 
 ## How notes get here
 
-1. A new design note is written and discussed in the claude.ai Project
-   "Radicles development". That copy is the working draft: comments,
-   questions and changes happen there.
-2. Once Federico has answered its questions, the decided version is copied
-   here as Markdown, in a PR into `dev`, usually together with the code it
-   describes.
-3. If a decision changes later, the claude.ai copy is updated first, then
-   the file here in the next PR.
+1. A new design note is drafted here, in `docs/design/`, on its own branch,
+   marked as a draft with its questions for Federico.
+2. His answers go into the note. Merging it into `dev` is the decision, and
+   it gets a line in [decisions.md](decisions.md).
+3. If a decision changes later, the note is changed here, in a pull request.
 
-So: **the files here are what has been decided; the claude.ai docs may hold
-newer drafts.** When the two disagree, ask before building on either.
+The claude.ai Project "Radicles development" is for talking and ideation;
+it holds nothing that must be remembered. (Notes before 9 Dec 2026 were
+drafted there and copied here; their links still point to claude.ai.)
 
 ## What is here
 
@@ -24,6 +22,7 @@ newer drafts.** When the two disagree, ask before building on either.
 | [status.md](status.md) | Where the work stands: steps done, what is next, open points |
 | [decisions.md](decisions.md) | One line per decision, newest first, with where it is written up |
 | [design-principles.md](design-principles.md) | The 14 principles every change must keep, the command conventions, and the development checklist |
+| [working-as-a-team.md](working-as-a-team.md) | How we work: the team, the working day, the lines of work, merging, models (9 Dec 2026) |
 | [terms-of-reference.md](terms-of-reference.md) | Who decides what, and how Federico and Claude work together |
 | [implementation-plan.md](implementation-plan.md) | The Document Model plan, steps 1–8, with risks and "done when" for each |
 | [design/step1-effects-as-units.md](design/step1-effects-as-units.md) | Step 1: the document, units, effect presets, `fxmorph`, bypass |

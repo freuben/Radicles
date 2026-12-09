@@ -28,7 +28,7 @@ Tests/ci/run-headless.sh check track-presets     # one case
 Tests/ci/run-headless.sh update track-presets track-save-file   # rewrite one snapshot
 ```
 
-Run it from the Radicles folder that SuperCollider compiles (`Quark("Radicles").localPath`, usually `~/Library/Application Support/SuperCollider/downloaded-quarks/Radicles`): the tests use the classes SuperCollider's configuration points at, not the folder the script is in. GUI tests run here and briefly open windows. Don't run two at once.
+Run it from the Radicles folder that SuperCollider compiles (`Quark("Radicles").localPath`, usually `~/Library/Application Support/SuperCollider/downloaded-quarks/Radicles`): the tests use the classes SuperCollider's configuration points at, not the folder the script is in. GUI tests run here and briefly open windows. Don't run two at once (they share the test server's port); Mac-only runs happen overnight.
 
 ## Run the tests in the cloud workspace (Linux, no sound card)
 
@@ -89,6 +89,6 @@ A test whose posted code doesn't matter, only its sound, can say `snapshot: fals
 
 ## When a snapshot changes
 
-A changed snapshot means the generated code changed. In a pull request it shows as red (old) and green (new) lines next to the code change. That is how a change in what performers see gets approved: merge if it is intended, comment if not. Refactors must leave every snapshot unchanged.
+A changed snapshot means the generated code changed. In a pull request it shows as red (old) and green (new) lines next to the code change. Since 9 Dec 2026 the team merges into `dev` (see `docs/working-as-a-team.md`): a changed snapshot must be intended, checked by the reviewer session, and named in the evening report, where Federico tries it. Refactors must leave every snapshot unchanged.
 
 Snapshots are approved on SuperCollider 3.14.1. Older versions print arrays with inner spaces (`[ 1, 2 ]`), so some snapshots differ cosmetically there.

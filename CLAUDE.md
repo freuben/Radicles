@@ -5,111 +5,138 @@ Radicles is a live-coding and performance environment for SuperCollider 3.14.1
 senior engineer and project manager. This file holds what every coding
 session needs.
 
+**How we work** is decided in `docs/working-as-a-team.md` (9 Dec 2026, a
+two-week trial from 10 Dec, review on 24 Dec). This file is the short form;
+if the two disagree, the note wins and this file is fixed.
+
 **Design notes:** the decided ones are in `docs/` (start with
-`docs/status.md` and `docs/design-principles.md`; the plan is
-`docs/implementation-plan.md`, each step's note is in `docs/design/`). New
-notes are drafted and discussed in the claude.ai Project "Radicles
-development" and copied to `docs/` once decided, so a newer draft may exist
-there; if `docs/` and a draft disagree, ask before building.
+`docs/status.md`, `docs/design-principles.md` and
+`docs/working-as-a-team.md`; the plan is `docs/implementation-plan.md`, each
+step's note is in `docs/design/`). Drafts are written in the repository too:
+a file in `docs/design/` on a branch, marked as a draft with its open
+questions. Merging it is the decision. The claude.ai Project is for talking
+and holds nothing that must be remembered. Federico's own uncommitted drafts
+in `docs/design/draft-*.md` are his: never commit or change them.
 
-## How we work
+## How we work: a team, two contacts a day
 
-- **Two kinds of conversation: ideation and development** (agreed 20 Nov
-  2026, after work was started on ideas Federico was still unsure about).
-  - **Ideation is the default.** Exploring ideas, his suggestions, questions
-    about behaviour: Claude builds nothing (no code, no branches, no PRs).
-    It may read the code to say what an idea would touch or cost.
-  - **Development starts only when he says so** ("build it", "go",
-    "development"), for something whose behaviour is clear. A "yes" to a
-    question about behaviour is a decision to record, not a go-ahead: ask
-    separately whether to build it now.
-  - **Ideation ends in a short note, not code:** what was explored, what he
-    decided, what is still open. When nothing is open it becomes the design
-    note, and that is the handover to development.
-  - **Exploratory branches** (`explore/<idea>`) are for hearing an idea on
-    the dev Mac when that is the only way to decide, and only when he asks
-    for one. They never get a PR and never merge into `dev`. An idea that is
-    kept is rebuilt from `dev` with its note and tests; otherwise the branch
-    is deleted.
-  - Small fixes he asks for directly are development already.
-- **Design before building.** Each step gets a short design note in the
-  claude.ai Project with questions for Federico; build only once he has
-  answered, then copy the decided note into `docs/design/` (with the code's
-  PR or its own). Small fixes he asks for directly don't need one.
-- **Branches and PRs.** Branch from `dev`; open PRs into `dev`; one PR per
-  coherent change, each with its tests. Never push to or merge into `master`
-  (the stable version for performances). Federico merges.
-- **Claude may merge into `dev` itself** only when the PR changes no snapshot
-  and the tests pass: test tooling, refactors, dead code, docs fixes. Anything
-  a performer would hear or see, any name or message, and any change to what
-  a preset or session keeps waits for Federico (agreed 18 Nov 2026).
-- **PR descriptions** in plain language: what changes for the performer, the
-  decisions it follows, tests, cloud and Mac results.
-- **Commands people already type don't change** unless agreed. New behaviour
-  comes with tests, checked to fail without the change.
-- **Stop and ask** when a decision is Federico's (behaviour performers will
-  notice, naming, anything hard to undo); otherwise take the sensible default
-  and say so in the PR.
-- **PR descriptions end with "Try this":** a few lines to type and what
-  Federico should hear or see. He tries the behaviour; he isn't expected to
-  read the diff.
+Federico is CTO and artistic director. Claude works as a team: a lead
+session, builder sessions, reviewer sessions. He is in touch twice a day.
+
+- **Morning.** Ideation on what he brings. The lead shows the day's list:
+  each piece of work, its line, its model, and the decisions it needs, each
+  with a recommended answer. **What he approves on the list is the go-ahead
+  for the day;** his answers to its questions count too. Anything not on the
+  list is still ideation: no code, no branches, no pull requests.
+- **During the day.** No interruptions. A decision that is his (behaviour a
+  performer notices, a name, anything hard to undo) goes on the evening list
+  with a recommended answer, and the session takes other work. The one
+  exception: something broken on `master` or on his Mac.
+- **Evening.** One report from the lead, also kept as `docs/daily/<date>.md`
+  (public: write it knowing that):
+  1. **Try this:** one list for the whole day, in an order that plays
+     through, about ten minutes, saying what he should hear or see. A
+     skipped day carries over.
+  2. Merged today, one line each, in plain language.
+  3. Decisions for tomorrow, grouped, each with a recommended answer.
+  4. Not finished or set aside, and why.
+  5. Prototypes: what each showed, and what there is to hear or see.
+- **Days he is away:** carry on from the last approved list and the plan;
+  build nothing that needs a new decision; the evening lists add up.
+- **Reverting:** when he says "take it out", the lead reverts it in `dev`
+  the next morning, with a line in `docs/decisions.md`; the idea goes back
+  to ideation.
+- Small fixes he asks for directly are approved work already.
+
+**Three lines of work.**
+
+- **The main line:** step 5b, then step 6 (sessions). One piece at a time.
+- **Side lines:** real development in files the main line does not touch,
+  each with its own design note, merged into `dev`. Two sessions never
+  write the same files. First: library files, one file per unit.
+- **Prototypes:** on `explore/<idea>` branches, on topics he chooses or
+  approves. Never a pull request, never merged; each ends in a short note
+  and something to hear or see. A kept idea is rebuilt from `dev` with its
+  note and tests. First: points (prototyping is not building: step 8 still
+  comes after sessions).
+- At most three sessions build at once (one per line), plus the lead and
+  short reviewer sessions.
+
+**Branches and pull requests.** Branch from `dev`; pull requests into
+`dev`; one coherent change each, with its tests. Never push to or merge
+into `master`.
+
+**The team merges into `dev`** when all of these hold:
+
+1. It follows a decided design note, the morning list, or is a fix.
+2. The whole suite has passed in the cloud on its last commit.
+3. A fresh reviewer session has read it, if a performer would see or hear
+   the change or it touches the engine; what it found is acted on or
+   written down.
+4. Every changed snapshot is intended and named in the evening report.
+5. If it touches windows, the Mac-only tests have passed (overnight).
+
+**Pull request descriptions** in plain language: what changes for the
+performer, the decisions it follows, tests, cloud and Mac results, the
+model, and a line or two on what to try. The day's full "Try this" is in
+the evening report.
+
+**Commands people already type don't change** unless agreed. New behaviour
+comes with tests, checked to fail without the change.
 
 ## Releases: `dev` to `master`
 
 `master` must not fall behind: Federico tests on the performance Mac, and
-that only gets `master`. Raising this is Claude's job, not his (agreed 18 Nov
-2026, after `master` had fallen 112 commits behind).
+that only gets `master`. Raising it is the lead's job, not his.
 
-- **At the start of every session,** check
-  `git rev-list --count origin/master..origin/dev`. If a step or a batch of
-  fixes has landed since the last release, or it is more than about a week of
-  work, say so first and offer to prepare the release.
-- **At the end of every step or batch of fixes,** open a `dev` → `master` PR
-  with a "try this on the performance Mac" list, and ask Federico when he can
-  rehearse with it. He merges; the merge is tagged (`v0.x.y`, the same tag on
-  RadiclesLibs).
-- **No new step starts** until that question has been asked and answered. "Not
-  this week, carry on" is an answer.
+- At the end of each main-line step, or after about a week of work, the
+  lead opens a `dev` → `master` pull request with a "try this on the
+  performance Mac" list and asks when he can rehearse with it. He merges;
+  the lead tags the merge (`v0.x.y`, the same tag on RadiclesLibs).
+- **Only the next main-line step waits** for his answer ("not this week,
+  carry on" is one). Side lines and prototypes carry on.
 - Not in the days before a gig (see Two Macs).
 
 ## Which model does what
 
-Federico leaves the session on Fable and does not switch models by hand
-(agreed 18 Nov 2026). Claude decides: it does the Fable work itself and hands
-Opus work to an Opus subagent (the Agent tool's `model: "opus"`), then checks
-the result before it goes into a PR. Every planned piece of work names its
-model (in `docs/implementation-plan.md`, and in the PR description: "Model:
-Fable", "Model: Opus", or both with who did what). If a session is found
-running on another model than Fable, say so before starting.
+Every piece of work names its model, in the day's list and in its pull
+request. The rule: the cheapest model whose result can be checked.
 
-- **Fable** (the stronger model): design notes and anything that changes
-  the plan; the engine (Assemblage, Block, buffers, anything asynchronous);
-  the document model and sessions; the command parser; anything hard to undo;
-  reviews.
-- **Opus** (as a subagent): work whose result is easy to check: a bug fix
-  with a failing test written first, test tooling, refactors whose snapshots
-  don't change, dead code, docs and help files. The brief names the files and
-  what done looks like; the subagent never runs the tests itself (only one
-  test run at a time: the main session runs them).
-- **A second look.** A PR that touches the engine, or is larger than a few
-  hundred lines, gets an independent review by a fresh Fable session before
-  it is merged, whoever wrote it. A fresh reader finds what the author's own
-  tests don't look for.
+| Role | Model | What it does |
+| --- | --- | --- |
+| Lead | Fable | plans the day, writes briefs, checks results against the code and the test runs (a report is not proof), merges, writes the evening report, raises releases |
+| Designer | Fable | design notes, anything that changes the plan |
+| Builder | Opus | builds one piece from a decided note or a clear brief, test first; starts its own cloud runs |
+| Builder, hard engine pieces | Fable | turn-taking, anything asynchronous, the hard parts of sessions; the lead decides which |
+| Reviewer | Fable, a fresh session | every change a performer sees or hears and every engine change, before merging; answers the principles' checklist |
+| Chores | a smaller model | watching test runs, collecting results, copying snapshots |
+
+- A piece Opus has failed twice goes up to Fable, not a third try.
+- Sessions are short and start from a written brief that names the files
+  and what done looks like. No session waits idle for a test run; cloud
+  runs are checked every few minutes, never watched continuously (that
+  used up GitHub's hourly allowance on 9 Dec).
 
 ## Two Macs
 
-- **Dev Mac** (research-group laptop): all Radicles development and testing
-  happen here. Federico doesn't use it for anything else while Claude Code
-  runs.
+- **Dev Mac** (research-group laptop): Radicles development and Mac-only
+  testing happen here. **Its main checkout is Federico's and is always on
+  `dev`:** sessions never work in it; each works in its own copy (a
+  worktree outside the Radicles folder, see Tests). The lead brings it up to
+  the latest `dev` before the evening report, when he is not running
+  Radicles, and says that the IDE needs Language > Recompile Class Library.
+  His uncommitted files there are never touched; stage files by exact name,
+  never a folder (the repository is public).
 - **Performance Mac** (Federico's own laptop, for rehearsals and gigs): runs
   `master`, plus a gig tag before gigs. New features reach it through a
-  `dev` → `master` PR, then a pull and a class-library recompile there. Don't
-  change it close to a gig.
+  `dev` → `master` pull request, then a pull and a class-library recompile
+  there. Don't change it close to a gig.
 - **RadiclesFiles is not synced** between the Macs. It lives in
   `~/Library/Application Support/SuperCollider/Extensions/RadiclesFiles`; if a
   test fails because a file is missing, name the file.
-- **Ask before a full test run**, and never start one while the Mac is busy with
-  other heavy work.
+- **Mac-only tests run overnight,** after the evening report, with the Mac
+  kept awake; results go in the morning list. The morning says so if the
+  time differs.
 
 Dev Mac setup checklist:
 
@@ -124,14 +151,13 @@ Dev Mac setup checklist:
 
 ## Federico's Mac
 
-- Don't recompile the class library, run tests, or switch branches while he has
-  Radicles running or is about to perform: ask first.
+- Don't recompile the class library, run tests, or switch the main checkout
+  while he has Radicles running or is about to perform: outside the
+  overnight time, ask first (on the evening list).
 - His SuperCollider tabs hold his own work: never overwrite them.
 - A Bluetooth headset or Zoom can change the audio device's sample rate and stop
   servers booting; the tests' muted server uses port 57150.
 - For long runs keep the Mac awake: `caffeinate -dimsu -t <seconds>`.
-- After testing a branch, say which branch the checkout is on, and that the IDE
-  needs Language > Recompile Class Library to use it.
 
 ## Tests
 
@@ -150,8 +176,12 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
   replaced by the worktree's, and run the worktree's own
   `Tests/ci/run-headless.sh` with `RADTEST_CONF` pointing at the copy. Its
   results go to the worktree's `Tests/results/`.
-- **Never run two at once** (all runs share the test server port; each folder's
-  results are deleted at the start of a run).
+- **Never run two at once on the Mac** until each run has its own port (all
+  runs share the test server port; each folder's results are deleted at the
+  start of a run). Tests run in the cloud by default:
+  `gh workflow run tests.yml --ref <branch> [-f case=<case>] [-f test=<test>]`;
+  a changed snapshot can be taken from the run's artifacts
+  (`gh run download`).
 - New test: `update` to write its snapshot, read the snapshot, then `check`.
 - A changed snapshot is a change in what performers see: intended, or a bug.
 - A snapshot must not depend on timing (asynchronous posts land in another
@@ -162,8 +192,9 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
   the running system after every command.
 - Federico performs at 48 kHz (the RAVE models' rate): set the Mac's audio
   device to 48 kHz for test runs. Two tests fail at 44.1 kHz.
-- Full suite: about 500 tests, 2+ hours. Run the cases a change touches first;
-  the full suite before opening a PR (a cloud session can run it).
+- Full suite: about 650 tests; about an hour in the cloud, 2+ hours on the
+  Mac. Run the cases a change touches first; the whole suite in the cloud
+  before merging.
 
 ## Code
 
