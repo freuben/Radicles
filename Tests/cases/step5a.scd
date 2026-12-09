@@ -139,3 +139,41 @@
 	},
 	errors: true
 );
+
+// a library file that is there and does not load is said (decided 8 Dec
+// 2026: RAVE's specs had passed what SuperCollider compiles in one piece
+// of code, the file did not load, and nothing said so). Once for each file,
+// and again if it breaks again after loading; a file that is not there is
+// left to the messages there were.
+~radTest.("a-library-file-that-does-not-load-is-said",
+	code: {
+		var path = Platform.defaultTempDir +/+ "RadTestLib/Files/SpecFiles/Filter.scd";
+		var write = {|text| File.use(path, "w", {|file| file.write(text) }) };
+		File.mkdir(path.dirname);
+		ModFile.failedFiles = nil;
+		write.("[ [\\one, [1, 2]], [\\two, [3 4 ]");
+		~rad5aLibBroken = ModFile.loadFile(path);
+		ModFile.loadFile(path);
+		~rad5aLibSaidOnce = Radicles.problems.copy;
+		write.(ModFile.fileText([[\one, [1, 2]]]));
+		~rad5aLibGood = ModFile.loadFile(path);
+		write.("[ [\\one, ");
+		ModFile.loadFile(path);
+		~rad5aLibSaidAgain = Radicles.problems.copy;
+		File.delete(path);
+		~rad5aLibGone = ModFile.loadFile(path);
+		~rad5aLibSaidGone = Radicles.problems.copy;
+	},
+	check: {
+		case
+		{ ~rad5aLibBroken.notNil } { "the broken file gave " ++ ~rad5aLibBroken.cs }
+		{ ~rad5aLibSaidOnce.size != 1 } { "said (twice read): " ++ ~rad5aLibSaidOnce.cs }
+		{ ~rad5aLibSaidOnce[0].contains("the library file RadTestLib/Files/SpecFiles/Filter.scd did not load").not } { "said: " ++ ~rad5aLibSaidOnce.cs }
+		{ ~rad5aLibGood != [[\one, [1, 2]]] } { "the good file gave " ++ ~rad5aLibGood.cs }
+		{ ~rad5aLibSaidAgain.size != 2 } { "said (broken again): " ++ ~rad5aLibSaidAgain.cs }
+		{ ~rad5aLibGone.notNil or: { ~rad5aLibSaidGone.size != 2 } } { "a file that is not there: " ++ ~rad5aLibSaidGone.cs }
+		{ true }
+	},
+	errors: true,
+	snapshot: false
+);
