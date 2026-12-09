@@ -40,7 +40,9 @@
 		(Block.liveBlocks ? [])[n - 1].notNil != want[\playing].includes(n) }).notNil } } {
 		"block " ++ bad ++ " is " ++ if(want[\playing].includes(bad), { "not playing" }, { "still playing" }) }
 	// a command that was not known or did not finish is said (5a, part 1)
-	{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+	// (want[\said]: words that what is said may hold, for a test where
+	// something is rightly said)
+	{ (bad = (Radicles.problems ? []).detect{|said| (want[\said] ? []).any{|words| said.contains(words) }.not }).notNil } { "said: " ++ bad }
 	{ true }
 };
 
@@ -61,21 +63,19 @@
 	if(Server.default.serverRunning, { Server.default.sync });
 };
 
-// Seen to fail on 8 Dec 2026, before commands take turns (the review's C2,
-// until then only read from the code):
-// - two effects for one strip: the first is listed but is not in its strip;
-// - an effect and its removal: the effect stays;
-// - an effect for a track being removed: the effect is listed for a track
-//   that is gone, and an error is posted.
-// The marker comes off with part 3.
-~radStressKnown = "5a, part 3: commands do not take turns yet";
+// Seen to fail on 8 Dec 2026, before commands took turns (part 3), which
+// until then was only read from the code (the review's C2):
+// - two effects for one strip: the first was listed but not in its strip;
+// - an effect and its removal: the effect stayed;
+// - an effect for a track being removed: the effect was listed for a track
+//   that was gone, and an error was posted.
 
 // two effects for one strip, typed together: both are there
 ~radTest.("two-effects-at-once",
 	setup: ["start 2"],
 	code: { ~radStressType.(["fx t 1 1 pch", "fx t 1 2 dl1"]) },
 	check: { ~radStressProblem.((tracks: 2, fx: [\filterTrack_1_1, \filterTrack_1_2])) },
-	snapshot: false, known: ~radStressKnown
+	snapshot: false
 );
 
 // effects for two strips, typed together
@@ -91,15 +91,16 @@
 	setup: ["start 2"],
 	code: { ~radStressType.(["fx t 1 1 pch", "fx rm t 1 1"]) },
 	check: { ~radStressProblem.((tracks: 2, fx: [])) },
-	snapshot: false, known: ~radStressKnown
+	snapshot: false
 );
 
-// a track removed while it is given an effect: the track and the effect are gone
+// a track removed while it is given an effect: the track and the effect are
+// gone, and it is said that the track was not there for the effect
 ~radTest.("effect-on-a-track-being-removed",
 	setup: ["start 3"],
 	code: { ~radStressType.(["t rm 2", "fx t 2 1 pch"]) },
-	check: { ~radStressProblem.((tracks: 2, fx: [])) },
-	snapshot: false, known: ~radStressKnown
+	check: { ~radStressProblem.((tracks: 2, fx: [], said: ["Track not found: track2"])) },
+	snapshot: false
 );
 
 // two tracks removed together
@@ -187,5 +188,5 @@
 	setup: ["start 3"],
 	code: { ~radStressType.(~radStressScript[\cmds], 0, 6) },
 	check: { ~radStressProblem.(~radStressScript[\want]) },
-	snapshot: false, timeout: 500, known: ~radStressKnown
+	snapshot: false, timeout: 500
 );

@@ -61,7 +61,7 @@ Space : Radicles {
 				});
 			};
 			if(play, {this.play});
-		}.fork;
+		}.radfork;
 	}
 
 	redefine {arg ndefArr, system=\pan2, panArr, chanNum=2, play=true;
@@ -72,7 +72,7 @@ Space : Radicles {
 			fadeTime.yield;
 /*			nodeTime.yield;*/
 			this.initSpace(ndefArr, system, panArr.postln, chanNum, play, fadeTime);
-		}.fork;
+		}.radfork;
 	}
 
 	clear {

@@ -86,7 +86,7 @@
 			if(keepIt, {
 				{
 					this.keepRecording(block, fileName) !? {|kept| write.(kept) };
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			}, { write.(unit) });
 		};
 		if(File.exists(this.presetPath(\block, unit[\def], name)), {
@@ -270,14 +270,14 @@
 				Server.default.sync;
 				Radicles.aZ !? {|az| az.updateSourceWin(tag) };
 				//the fade starts one server latency after it is asked for
-				if(timed, { (time + (Server.default.latency ? 0.2) + 0.1).wait });
+				if(timed, { RadTurn.built; (time + (Server.default.latency ? 0.2) + 0.1).wait });
 			});
 			if(timed and: { blockMorphs !? {|m| m[tag] } !? {|m| m[\routine] === routine } ? false }, {
 				restore.value;
 				blockMorphs.removeAt(tag);
 			});
 			action.();
-		}.fork(AppClock);
+		}.radfork(AppClock);
 		^true
 	}
 }

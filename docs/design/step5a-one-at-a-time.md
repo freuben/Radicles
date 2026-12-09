@@ -149,3 +149,98 @@ Left for later PRs of 5a (the independent review's points included):
   a removed effect's or track's Ndef is really gone from the server; the
   `inTrack` and `spaceTrack` Ndefs; blocks are looked up by position; and
   whether what should play is heard.
+
+### PR 3: commands take turns (9 Dec 2026)
+
+- **What takes a turn** (`RadTurn.names`): `start`, `asm`, `t`, `b`, `in`,
+  `in2`; `fx`, `fxload`, `loadfx`, `csload`, `csfree`, `tload`, `load`,
+  `imp`; `blk`, `blkn`, `pl`, `pl2`, `plpv`, `lp`, `lp2`, `lppv`, `st`,
+  `pn`, `blkload`, `metro`, `run`; `mod`, and the commands that take a
+  modulator off (`unmod…`); `snd` and `sndry` when they make or clear a
+  send. A modulator put on with a value command (`vol t 1 sin`, `pan`,
+  `trim`, `fxset`, `blkset`, `sndset`) takes its turn in the engine, where
+  it is made (`Function:radturn`). Everything else runs at once, as
+  before: `vol`, `pan`, `trim`, `mute`, `solo`, `fxset`, `blkset` with
+  values, `modvol` and the like (they look at a modulator or move its
+  values), the lag and fade commands, saves, `sload`, `snd` for a send that
+  is there, the forms that only list (`tload`, `fxload pch`), `kill`,
+  `drop`.
+- **How:** the call window gives such a command a turn (`RadTurn.take`). If
+  none is at work it runs at once; else it waits in order. A command typed
+  by a command (a session load) runs as part of that command's turn.
+- **How a turn knows it has finished.** The command's function runs in a
+  `RadSourceEnvir` that carries the turn (`~radTurn`), and every routine
+  made inside inherits it (as the source of a command already was). The
+  engine starts its routines with `.radfork`, which counts them into the
+  turn; the turn ends when the command's function has returned and every
+  counted routine has ended. The server's boot calls back from outside:
+  `RadTurn.keep` carries the turn over it.
+- **Not counted on purpose** (plain `.fork`): what only waits for a fade to
+  end before tidying up (a stopped block's buffer and fade time, a removed
+  effect's buffer), and the mixer window's own routines. So `st 1 30` does
+  not hold the next command for 30 seconds.
+- **A load holds its turn while it builds, not while it glides** (decision
+  2): `RadTurn.built` where the glide or crossfade starts (`fxload`,
+  `blkload`, `csload`, `tload`). A load made of loads takes a hold first
+  (`RadTurn.hold`) so that the inner ones do not end the turn early.
+- **A track load that fades the whole track out first** gives its turn up
+  for the fade (`RadTurn.pause`) and takes a turn again before it builds
+  (`RadTurn.resume`), ahead of commands typed meanwhile.
+- **A turn in which nothing happens** for the time a wait is given (the
+  limit and the longest fade time) is said (`// !! <command> did not
+  finish…: the next command can start`) and the next command starts.
+- **Seeing it:** a command still waiting after a second posts one line,
+  `// <command> waits for <the command at work>` (`RadTurn.showAfter`).
+- **`drop`** drops the commands that wait and names them; the command at
+  work finishes. A load waiting to build after its fade-out is not dropped.
+- **Not in turns yet:** what the mixer window's buttons and menus start
+  (they call the engine, not the call window; the GUI rebuild), `rec`,
+  `fxbypass`, `outmenu`, `inmenu`. A removal with a long fade time of its
+  own (`t rm` on a strip given `fade t 1 20`) holds its turn for the fade.
+- **`(a & b)`** is unchanged: its parts start together, as they always
+  have (two sound files started on one line). A line with a part that
+  takes turns takes one turn as a whole and holds it until every part has
+  ended (through a glide too, so one part that glides does not end the
+  turn while another builds); inside it the parts run at the same time, so
+  parts that work on the same strip can still get in each other's way, as
+  before. Other commands wait for the whole line. A line of commands that
+  only move values does not wait.
+- **A start or a stop for the block that is being started now does not
+  wait** (issue #51 stays as it was): `pl 1 a` then `st 1` cancels the
+  start while it loads, `pl 1 a` then `pl 1 b` plays only b. A stop also
+  takes away the starts of its block that are still waiting.
+- **A queued block start looks in the Play folder of the moment it was
+  typed** (`pl 2` typed while it waits does not move it; used by PR 4).
+- **An effect for a strip that is not there** (removed while the command
+  waited) is said: `// !! Track not found: track2`.
+
+After the independent review (9 Dec 2026), also:
+
+- An error in a counted routine: `protect` is not used to notice it. Twice
+  on the dev Mac, after an error had gone through `protect` in a routine of
+  a turn, sclang stopped (once it ended, once it hung; 1 run in about 17,
+  not reproduced since). `RadTurn.prAlways` puts a handler on the routine
+  instead: it runs where the error is thrown, nothing is unwound, and the
+  error goes on to be posted as before.
+- A server still booting is not a turn that has stalled.
+- **Left, known:**
+  - No way to end the command at work by hand: `drop` only drops what
+    waits; a turn that has lost count ends when its time runs out (the
+    limit and the longest fade time in use: with `fade t 3 60`, 70
+    seconds). A question for Federico: should `drop` typed again end the
+    command at work?
+  - Not in turns: the RAVE set-up commands (`brave`, `bafter`, `bmuslat1`,
+    `braven`: the model loads from a call back, and a large model takes
+    longer than the limit), the record-buffer commands (`@`, `fr`, `sr`,
+    `lr`), `mapouts`, `rymerout`, `prec`, `ndef x <> N`; `mod` (HID) takes
+    a turn that ends at once.
+  - A routine holding its turn for a load made of loads that is stopped
+    from the mixer window keeps its hold: the turn then ends when its
+    routines end, not at "built".
+  - Turns held for a fade besides `t rm`: an effect with buffers replaced
+    (its slot's fade), a pattern started over a sound-file block, a bypass
+    inside `csload … none`.
+  - `snd t 1 1 2 -6` for a send to bus 2 that sits in slot 2 takes a turn
+    though it only moves a level (sends are found by slot).
+  - A session `load` now holds its turn (it did not); no test has a saved
+    session to load yet.

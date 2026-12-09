@@ -101,7 +101,7 @@
 			if(spec.isNil, {spec = [-1,1] });
 			{nodeTime.yield;
 				this.refreshFunc;
-			}.fork(AppClock);
+			}.radfork(AppClock);
 			if(modifier == \mod, {
 				^ModMap.map(Ndef(ndefKey), keyValues[0], type, spec, extraArgs,
 					func, mul, add, min, val, warp, lag);
@@ -140,7 +140,7 @@
 				mul, add, min, val, warp, lag, thisSpec, modifier);
 			server.sync;
 			this.refreshFunc;
-		}.fork(AppClock);
+		}.radturn(AppClock);
 	}
 
 	modFx {arg filterNum, modArg, modType, extraArgs,
@@ -153,7 +153,7 @@
 						mul, add, min, val, warp, lag, thisSpec, modifier);
 					server.sync;
 					this.updateFxWin(ndefKey);
-				}.fork(AppClock);
+				}.radturn(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -169,7 +169,7 @@
 						mul, add, min, val, warp, lag, thisSpec, modifier);
 					server.sync;
 					this.updateFxWin(ndefKey);
-				}.fork(AppClock);
+				}.radturn(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -218,7 +218,7 @@
 				modSendArr = modSendArr.add([trackType, trackNum, sendSlot, modNdef]);
 				server.sync;
 				this.refreshFunc;
-			}.fork(AppClock);
+			}.radturn(AppClock);
 		}, {
 			"Track and slot numers don't match active send".warn;
 		});
@@ -294,10 +294,10 @@
 					}, {
 						"no mod in this argument".warn;
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 				server.sync;
 				this.refreshFunc;
-			}.fork(AppClock);
+			}.radfork(AppClock);
 		}, {
 			"no mod in this argument".warn;
 		});
@@ -333,7 +333,7 @@
 					}, {
 						"no mod in this argument".warn;
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			});
 		});
 	}
@@ -370,7 +370,7 @@
 					}, {
 						"no mod in this argument".warn;
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			});
 		}, post: post);
 	}
@@ -552,7 +552,7 @@
 					server.sync;
 					this.refreshFunc;
 				});
-			}.fork(AppClock);
+			}.radfork(AppClock);
 		}, {
 			"Track and slot numers don't match active send".warn;
 		});
@@ -626,6 +626,6 @@
 					});
 				});
 			});
-		}.fork;
+		}.radfork;
 	}
 }

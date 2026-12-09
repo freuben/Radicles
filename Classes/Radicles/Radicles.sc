@@ -197,6 +197,22 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// measure their time limit from here
 	*progress { lastProgress = Main.elapsedTime }
 
+	// how long nothing has been done, counted from start at the earliest
+	*idleSince {arg start;
+		^Main.elapsedTime - ((lastProgress ? start).max(start))
+	}
+
+	// a word to the performer that is not a problem (a command waits its
+	// turn, what was dropped): comment lines where the commands post
+	*say {arg string;
+		var lines = [], line = "//", limit = (lineSize ? 68) - 2;
+		string.asString.replace(10.asAscii, " ").split($ ).do{|word|
+			if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
+				lines = lines.add(line); line = "//   " });
+			line = line ++ " " ++ word };
+		lines.add(line).do{|item| item.radpost };
+	}
+
 	// the time a wait is given: the limit, and the longest fade time in use
 	// on top (what is waited for may fade something out first)
 	*waitAllowance {
@@ -357,8 +373,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// alone loses it: AppClock runs it outside the environment). `source`
 	// replaces it when given.
 	*defer {arg func, delta, source;
+		var turn = currentEnvironment[\radTurn];
 		source = source ?? { this.source };
-		^{ this.withSource(source, func) }.defer(delta);
+		//(and the turn of the command that is running, see RadTurn)
+		^{ RadSourceEnvir.run(source, func, turn) }.defer(delta);
 	}
 
 	// A function that runs `func` with the given source: for GUI actions and
@@ -600,7 +618,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 					{Radicles.aZ.mixer;}.defer;
 				});
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	// Sets the call window's text and puts the cursor at the end. The text is a

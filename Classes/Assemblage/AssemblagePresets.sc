@@ -303,7 +303,7 @@
 				this.loadRawFxPreset(ndefKey, presetName, filterType);
 				server.sync;
 				this.updateFxWin(ndefKey);
-			}.fork(AppClock);
+			}.radfork(AppClock);
 		}, {
 			others = RadUnit.allPresets(\filter).select{|item| item[1] == presetName.asSymbol }
 			.collect(_[0]);
@@ -375,7 +375,7 @@
 					Radicles.await(cond, "the bypass");
 				};
 			});
-		}.fork
+		}.radfork
 	}
 
 	loadTracksPreset {arg presetName;
@@ -457,7 +457,7 @@
 				nodeTime.yield;
 				this.refreshFunc; //only rebuild the mixer if it is open
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	loadPreset {arg presetName;
@@ -561,7 +561,7 @@
 				"refresh GUI".postln;
 				this.refreshFunc; //only rebuild the mixer if it is open
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	mixControlKeyValues {
@@ -655,7 +655,7 @@
 			};
 			if(refresh, { {this.refreshMixGUI}.defer });
 			action.();
-		}.fork
+		}.radfork
 	}
 
 	setBusForPreset {arg arr, refresh=false, action;
@@ -683,7 +683,7 @@
 			server.sync;
 			if(refresh, { {this.refreshMixGUI}.defer });
 			action.();
-		}.fork
+		}.radfork
 	}
 
 	saveFileInfo {arg presetName;

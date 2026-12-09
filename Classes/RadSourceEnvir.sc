@@ -1,5 +1,6 @@
 // The environment Radicles.withSource runs code in. It holds only
-// ~radSource; every other ~variable is read from and written to the
+// ~radSource (and ~radTurn, the turn of the command that is running: see
+// RadTurn); every other ~variable is read from and written to the
 // environment around it (`outer`), so code behaves exactly as without it.
 // Routines started inside it inherit it, so a command's later steps
 // (waiting for the server, for example) keep their source.
@@ -9,15 +10,16 @@
 // falls back to currentEnvironment.put, which forwards here.
 
 RadSourceEnvir {
-	var <outer, <source;
+	var <outer, <source, <turn;
 
-	*run {arg source, func;
-		^this.new.init(currentEnvironment, source).use(func);
+	*run {arg source, func, turn;
+		^this.new.init(currentEnvironment, source, turn).use(func);
 	}
 
-	init {arg outerEnvir, newSource;
+	init {arg outerEnvir, newSource, newTurn;
 		outer = outerEnvir;
 		source = newSource;
+		turn = newTurn;
 	}
 
 	use {arg function;
@@ -33,11 +35,17 @@ RadSourceEnvir {
 	}
 
 	at {arg key;
-		^if(key == \radSource, { source }, { outer.at(key) });
+		^case
+		{ key == \radSource } { source }
+		{ key == \radTurn } { turn ?? { outer.at(key) } }
+		{ outer.at(key) };
 	}
 
 	put {arg key, value;
-		if(key == \radSource, { source = value }, { outer.put(key, value) });
+		case
+		{ key == \radSource } { source = value }
+		{ key == \radTurn } { turn = value }
+		{ outer.put(key, value) };
 	}
 
 	removeAt {arg key;

@@ -18,7 +18,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	initAssemblage {arg trackNum=1, busNum=0, chanNum=2, spaceType, memSize, action;
 		var chanMaster, chanTrack, chanBus, spaceMaster, spaceTrack, spaceBus, inArr;
 		RadUnit.syncAll(this); //document (step 1): a new mixer starts with no effects
-		server.waitForBoot{
+		//(the boot calls back outside the command: the command's turn waits
+		//for it, RadTurn.keep)
+		server.waitForBoot(RadTurn.keep({
 			{
 				//the volume moves as a steady fader move (see addTrack)
 				masterSynth = {arg volume=0, lagTime=0.05, mute=0, off=0, ramp=0.05;
@@ -72,8 +74,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				basicFont = Font("Monaco", 8);
 				server.sync;
 				action.(trackNum, chanNum);
-			}.fork
-		};
+			}.radfork
+		}));
 		screenBounds = Window.screenBounds.bounds;
 	}
 
@@ -99,7 +101,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			"Ndef('spaceMaster')[1] = \\filter -> {arg in; (in).clip2};".radcode;
 			server.sync;
 			"Ndef('spaceMaster').play;".radcode;
-		}.fork;
+		}.radfork;
 	}
 
 	inputMaster {var masterInput;
@@ -260,15 +262,19 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					}, {
 						synthFunc = synthArr[index].filterFunc(dest);
 					});
-					ndefCS = this.ndefPrepare(Ndef(ndefArr[index]), synthFunc);
+					//the stage's code is made when it is run, not here: it
+					//carries the stage's values, and one typed while the
+					//stages before it were being rebuilt was put back to
+					//what it had been (a vol typed while an effect was made)
+					ndefCS = { this.ndefPrepare(Ndef(ndefArr[index]), synthFunc) };
 				}, {
 					synthArr[index].radpost;
 				});
 				intArr = intArr.add(ndefCS);
 			};
-			intArr.reverse.do{|item| item.radcode; server.sync };
+			intArr.reverse.do{|item| item.value.radcode; server.sync };
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	autoAddTrack {arg type=\track, chanNum, spaceType, trackSynth, trackSpecs, action;
@@ -303,7 +309,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			{this.refreshFunc}.defer;
 			server.sync;
 			action.(trackInfo);
-		}.fork;
+		}.radfork;
 	}
 
 	updateTrackCount {arg trackType=\track; var countArr, result;
@@ -413,7 +419,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					{this.refreshMixGUI;}.defer;
 				});
 				action.();
-			}.fork;
+			}.radfork;
 
 		}, {
 			"You can\'t remove the master track".warn;
@@ -1063,7 +1069,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				this.input(item, typeArr[index], numArr[index]);
 				server.sync;
 			}
-		}.fork;
+		}.radfork;
 	}
 
 	getTrackOutput {arg type=\master, num=1;
@@ -1180,7 +1186,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				levelCS.value.radcode;
 			});
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	removeBus {arg trackNum= 1, busNum=1, trackType=\track, clearTrack=false;
@@ -1357,7 +1363,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			Radicles.fadeTime = secs;
 			server.sync;
 			this.globFadeTime;
-		}.fork;
+		}.radfork;
 	}
 
 	garbage {arg wait, extraArr;
@@ -1437,7 +1443,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			nodeTime.yield;
 			this.garbage(fadeTime, (modNdefs ++ busNdefs).postln);
 			action.();
-		}.fork;
+		}.radfork;
 	}
 
 	kill {arg action;
@@ -1450,6 +1456,6 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				nodeTime.yield;
 				action.();
 			});
-		}.fork;
+		}.radfork;
 	}
 }

@@ -79,7 +79,7 @@
 				(BStore.buffStrByID(item) ++ ".close;").radcode;
 				BStore.removeID(item);
 			};
-		}.fork;
+		}.radfork;
 	}
 
 	mastOutSynth	{
@@ -142,7 +142,7 @@
 			}, {
 				this.mastOutSynth;
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	mapOuts {arg outArr = [1,2];

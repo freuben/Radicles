@@ -368,6 +368,9 @@
 		//base associations
 		(0..9).do{|dim|
 			cW.storeIndex = dim;
+			//drop: the commands still waiting for their turn are dropped (the
+			//one at work is not interrupted)
+			cW.add(\drop, [\str], { RadTurn.drop }, "drop: the commands that wait for their turn");
 			cW.add(\mix, [\str], {
 				if(aZ.notNil, {
 					aZ.mixer;
