@@ -45,6 +45,12 @@
 		});
 	}
 
+	// every load running on the mixer stops (the mixer is going: asm kill)
+	*prStopMixerLoads {|az|
+		this.prTrackMorphs.keys.asArray.do{|name| this.prStopTrackMorph(name) };
+		az !? { az.prStopAllMorphs };
+	}
+
 	// the volume set by the performer on a strip while its whole-track
 	// fade-out is on its way: they have changed their mind. The load stops
 	// and the track stays as it is, its source and effects on (Federico, 20
@@ -221,6 +227,9 @@
 		morph = (routine: routine, subs: [], restore: { restores.do(_.value) });
 		this.prTrackMorphs[name] = morph;
 		current = this.readStrip(name, az);
+		//(the volume there was before the fade-out, for a chain load that
+		//stops this load while the track is on its way to silence)
+		morph[\volumeBefore] = (before !? {|m| if(m[\silentAt].notNil, { m[\volumeBefore] }) }) ? current[\volume];
 		//a modulator on the volume goes first: the fade sets the volume itself
 		(current[\mods] ? ())[\volume] !? { ModMap.unmap(Ndef(key), \volume, current[\volume]) };
 		//the preset with a silent volume; its own volume (and a modulator on

@@ -36,6 +36,10 @@
 		});
 	}
 
+	prStopAllMorphs {
+		(morphs !? {|m| m.keys.asArray } ? []).do{|key| this.prStopMorph(key) };
+	}
+
 	// does a preset say which parameters are on, and differently from now?
 	// (one saved with none leaves the unit's times as they are)
 	prLagsDiffer {arg current, unit;

@@ -1,13 +1,15 @@
 BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\audio;
 	classvar <>samplerFormat=\audio, <>diskStart=0, <>diskBufSize=1, <>cueCount=1, <>allocCount=1;
 
-	*addRaw {arg type, format, settings, function;
+	// folder: the Play folder to read a sound file from, when it is not the
+	// one in use (a load carries its own: 5a, part 4)
+	*addRaw {arg type, format, settings, function, folder;
 		var path, boolean, typeStore, existFormat, bstoreIDs, filesInFolder;
 		this.updateFree;
 		bstoreIDs = this.bstoreIDs;
 		case
 		{type == \play} {
-			path = this.getPlayPath(format);
+			path = this.getPlayPath(format, folder: folder);
 		}
 		{type == \sampler} {
 			path = this.getSamplerPath(format, settings);
@@ -16,7 +18,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			path = settings;
 		}
 		{type == \cue} {
-			path = this.getPlayPath(\audio);
+			path = this.getPlayPath(\audio, folder: folder);
 		}
 		{type == \ir} {
 			path = this.getIRPath;
@@ -117,7 +119,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 		;
 	}
 
-	*add {arg type, settings, function;
+	*add {arg type, settings, function, folder;
 		var format, newSettings;
 
 		case
@@ -141,10 +143,10 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			format = \audio;
 			newSettings = settings;
 		};
-		this.addRaw(type, format, newSettings, function);
+		this.addRaw(type, format, newSettings, function, folder);
 	}
 
-	*addAll {arg array, function;
+	*addAll {arg array, function, folder;
 		var arr, cond;
 		cond = Condition(false);
 		{
@@ -154,7 +156,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					arr = arr.add(buf);
 					cond.test = true;
 					cond.signal;
-				});
+				}, folder);
 				Radicles.await(cond, "loading a buffer");
 			};
 			function.(arr);
@@ -275,11 +277,11 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 		^folderPath.asString;
 	}
 
-	*getPlayPath {arg format=\audio, fileName=\test;
+	*getPlayPath {arg format=\audio, fileName=\test, folder;
 		var dash;
 		dash = "/";
 		Platform.case(\windows, {dash = "\\"; });
-		^this.getDirPath(format, ("Play" ++ dash), playFolder);
+		^this.getDirPath(format, ("Play" ++ dash), folder ? playFolder);
 	}
 
 	*getSamplerPath {arg format=\audio, samplerName=\str;

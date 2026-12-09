@@ -1447,6 +1447,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	kill {arg action;
+		//loads still running on the mixer stop first: they went on setting
+		//strips and effects that were gone
+		RadUnit.prStopMixerLoads(this);
 		{
 			{this.nomixer}.defer;
 			nodeTime.yield;
