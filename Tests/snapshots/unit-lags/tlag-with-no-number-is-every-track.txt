@@ -1,0 +1,30 @@
+>> tlag t 4
+== radpost ==
+Ndef('track1').set('lagTime', 4);
+Ndef('inTrack1').set('lagTime', 4);
+Ndef('spaceTrack1').set('panLag', 4);
+Ndef('track2').set('lagTime', 4);
+Ndef('inTrack2').set('lagTime', 4);
+Ndef('spaceTrack2').set('panLag', 4);
+Ndef('filterTrack_2_1').set('freqLag', 4, 'lagLag', 4);
+Ndef('block2').set('freqLag', 4, 'phaseLag', 4, 'mulLag', 4);
+== radpostcont ==
+(none)
+
+>> tlag b 3
+== radpost ==
+Ndef('bus1').set('lagTime', 3);
+Ndef('inBus1').set('lagTime', 3);
+Ndef('spaceBus1').set('panLag', 3);
+Ndef('bus2').set('lagTime', 3);
+Ndef('inBus2').set('lagTime', 3);
+Ndef('spaceBus2').set('panLag', 3);
+== radpostcont ==
+(none)
+
+>> tlag x 1
+== radpost ==
+(none)
+== radpostcont ==
+(none)
+

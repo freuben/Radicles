@@ -517,6 +517,26 @@
 );
 
 
+// tlag t 4 is every track, as vollag t 4 is (decided 8 Dec 2026); tlag b 4
+// every bus. The other kind of strip and the master keep their times.
+~radTest.("tlag-with-no-number-is-every-track",
+	setup: ["start 2 2", ["blk 2 sine", 2], "fx t 2 lpf", "fxlag t 2 1 on", "blklag 2 on"],
+	cmds: ["tlag t 4", "tlag b 3", "tlag x 1"],
+	check: {
+		case
+		{ ~radUlMix.(\track1) != 4 } { "track 1's volume time: " ++ ~radUlMix.(\track1) }
+		{ ~radUlMix.(\track2) != 4 } { "track 2's volume time: " ++ ~radUlMix.(\track2) }
+		{ ~radUlMix.(\inTrack2) != 4 } { "track 2's trim time: " ++ ~radUlMix.(\inTrack2) }
+		{ ~radUlLag.(\freq, \filterTrack_2_1) != 4 } { "track 2's effect: " ++ ~radUlLag.(\freq, \filterTrack_2_1) }
+		{ Assemblage.unitLag(Ndef(\block2), \freq) != 4 } { "block 2's freq: " ++ Assemblage.unitLag(Ndef(\block2), \freq) }
+		{ ~radUlMix.(\bus1) != 3 } { "bus 1's volume time: " ++ ~radUlMix.(\bus1) }
+		{ ~radUlMix.(\bus2) != 3 } { "bus 2's volume time: " ++ ~radUlMix.(\bus2) }
+		{ (~radUlMix.(\master) ? 0.05) != 0.05 } { "the master's volume time: " ++ ~radUlMix.(\master) }
+		{ true }
+	}
+);
+
+
 // Six units of Main had parameters with no spec, so nothing of theirs could
 // travel and a glide load would jump (23 Nov 2026): pch2, pch3, pch4, harm,
 // harm2 and cct1's sinadd now have specs. pch3's bus is a number (it

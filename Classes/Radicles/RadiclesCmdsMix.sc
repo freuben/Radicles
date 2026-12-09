@@ -2870,10 +2870,16 @@
 				this.prTrackLag(aZ !? { this.prMixTargets(nums) }, time) },
 			"tlag: [mixTrackNum, time]");
 		};
+		// tlag t 4: every track, as vollag t 4 is (tlag b 4: every bus)
 		cW.add(\tlag, [\str, \str, \num], {|str1, str2, time|
-			if(str2.asSymbol == \m, { this.prTrackLag([[\master, 1]], time) }, {
-				("tlag " ++ str2 ++ " needs a number: tlag " ++ str2 ++ " 1 " ++ time).radwarn }) },
-		"tlag: [m, time]");
+			var type = (t: \track, b: \bus, m: \master)[str2.asSymbol];
+			case
+			{ type.isNil } { ("tlag " ++ str2 ++ ": t (every track), b (every bus) or m").radwarn }
+			{ aZ.isNil } { this.prTrackLag(nil, time) }
+			{ type == \master } { this.prTrackLag([[\master, 1]], time) }
+			{ this.prTrackLag(this.prMixTargets((1..aZ.mixTrackNames.size)).select{|target|
+				target[0] == type }, time) } },
+		"tlag: [trackType, time] (every track, every bus, or the master)");
 	}
 
 	*prTrackLag {|targets, time|
