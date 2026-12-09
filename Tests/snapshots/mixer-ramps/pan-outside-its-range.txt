@@ -1,6 +1,6 @@
 >> pan t 1 2 0.5
 == radpost ==
-(none)
+// !! 2 is outside pan's range (-1 to 1)
 == radpostcont ==
 (none)
 

@@ -6,7 +6,7 @@
 
 >> tload t 1 radtest_nothing
 == radpost ==
-(none)
+// !! No track preset radtest_nothing
 == radpostcont ==
 (none)
 

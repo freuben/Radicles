@@ -84,10 +84,10 @@ HIDMap : Radicles {
 			if(hidNodes.notEmpty, {
 				this.unmap(hidNodes[index][1], hidNodes[index][2]);
 			}, {
-				"no maps left".warn;
+				"no maps left".radwarn;
 			});
 		}, {
-			"no hid mapplings found".warn;
+			"no hid mapplings found".radwarn;
 		});
 	}
 
@@ -96,7 +96,7 @@ HIDMap : Radicles {
 			if(hidNodes.notEmpty, {
 				{
 					hidNodes.size.do{HIDMap.unmapAt(0);
-						server.sync;
+						Radicles.sync(server);
 					};
 					action.();
 				}.fork;
@@ -214,7 +214,7 @@ HIDMap : Radicles {
 			this.tagSource(compile.radcode, type);
 			^[hidString.replace("(", ""), compile];
 		}, {
-			"HID type not Found".warn;
+			"HID type not Found".radwarn;
 		});
 	}
 
@@ -250,7 +250,7 @@ HIDMap : Radicles {
 			//change to new preset file for hid, instead of dstore - this is only temporary
 			PresetFile.write(\dstore, key, [hidInfoArr, hidCmds]);
 		}, {
-			"not hid mappings found".warn;
+			"not hid mappings found".radwarn;
 		});
 	}
 
@@ -272,7 +272,7 @@ HIDMap : Radicles {
 					dataArr[0].do{|item|
 						("HIDMap.map" ++ item.cs.replaceAt("(", 0).replaceAt(")", item.cs.size-1)
 							++ ";" ).interpret;
-						server.sync;
+						Radicles.sync(server);
 					};
 				});
 				if(dataArr[1].notNil, {

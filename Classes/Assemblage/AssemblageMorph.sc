@@ -29,10 +29,15 @@
 		var morph = morphs !? {|m| m[filterTag] };
 		if(morph.notNil, {
 			morph[\routine].stop;
+			RadTurn.stopped(morph[\routine]);
 			morph[\restore].value;
 			morphs.removeAt(filterTag);
 			morph[\stopped].value; //a chain load tells a waiting tload
 		});
+	}
+
+	prStopAllMorphs {
+		(morphs !? {|m| m.keys.asArray } ? []).do{|key| this.prStopMorph(key) };
 	}
 
 	// does a preset say which parameters are on, and differently from now?
@@ -87,9 +92,10 @@
 			morphs = morphs ?? { IdentityDictionary.new };
 			morphs[ndefKey] = (routine: routine, restore: restore);
 			if(RadUnit.apply(ndefKey, unit, this, setFunc), {
-				server.sync;
+				Radicles.sync(server);
 				this.updateFxWin(ndefKey);
-				if(shape != \none, { time.wait });
+				//built: the next command does not wait for the glide (RadTurn)
+				if(shape != \none, { RadTurn.built; time.wait });
 			});
 			//done (or not applied): put the times back
 			if(morphs !? {|m| m[ndefKey] } !? {|m| m[\routine] === routine } ? false, {
@@ -104,7 +110,7 @@
 				morphs.removeAt(ndefKey);
 			});
 			action.();
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	// a glide's values (a flat list of names and values) in two parts: those
@@ -176,10 +182,12 @@
 		time = (time ?? { Radicles.ownFade(strip) } ? 0).max(0);
 		shape = (shape ?? { chain[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("csload: shape is xfade, glide or none, not " ++ shape).warn; built.(); ^this });
+			("csload: shape is xfade, glide or none, not " ++ shape).radwarn; built.(); ^this });
 		if(time == 0, { shape = \none });
 		{
 			var routine = thisThread, restore, held = [], cond = Condition(false), wait, leave;
+			//its slots' own loads do not end the command's turn (RadTurn)
+			var turnHeld = RadTurn.hold;
 			wait = { Radicles.await(cond, "a step of the chain load"); cond.test = false };
 			//stages that keep their own fade time: the panner (no load
 			//rebuilds it, and tload glides the pan with its lag, which
@@ -247,17 +255,18 @@
 					this.bypassFx(type, num, slot, (unit[\bypass] == true).binaryValue);
 				});
 			};
-			server.sync;
+			Radicles.sync(server);
 			built.();
 			changed.do{|slot| this.updateFxWin(RadUnit.chainTag(type, num, slot)) };
 			this.refreshFunc;
-			if(shape != \none, { time.wait });
+			//built: the next command does not wait for the glide
+			if(shape != \none, { RadTurn.built(turnHeld); time.wait }, { RadTurn.release(turnHeld) });
 			//done: the stages' fade times go back
 			if(morphs !? {|m| m[strip] } !? {|m| m[\routine] === routine } ? false, {
 				restore.value;
 				morphs.removeAt(strip);
 			});
 			action.();
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 }

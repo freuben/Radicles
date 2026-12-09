@@ -50,12 +50,14 @@
 		3.wait;
 	},
 	check: {
-		var two = RadUnit.readBlock(\block2) ? (), three = RadUnit.readBlock(\block3) ? ();
+		var two = RadUnit.readBlock(\block2) ? (), three = RadUnit.readBlock(\block3) ? (), sound;
 		case
 		{ two[\def] != \sine or: { two[\args][\freq] != 330 } } { "block 2: " ++ two.cs }
 		{ three[\def] != \sine or: { three[\args][\freq] != 330 } } { "block 3: " ++ three.cs }
 		{ ~radMidFade != 2 } { "block 3 fade time during the morph: " ++ ~radMidFade }
 		{ Ndef(\block3).fadeTime != 0.5 } { "block 3 fade time after: " ++ Ndef(\block3).fadeTime }
+		//the loaded tracks sound
+		{ (sound = ~radSound.([\track2, \track3])) != true } { sound }
 		{ true }
 	},
 	teardown: { ~radTrackClean.(['radtest_tm2']) }
@@ -164,11 +166,13 @@
 	//the first waits out its load, so the lag going back is in its own snapshot
 	cmds: [["tload t 2 radtest_tm10 1 nosrc nofx", 2.5], "tload t 2 radtest_tm10 1 sideways"],
 	check: {
-		var two = ~radStripNow.(\track2);
+		var two = ~radStripNow.(\track2), sound;
 		case
 		{ (RadUnit.readBlock(\block2) ? ())[\def] != \noise } { "block 2: " ++ RadUnit.readBlock(\block2).cs }
 		{ (two[\fx] ? ()).collect(_[\def]) != (1: \dl1) } { "fx: " ++ two[\fx].cs }
 		{ two[\volume] != -6 } { "volume: " ++ two[\volume] }
+		//nosrc: track 2's own source still sounds
+		{ (sound = ~radSound.(\track2)) != true } { sound }
 		{ true }
 	},
 	teardown: { ~radTrackClean.(['radtest_tm10']) }

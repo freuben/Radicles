@@ -1,6 +1,6 @@
 >> <code>
 == radpost ==
-(none)
+// !! recordings/radtest_take.wav exists; choose another name
 == radpostcont ==
 (none)
 

@@ -4,7 +4,8 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	<>ignorePost=false, <>ignorePostcont=false, <>postCapture, <>colorCritical, <>colorMeter, <>colorWarning,
 	<>colorTrack, <>colorBus, <>colorMaster, <>colorTextField, <>cW, <aZ, <excludeLibs,
 	<>filesPath, <>soundFilePath, <>postWindow, <>postWindowCont, <>oscCodeCont=true, <>beatsFuncArr, traceFunc, <>liveBlockArr, <>modelNum=0, <>codeTime=0, <>codeDev=0, heldFades,
-	<>waitLimit = 10, <problems, lastProgress;
+	<>waitLimit = 10, <>problemCapture, lastProgress,
+	<serverAway = false, serverBack = false, syncWaits, syncResp;
 	/*	<>numOutputs = 16, <>numInputs = 16, <>numBuffers = 512, <>numBuses = 1024,
 	<>numControlBuses=16384, <>memorySize=409600, <>sampleRate=41000, */
 
@@ -82,15 +83,15 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		case
 		{ kind == \blk } {
 			keys = Block.ndefOf(num) !? {|ndef| [ndef.key] };
-			if(keys.isNil, { "Block not found".warn });
+			if(keys.isNil, { "Block not found".radwarn });
 		}
-		{ aZ.isNil } { "could not find assemblage".warn }
+		{ aZ.isNil } { "could not find assemblage".radwarn }
 		{ kind == \fx } {
 			tag = case
 			{ type == \t } { aZ.findFilterTag(\track, num, slot) }
 			{ type == \b } { aZ.findFilterTag(\bus, num, slot) }
 			{ type == \m } { aZ.findFilterTag(\master, 1, slot) };
-			if(tag.isNil, { "No effect in this slot".warn }, { keys = [tag] });
+			if(tag.isNil, { "No effect in this slot".radwarn }, { keys = [tag] });
 		}
 		{ [\t, \b, \m].includes(kind) } {
 			name = case { kind == \t } { "Track" ++ num } { kind == \b } { "Bus" ++ num } { "Master" };
@@ -101,10 +102,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				if(kind == \b and: { (aZ.busArr ? []).any{|item| item[0] == ("busIn" ++ num).asSymbol } }, {
 					keys = keys.add(("busIn" ++ num).asSymbol) });
 			}, {
-				(name ++ " not found").warn;
+				(name ++ " not found").radwarn;
 			});
 		}
-		{ "Command not Found".warn };
+		{ "Command not Found".radwarn };
 		^keys
 	}
 
@@ -171,20 +172,16 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// did not finish, and the command carries on from there: it does not
 	// stop half way, holding everything that waits for it.
 
-	// What went wrong, said where the performer looks: with the code the
-	// commands post (the post window, the document, the code log, OSC), as a
-	// comment, so that what is posted stays code.
+	// a warning or a failure, told to the performer: one WARNING line in
+	// SuperCollider's post window. It is not part of the generated code
+	// (the code is what is projected; decided 9 Dec 2026) and nothing is
+	// kept. problemCapture: optional listener (tests) that is given each one
+	// (the words, then \problem or \note).
 	*problem {arg string;
-		var lines = [], line = "// !!", limit = (lineSize ? 68) - 2;
 		string = string.asString.replace(10.asAscii, " ");
-		problems = (problems ? []).add(string).keep(-50);
-		//(long ones on several lines, each a comment: the post window's own
-		//folding would leave the lines after the first as code)
-		string.split($ ).do{|word|
-			if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
-				lines = lines.add(line); line = "//   " });
-			line = line ++ " " ++ word };
-		lines.add(line).do{|item| item.radpost };
+		problemCapture !? { problemCapture.value(string, \problem) };
+		this.progress; //(as a line of code does: other waits count from here)
+		string.warn;
 	}
 
 	// an error in a few words: its first line, without "ERROR: " (the hint
@@ -196,6 +193,22 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// something was done (code was posted, a wait was answered): waits
 	// measure their time limit from here
 	*progress { lastProgress = Main.elapsedTime }
+
+	// how long nothing has been done, counted from start at the earliest
+	*idleSince {arg start;
+		^Main.elapsedTime - ((lastProgress ? start).max(start))
+	}
+
+	// a word to the performer that is not a problem (a command waits its
+	// turn, what was dropped): a plain line in SuperCollider's post window,
+	// not part of the generated code either. Tests hear it through
+	// problemCapture, as a \note.
+	*say {arg string;
+		string = string.asString.replace(10.asAscii, " ");
+		problemCapture !? { problemCapture.value(string, \note) };
+		this.progress;
+		string.postln;
+	}
 
 	// the time a wait is given: the limit, and the longest fade time in use
 	// on top (what is waited for may fade something out first)
@@ -235,13 +248,25 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// as long as code is posted or other waits are answered, and runs out
 	// only when nothing has happened for the time allowed.
 	*await {arg cond, what = "a step";
-		var late = false, done = false, allowance, start = Main.elapsedTime;
+		var late, allowance;
 		if(cond.test.value == true, { ^true });
 		allowance = this.waitAllowance;
+		late = this.prAwait(cond, allowance);
+		if(late, {
+			this.problem(what ++ " did not finish (nothing happened for " ++ allowance.round(0.1)
+				++ " seconds): carrying on without it") }, { this.progress });
+		^late.not
+	}
+
+	// the wait itself: true when the time ran out. byIdle: the time allowed
+	// is on nothing happening (code posted, a wait answered), not on the
+	// whole wait
+	*prAwait {arg cond, allowance, byIdle = true;
+		var late = false, done = false, start = Main.elapsedTime;
 		//(SystemClock: seconds whatever the routine's clock and tempo; the
 		//waiting routine is resumed on its own clock)
 		SystemClock.sched(allowance, {
-			var idle = Main.elapsedTime - ((lastProgress ? start).max(start));
+			var idle = if(byIdle, { Main.elapsedTime - ((lastProgress ? start).max(start)) }, { allowance });
 			case
 			//answered (also when the routine has not been resumed yet)
 			{ done or: { cond.test.value == true } } { nil }
@@ -249,9 +274,41 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 			{ late = true; cond.test = true; cond.signal; nil } });
 		cond.wait;
 		done = true;
-		if(late, {
-			this.problem(what ++ " did not finish (nothing happened for " ++ allowance.round(0.1)
-				++ " seconds): carrying on without it") }, { this.progress });
+		^late
+	}
+
+	// a wait for the server to have done what it was sent (Radicles.sync(server)), with
+	// the time limit of every wait: a server that has stopped or does not
+	// answer used to leave the command waiting for ever. It is said once;
+	// while the server is away the waits are short ones (so a command ends
+	// instead of taking the limit at each of its steps), and when the server
+	// answers anything again the waits are whole again and that is said.
+	// Only inside a Routine, as Radicles.sync(server).
+	*sync {arg srv;
+		var cond = Condition(false), id = UniqueID.next, late, allowance;
+		srv = srv ? server ? Server.default;
+		syncWaits = syncWaits ?? { IdentityDictionary.new };
+		//(one responder for every wait, kept over cmd-period: an answer to a
+		//wait that had run out is how the server is known to be back)
+		syncResp = syncResp ?? { OSCFunc({|msg|
+			var waiting = syncWaits.removeAt(msg[1]);
+			if(serverAway, { serverAway = false; serverBack = true });
+			waiting !? { waiting.test = true; waiting.signal };
+		}, '/synced').fix };
+		if(serverBack, { serverBack = false; this.say("the server answers again") });
+		syncWaits.put(id, cond);
+		srv.sendMsg("/sync", id);
+		allowance = this.waitAllowance;
+		late = if(serverAway, { this.prAwait(cond, 0.05, false) }, { this.prAwait(cond, allowance) });
+		case
+		{ late.not } { this.progress }
+		{ serverAway.not } {
+			serverAway = true;
+			this.problem("the server does not answer (nothing happened for " ++ allowance.round(0.1)
+				++ " seconds): carrying on without waiting for it until it answers") };
+		//(a wait that ran out stays listed for its late answer; the list is
+		//kept short while the server is away)
+		if(syncWaits.size > 32, { syncWaits.clear });
 		^late.not
 	}
 
@@ -357,8 +414,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// alone loses it: AppClock runs it outside the environment). `source`
 	// replaces it when given.
 	*defer {arg func, delta, source;
+		var turn = currentEnvironment[\radTurn];
 		source = source ?? { this.source };
-		^{ this.withSource(source, func) }.defer(delta);
+		//(and the turn of the command that is running, see RadTurn)
+		^{ RadSourceEnvir.run(source, func, turn) }.defer(delta);
 	}
 
 	// A function that runs `func` with the given source: for GUI actions and
@@ -416,7 +475,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		if(selLibs.collect({|item| allLibs.indexOfEqual(item) }).includes(nil).not, {
 			excludeLibs = allLibs.reject({|item| selLibs.indexOfEqual(item).notNil });
 		}, {
-			"Libary not found".warn;
+			"Libary not found".radwarn;
 		});
 	}
 
@@ -517,7 +576,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				extraArgs = aZ.prepMixSettings(mixSettings);
 				extraArgs.do({|item, index| ("Ndef(" ++ item[0].cs ++ ").set" ++
 					item[1].cs.replace("[", "(").replace("]", ");") ).radcode;
-				server.sync;
+				Radicles.sync(server);
 				//solo is not an Ndef value (it stays 1); it is restored from soloStates below
 				if(item[1].includes(\mute), {
 					aZ.muteStates[aZ.mixTrackNames.indexOf(item[0])] =
@@ -556,13 +615,13 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 					aZ.setFxs(fxSettings, {
 						cond.test = false;
 						modSettings.do{|item|
-							server.sync;
+							Radicles.sync(server);
 							aZ.modRawPreset(item[0], item[1], {
-								server.sync;
+								Radicles.sync(server);
 								cond.test = true; cond.signal;});
 							Radicles.await(cond, "a step of loading the session");
 						};
-						server.sync;
+						Radicles.sync(server);
 						nodeTime.yield;
 						cond.test = true; cond.signal;
 					});
@@ -574,7 +633,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 					hidArr[0].do{|item|
 						("HIDMap.map" ++ item.cs.replaceAt("(", 0).replaceAt(")", item.cs.size-1)
 							++ ";" ).interpret;
-						server.sync;
+						Radicles.sync(server);
 					};
 				});
 				if(hidArr[1].notNil, {
@@ -583,7 +642,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 							++ ";" ).interpret;
 					};
 				});
-				server.sync;
+				Radicles.sync(server);
 				Radicles.setCallWindowText(string);
 
 				if(Ndef(\masterOut).source.isNil, {
@@ -595,12 +654,12 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				if(playblks, {
 					this.runLiveBlocks;
 				});
-				server.sync;
+				Radicles.sync(server);
 				if(mixView == true, {
 					{Radicles.aZ.mixer;}.defer;
 				});
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	// Sets the call window's text and puts the cursor at the end. The text is a

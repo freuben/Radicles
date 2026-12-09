@@ -1,4 +1,5 @@
 ModFile : Radicles {var <filePath, <libArr;
+	classvar <>failedFiles;
 
 	* new {arg file=\synth, class=\filter, exclude;
 		^super.new.initFile(file, class, exclude);
@@ -38,7 +39,7 @@ ModFile : Radicles {var <filePath, <libArr;
 			fileName = (class.asString.firstToUpper ++ ".scd");
 			^(dir ++ fileName);
 		}, {
-			"Class not found".warn;
+			"Class not found".radwarn;
 		});
 	}
 
@@ -46,13 +47,32 @@ ModFile : Radicles {var <filePath, <libArr;
 		^path.loadPath;
 	}
 
+	// a library file as its list. A file that is there and does not load (an
+	// error in it, or more in one unit than SuperCollider compiles) used to
+	// leave its units out without a word: it is now said, once for each file
+	// until it loads again (decided 8 Dec 2026).
+	*loadFile {arg path;
+		var result, shown;
+		if(path.isNil, { ^nil });
+		result = path.loadPath;
+		failedFiles = failedFiles ?? { Set.new };
+		if(result.isKindOf(Array), { failedFiles.remove(path.asSymbol); ^result });
+		if(File.exists(path) and: { failedFiles.includes(path.asSymbol).not }, {
+			failedFiles.add(path.asSymbol);
+			shown = path.asString.split(Platform.pathSeparator).reject(_.isEmpty).keep(-4).join("/");
+			Radicles.problem("the library file " ++ shown
+				++ " did not load: what it holds is missing until it is put right");
+		});
+		^nil
+	}
+
 	array {var resultArr, mainLib;
-		mainLib = filePath.loadPath;
+		mainLib = ModFile.loadFile(filePath);
 		resultArr = mainLib;
 		if(libArr.notNil, {
 			if(libArr.notEmpty, {
 				libArr.do{|item|
-					resultArr = resultArr ++ item.loadPath;
+					resultArr = resultArr ++ ModFile.loadFile(item);
 				};
 				resultArr = resultArr.atAll(resultArr.flop[0].rejectSame.collect{|item|
 					resultArr.flop[0].indicesOfEqual(item)[0]}
@@ -81,7 +101,7 @@ ModFile : Radicles {var <filePath, <libArr;
 					result = arr[index][1];
 				}, {
 					if(warn, {
-						"Key not found".warn;
+						"Key not found".radwarn;
 					});
 				});
 			}, {result = nil});
@@ -134,7 +154,7 @@ ModFile : Radicles {var <filePath, <libArr;
 							this.writeFunc(arrayFromFile, path, post);
 							func.();
 						}, {
-							"This fx name already exists in another library".warn;
+							"This fx name already exists in another library".radwarn;
 						});
 					});
 				}, {
@@ -174,7 +194,7 @@ ModFile : Radicles {var <filePath, <libArr;
 					func.();
 				});
 			}, {
-				"Key not found".warn;
+				"Key not found".radwarn;
 			});
 		}, {^arrayFromFile});
 	}
@@ -547,7 +567,7 @@ SynthDefFile {
 				});
 			}, path: path, post: post);
 		}, {
-			"You need to provide at least one argument and spec".warn;
+			"You need to provide at least one argument and spec".radwarn;
 		});
 	}
 

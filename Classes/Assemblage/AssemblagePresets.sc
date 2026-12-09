@@ -122,11 +122,11 @@
 	writeUnitPreset {arg ndefKey, presetName, action;
 		var unit, path, write;
 		unit = RadUnit.read(ndefKey, this);
-		if(unit.isNil, { "No filter to save".warn; ^this });
+		if(unit.isNil, { "No filter to save".radwarn; ^this });
 		if(RadUnit.validPresetName(presetName).not, {
-			("Preset names use letters, digits, - and _ only: " ++ presetName).warn; ^this });
+			("Preset names use letters, digits, - and _ only: " ++ presetName).radwarn; ^this });
 		if(presetName.asSymbol == \default, {
-			"default is the effect's own default values (fxload t 1 1 default); choose another name".warn; ^this });
+			"default is the effect's own default values (fxload t 1 1 default); choose another name".radwarn; ^this });
 		write = {
 			path = RadUnit.writePreset(unit, presetName);
 			("Saved preset " ++ presetName ++ " for " ++ unit[\def] ++ ": " ++ path).postln;
@@ -140,7 +140,7 @@
 					" exists. Replace it?", write) }.defer;
 			}, {
 				("Preset " ++ presetName ++ " for " ++ unit[\def] ++
-					" exists; not replaced (no window to ask in)").warn;
+					" exists; not replaced (no window to ask in)").radwarn;
 			});
 		}, write);
 	}
@@ -159,7 +159,7 @@
 		if(unit.isNil, { ^true });
 		shape = (shape ?? { unit[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("fxload: shape is xfade, glide or none, not " ++ shape).warn; ^true });
+			("fxload: shape is xfade, glide or none, not " ++ shape).radwarn; ^true });
 		//already there: nothing to do
 		current = RadUnit.read(ndefKey, this);
 		if(current.notNil and: {
@@ -222,11 +222,11 @@
 		firstNdef = Ndef(newNdef);
 		if(hasMod.notNil, {
 			hasMod.do{|item|
-				server.sync;
+				Radicles.sync(server);
 				firstNdef = ModMap.map(firstNdef, item[1][0], item[1][1][1], item[1][1][2],
 					item[1][1][3], item[1][1][4], item[1][1][5], item[1][1][6], item[1][1][7],
 					item[1][1][8], item[1][1][9], item[1][1][10]);
-				server.sync;
+				Radicles.sync(server);
 			};
 			action.();
 		});
@@ -245,7 +245,7 @@
 					Assemblage.unitStillCode(newFilterNdef) !? {|code| code.radcode };
 					("Ndef(" ++ newFilterNdef.cs ++ ").set" ++
 						filterArgs[1].cs.replace("[", "(").replace("]", ")")++ ";").radcode;
-					server.sync;
+					Radicles.sync(server);
 				}, {
 					tagArr = this.convFilterTag(newFilterNdef);
 					cond = Condition(false);
@@ -253,7 +253,7 @@
 						cond.test = true; cond.signal;
 					});
 					Radicles.await(cond, "removing the effect");
-					server.sync;
+					Radicles.sync(server);
 					cond.test = false;
 					this.setFx(tagArr[0], tagArr[1], tagArr[2], filterType, filterArgs[1], filterArgs[2],
 						filterArgs[3], action: {
@@ -265,7 +265,7 @@
 					action.();
 				});
 			}, {
-				"Wrong filter type for preset".warn;
+				"Wrong filter type for preset".radwarn;
 			});
 		});
 	}
@@ -273,7 +273,7 @@
 	loadRawFxPreset {arg newFilterNdef, presetName, filterType=\pch;
 		var dataArr;
 		this.ndefModClear(newFilterNdef);
-		server.sync;
+		Radicles.sync(server);
 		dataArr = PresetFile.read(\filter, presetName);
 		this.loadRawFilterPreset(newFilterNdef, dataArr, filterType);
 	}
@@ -301,14 +301,14 @@
 		if((PresetFile.read(\filter) ? []).includes(presetName.asSymbol), {
 			{
 				this.loadRawFxPreset(ndefKey, presetName, filterType);
-				server.sync;
+				Radicles.sync(server);
 				this.updateFxWin(ndefKey);
-			}.fork(AppClock);
+			}.radfork(AppClock);
 		}, {
 			others = RadUnit.allPresets(\filter).select{|item| item[1] == presetName.asSymbol }
 			.collect(_[0]);
 			("No preset " ++ presetName ++ " for " ++ filterType ++ if(others.notEmpty, {
-				" (there is one for " ++ others.join(", ") ++ ")" }, { "" })).warn;
+				" (there is one for " ++ others.join(", ") ++ ")" }, { "" })).radwarn;
 		});
 	}
 
@@ -364,7 +364,7 @@
 			this.setFxs(fxSettings, {
 				cond.test = false;
 				modSettings.do{|item|
-					server.sync;
+					Radicles.sync(server);
 					this.modRawPreset(item[0], item[1], {cond.test = true; cond.signal;});
 					Radicles.await(cond, "a modulator of the preset");
 				};
@@ -375,7 +375,7 @@
 					Radicles.await(cond, "the bypass");
 				};
 			});
-		}.fork
+		}.radfork
 	}
 
 	loadTracksPreset {arg presetName;
@@ -411,7 +411,7 @@
 			extraArgs = this.prepMixSettings(mixSettings);
 			extraArgs.do({|item, index| ("Ndef(" ++ item[0].cs ++ ").set" ++
 				this.prPresetRamps(item[0], item[1]).cs.replace("[", "(").replace("]", ");") ).radcode;
-			server.sync;
+			Radicles.sync(server);
 			//solo is not an Ndef value (it stays 1); it is restored from soloStates below
 			if(item[1].includes(\mute), {
 				muteStates[mixTrackNames.indexOf(item[0])] =
@@ -447,7 +447,7 @@
 				this.setFxs(fxSettings, {
 					cond.test = false;
 					modSettings.do{|item|
-						server.sync;
+						Radicles.sync(server);
 						this.modRawPreset(item[0], item[1], {cond.test = true; cond.signal;});
 						Radicles.await(cond, "a modulator of the preset");
 					};
@@ -457,7 +457,7 @@
 				nodeTime.yield;
 				this.refreshFunc; //only rebuild the mixer if it is open
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	loadPreset {arg presetName;
@@ -502,7 +502,7 @@
 			extraArgs = this.prepMixSettings(mixSettings);
 			extraArgs.do({|item, index| ("Ndef(" ++ item[0].cs ++ ").set" ++
 				this.prPresetRamps(item[0], item[1]).cs.replace("[", "(").replace("]", ");") ).radcode;
-			server.sync;
+			Radicles.sync(server);
 			//solo is not an Ndef value (it stays 1); it is restored from soloStates below
 			if(item[1].includes(\mute), {
 				muteStates[mixTrackNames.indexOf(item[0])] =
@@ -549,7 +549,7 @@
 				this.setFxs(fxSettings, {
 					cond.test = false;
 					modSettings.do{|item|
-						server.sync;
+						Radicles.sync(server);
 						this.modRawPreset(item[0], item[1], {cond.test = true; cond.signal;});
 						Radicles.await(cond, "a modulator of the preset");
 					};
@@ -561,7 +561,7 @@
 				"refresh GUI".postln;
 				this.refreshFunc; //only rebuild the mixer if it is open
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	mixControlKeyValues {
@@ -650,12 +650,12 @@
 					thisBusNum = it.asString.divNumStr[1];
 					"should post send remove".postln;
 					this.removeBus(trackInform[1], thisBusNum, trackInform[0]);
-					server.sync;
+					Radicles.sync(server);
 				};
 			};
 			if(refresh, { {this.refreshMixGUI}.defer });
 			action.();
-		}.fork
+		}.radfork
 	}
 
 	setBusForPreset {arg arr, refresh=false, action;
@@ -680,10 +680,10 @@
 						arr[1][index].cs.replace("[", "(").replace("]", ")") ++ ";" ).radcode;
 				});
 			};
-			server.sync;
+			Radicles.sync(server);
 			if(refresh, { {this.refreshMixGUI}.defer });
 			action.();
-		}.fork
+		}.radfork
 	}
 
 	saveFileInfo {arg presetName;

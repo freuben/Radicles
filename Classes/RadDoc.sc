@@ -152,7 +152,7 @@ RadDoc {
 	// read a document file; posts a warning and returns nil if it cannot be read
 	*read {|path|
 		var text;
-		if(File.exists(path).not, { ("RadDoc: no file " ++ path).warn; ^nil });
+		if(File.exists(path).not, { ("RadDoc: no file " ++ path).radwarn; ^nil });
 		text = File.readAllString(path);
 		^this.fromString(text, path)
 	}
@@ -173,7 +173,7 @@ RadDoc {
 			try { obj = this.convert(obj) } {|err| error = err.errorString };
 		});
 		if(error.notNil, {
-			("RadDoc: " ++ name ++ " not read: " ++ error.replace("ERROR: ", "")).warn;
+			("RadDoc: " ++ name ++ " not read: " ++ error.replace("ERROR: ", "")).radwarn;
 			^nil
 		});
 		^obj
@@ -187,7 +187,7 @@ RadDoc {
 		if(version.isKindOf(Integer).not, { Error("no format number").throw });
 		if(version > to, {
 			("RadDoc: made with a newer Radicles (format " ++ version ++
-				", this one reads " ++ to ++ "); reading what it can").warn;
+				", this one reads " ++ to ++ "); reading what it can").radwarn;
 			^obj
 		});
 		while({ version < to }, {

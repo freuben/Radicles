@@ -8,7 +8,8 @@ Ndef('track2').fadeTime = 0.5;
 
 >> tload t 2 radtest_tm10 1 sideways
 == radpost ==
-(none)
+// !! tload: after the preset, a time in seconds, xfade, glide or
+//    none, nosrc, nofx; not sideways
 == radpostcont ==
 (none)
 

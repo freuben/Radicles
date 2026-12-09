@@ -70,6 +70,7 @@
 		var morph = blockMorphs !? {|m| m[tag] };
 		if(morph.notNil, {
 			morph[\routine].stop;
+			RadTurn.stopped(morph[\routine]);
 			if(restore, { morph[\restore].value });
 			blockMorphs.removeAt(tag);
 		});
@@ -79,7 +80,7 @@
 	// shape: blkload, and tload for a track's source (step 4)
 	*morphBlockUnit {|block, unit, time, shape, action|
 		var tag = this.blockTag(block), current = this.readBlock(tag), keepPlace, startPos;
-		if(current.isNil, { ("No block " ++ block ++ " playing").warn; ^false });
+		if(current.isNil, { ("No block " ++ block ++ " playing").radwarn; ^false });
 		//a sound file keeps its place: startPos is the place while the load
 		//makes new copies, and the preset's afterwards
 		keepPlace = shape != \none and: { Block.reportsPosition(block) }
@@ -122,9 +123,9 @@
 			blockMorphs = blockMorphs ?? { IdentityDictionary.new };
 			blockMorphs[tag] = (routine: routine, restore: restore);
 			if(this.applyBlock(block, unit, setFunc), {
-				Server.default.sync;
+				Radicles.sync(Server.default);
 				Radicles.aZ !? {|az| az.updateSourceWin(tag) };
-				if(shape != \none, { time.wait });
+				if(shape != \none, { RadTurn.built; time.wait });
 			});
 			//done (or not applied): put the times back
 			if(blockMorphs !? {|m| m[tag] } !? {|m| m[\routine] === routine } ? false, {
@@ -139,7 +140,7 @@
 				blockMorphs.removeAt(tag);
 			});
 			action.();
-		}.fork(AppClock);
+		}.radfork(AppClock);
 		^true
 	}
 }

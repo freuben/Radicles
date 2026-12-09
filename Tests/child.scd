@@ -4,7 +4,7 @@
 // you have running in the IDE.
 (
 var args, caseName, testName, mode, resultFile, test, blocks, current, lastPost;
-var quietWait, runCmd, finish, headless, docCheck, docProblem, serverWasUp;
+var quietWait, runCmd, finish, headless, docCheck, docProblem, serverWasUp, said;
 
 args = thisProcess.argv;
 #caseName, testName, mode, resultFile = args;
@@ -55,13 +55,38 @@ if(test.notNil, {
 		if(current.notNil, { current[channel] = current[channel].add(str) });
 	};
 
+	// What is said to the performer is not generated code: tests hear it
+	// here. ~radSaid holds every warning and failure, for checks; in a
+	// snapshot each is a "// !!" comment in the block of the command that
+	// was running (folded as the lines of code are). ~radNotes holds the
+	// notes that are not problems ("blk 2 waits for blk 1"); they are in
+	// no snapshot (when they come depends on timing).
+	said = currentEnvironment;
+	said[\radSaid] = [];
+	said[\radNotes] = [];
+	Radicles.problemCapture = {|str, kind|
+		var line = "// !!", limit = (Radicles.lineSize ? 68) - 2;
+		lastPost = Main.elapsedTime;
+		if(kind == \note, { said[\radNotes] = said[\radNotes].add(str) },
+			{ said[\radSaid] = said[\radSaid].add(str) });
+		if(current.notNil and: { kind != \note }, {
+			str.split($ ).do{|word|
+				if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
+					current[\radpost] = current[\radpost].add(line); line = "//   " });
+				line = line ++ " " ++ word };
+			current[\radpost] = current[\radpost].add(line);
+		});
+	};
+
 	// Wait until nothing has been posted for `quiet` seconds and the server
 	// is not mid-boot; give up after `timeout`.
 	quietWait = {|quiet = 1.0, timeout = 40|
 		var t0 = Main.elapsedTime;
 		lastPost = t0;
 		while({
-			((Main.elapsedTime - lastPost) < quiet or: { s.serverBooting })
+			//(nor is a command still at work or waiting its turn: 5a, part 3)
+			((Main.elapsedTime - lastPost) < quiet or: { s.serverBooting }
+				or: { RadTurn.current.notNil } or: { RadTurn.queue.notEmpty })
 			and: { (Main.elapsedTime - t0) < timeout }
 		}, { 0.1.wait });
 		if(s.serverRunning, { s.sync });
@@ -154,6 +179,11 @@ if(test.notNil, {
 		expected = ~radTestReadFile.(snapPath);
 
 		case
+		{ test[\snapshot] == false } {
+			if(result == true, { finish.(\pass) }, {
+				~radTestWriteFile.(~radTestResultsDir.() +/+ caseName +/+ (testName ++ ".actual.txt"), actual);
+				finish.(\fail, "check failed: " ++ result) });
+		}
 		{ mode == \update } {
 			~radTestWriteFile.(snapPath, actual);
 			if(result == true, { finish.(\updated) }, { finish.(\fail, "snapshot written, but check failed: " ++ result) });

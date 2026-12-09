@@ -41,11 +41,14 @@
 	setup: ["start 2", "blk 1 sine", ["blk 1 <> 2", 3]],
 	cmds: [["t rm [1]", 6]],
 	check: {
+		var sound;
 		case
 		{ ~radStrips.() != [\track2, \bus1, \master] } { "strips: " ++ ~radStrips.().cs }
 		{ ~radBlocks.().includes(\block1).not } { "block 1 was removed: " ++ ~radBlocks.().cs }
 		{ RadUnit.readInput(\track2) != [\block1] } { "track 2 input: " ++ RadUnit.readInput(\track2).cs }
 		{ (RadUnit.readBlock(\block1) ? ())[\def] != \sine } { "block 1 no longer plays" }
+		//and it is heard: on track 2 and the master
+		{ (sound = ~radSound.([\track2, \master])) != true } { sound }
 		{ true }
 	}
 );

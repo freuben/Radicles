@@ -24,7 +24,7 @@
 			if(str3 == 'keep', {
 				RadUnit.saveBlockPreset(num1.asInteger, str2, keep: true);
 			}, {
-				("blksave " ++ num1 ++ " " ++ str2 ++ ": unknown option " ++ str3 ++ " (keep keeps the recording as a file)").warn;
+				("blksave " ++ num1 ++ " " ++ str2 ++ ": unknown option " ++ str3 ++ " (keep keeps the recording as a file)").radwarn;
 			});
 		}, "blksave: block, preset, keep (keeps the recording the block plays as a file)");
 
@@ -32,7 +32,7 @@
 			if(str3 == 'keep', {
 				RadUnit.saveBlockPreset(num1.asInteger, str2, keep: true, fileName: str4.asString);
 			}, {
-				("blksave " ++ num1 ++ " " ++ str2 ++ ": unknown option " ++ str3 ++ " (keep keeps the recording as a file)").warn;
+				("blksave " ++ num1 ++ " " ++ str2 ++ ": unknown option " ++ str3 ++ " (keep keeps the recording as a file)").radwarn;
 			});
 		}, "blksave: block, preset, keep, file name (keeps the recording as recordings/<file>.wav)");
 
@@ -131,7 +131,7 @@
 					aZ.input(Block.ndefOf(num1), \track, num2);
 					aZ.mixWinBool({aZ.refreshMixGUI;});
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			});
 		});
@@ -143,7 +143,7 @@
 					aZ.input(ndefArr, \track, num2);
 					aZ.mixWinBool({aZ.refreshMixGUI;});
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			});
 		});
@@ -156,7 +156,7 @@
 					};
 					aZ.mixWinBool({aZ.refreshMixGUI;});
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			});
 		});
@@ -236,12 +236,12 @@
 			if(thisIndex.notNil, {
 				Assemblage.lagParams(Block.ndefs[thisIndex]).collect{|key|
 					[key, Assemblage.unitLag(Block.ndefs[thisIndex], key)] }.flat.radpostwarn;
-			}, { "Block not found".warn });
+			}, { "Block not found".radwarn });
 		}, "blkgetlag: blk (each parameter that can travel, with its time)");
 		cW.add(\blkset, [\str, \num, \num, \num, \num], {|str1, num1, num2, num3, num4|
 			var thisIndex, thisKey;
 			thisIndex = Block.indexOfBlock(num1);
-			if(thisIndex.isNil, { "Block not found".warn }, {
+			if(thisIndex.isNil, { "Block not found".radwarn }, {
 				thisKey = Assemblage.paramKeys(Block.ndefs[thisIndex])[num2-1];
 				Block.set(num1, [thisKey, num3], time: num4.max(0));
 			});
@@ -293,14 +293,14 @@
 				Block.position(num1.asInteger, {|seconds|
 					var dur = Block.bufferOf(num1.asInteger) !? {|b| b.duration };
 					if(seconds.isNil, {
-						("block" ++ num1 ++ " reports no position (sound-file blocks such as play and loop do)").warn;
+						("block" ++ num1 ++ " reports no position (sound-file blocks such as play and loop do)").radwarn;
 					}, {
 						("// block" ++ num1 ++ " position: " ++ seconds.round(0.001) ++ " s"
 							++ (dur !? {|d| " of " ++ d.round(0.001) ++ " s" } ? "")).radpost;
 					});
 				});
 			}, {
-				("blkget " ++ num1 ++ " " ++ str2 ++ ": unknown (position)").warn;
+				("blkget " ++ num1 ++ " " ++ str2 ++ ": unknown (position)").radwarn;
 			});
 		}, "blkget: block, position");
 
@@ -339,7 +339,7 @@
 			if(aZ.notNil, {
 				aZ.sourceGUI(Ndef(("block" ++ num1).asSymbol));
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "blkgui: blockNum (opens the block's argument window)");
 
@@ -923,7 +923,7 @@
 			if(recBuf.notNil, {
 				Block.recBufInfo.removeAt((num-1));
 			}, {
-				"Buffer doesn\'t exist".warn;
+				"Buffer doesn\'t exist".radwarn;
 			});
 		}, "free rec buffer to file: rec buffer, input");
 	}

@@ -1,18 +1,19 @@
 >> fxload t 1 1 radtest_nope
 == radpost ==
-(none)
+// !! No preset radtest_nope for pch
 == radpostcont ==
 (none)
 
 >> fxload t 1 1 radtest_m 1 wobble
 == radpost ==
-(none)
+// !! fxload: after the preset, a time in seconds, xfade, glide or
+//    none; not wobble
 == radpostcont ==
 (none)
 
 >> fxload t 1 2 radtest_m
 == radpost ==
-(none)
+// !! No filter matches specified track and slot numbers
 == radpostcont ==
 (none)
 

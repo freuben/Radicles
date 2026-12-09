@@ -1,6 +1,7 @@
 >> fxsave t 1 1 default
 == radpost ==
-(none)
+// !! default is the effect's own default values (fxload t 1 1
+//    default); choose another name
 == radpostcont ==
 (none)
 

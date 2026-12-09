@@ -21,7 +21,7 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 
 		if(window.isNil, {
 			("You must provide a window as first argument, " ++
-				"otherwise use the .window class method").warn;
+				"otherwise use the .window class method").warn; //(for whoever writes code with CallWindow, not for the performer)
 		}, {
 			callwin = window;
 			text = TextView(window.asView, bounds).focus(true);
@@ -229,7 +229,15 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 						Radicles.problem(inputArr[0].asString ++ " does not take what was typed (" ++ string ++ "). It takes: "
 							++ selectArr.collect{|item| if(item[1].size < 2, { "nothing" }, { item[1].drop(1).join(" ") }) }.asSet.asArray.sort.join(" | "));
 					}, {
-						selectItem[2].valueArray(funcArr);
+						//a command that adds or removes something takes its
+						//turn (RadTurn); one that moves a value runs now
+						RadTurn.typed = string;
+						if(RadTurn.takes(inputArr[0], funcArr), {
+							RadTurn.take(string, { selectItem[2].valueArray(funcArr) },
+								if(RadTurn.starts.includes(inputArr[0].asSymbol), { RadTurn.prBlockOf(inputArr[0].asSymbol, funcArr) }));
+						}, {
+							selectItem[2].valueArray(funcArr);
+						});
 					});
 				});
 			}, {
@@ -263,9 +271,23 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 							{inputArr.contains("&")} {
 								inputArr = inputArr.replace(" &", "&").replace("& ", "&");
 								arr1 = inputArr.copyRange(1, inputArr.size-2).split($&);
-								arr1.do{|item|
-									{this.callFunc(item);}.defer;
-								};
+								//the parts start together, as they always have: the
+								//line takes one turn as a whole (RadTurn), and its
+								//parts run at the same time inside it
+								//(a line of commands that only move values does not
+								//wait; the line holds its turn until every part has
+								//ended, so one part that glides does not end it
+								//while another still builds)
+								if(arr1.any{|item| RadTurn.takesTyped(item) }, {
+									RadTurn.take(string, {
+										RadTurn.hold;
+										arr1.do{|item|
+											RadTurn.keep({ this.callFunc(item) }).defer;
+										};
+									});
+								}, {
+									arr1.do{|item| { this.callFunc(item) }.defer };
+								});
 							}
 							{inputArr.contains("^")} {
 								inputArr = inputArr.replace(" ^", "^").replace("^ ", "^");
@@ -327,7 +349,7 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 				.and(function.isFunction).and(description.isString), {
 					if(replace, {
 						if(storeArr[storeIndex].select({|item| item.atAll([0,1]) == [cmdID, cmdTypes]}).isEmpty, {
-							"Command doesn't exist - try without replacing".warn;
+							"Command doesn't exist - try without replacing".radwarn;
 						}, {
 							storeArr[storeIndex].do({|item, index|
 								if(item.atAll([0,1]) == [cmdID, cmdTypes], {
@@ -340,11 +362,11 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 							storeArr[storeIndex] = storeArr[storeIndex].add([cmdID, cmdTypes, function, description]);
 						}, {
 							([cmdID, cmdTypes].asString ++
-								" - command already exists - remove old command to add new one").warn;
+								" - command already exists - remove old command to add new one").radwarn;
 						});
 					});
 				}, {
-					"Wrong syntax - should be symbol, array, function, string".warn;
+					"Wrong syntax - should be symbol, array, function, string".radwarn;
 			});
 		});
 	}

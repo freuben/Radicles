@@ -33,7 +33,7 @@
 		index = active.flop[0].indexOf(key);
 		if(index.notNil and: { index > 0 }, {
 			code = this.prStageCode(active[index], active[index-1][0]);
-			if(code.notNil, { code.radcode; server.sync });
+			if(code.notNil, { code.radcode; Radicles.sync(server) });
 		});
 	}
 
@@ -42,7 +42,7 @@
 		var filterTag, trackInfo, next;
 		filterTag = this.findFilterTag(type, num, slot);
 		if(filters.isNil or: { filters.flop[0].includes(filterTag).not }, {
-			"No effect in this slot".warn; ^this });
+			"No effect in this slot".radwarn; ^this });
 		state = state ?? { if(this.isBypassed(filterTag), 0, 1) };
 		if((state == 1) == this.isBypassed(filterTag), { action.(); ^this }); //already so
 		trackInfo = this.getThisTrack(type, num);
@@ -59,7 +59,7 @@
 			}, {
 				bypassed = bypassed.reject{|tag| tag == filterTag };
 				("Ndef(" ++ filterTag.cs ++ ").resume;").radcode;
-				server.sync;
+				Radicles.sync(server);
 				//the effect reads the stage before it: re-routed only if that stage
 				//changed while it was bypassed, since a new source would restart it
 				//(a delay or reverb continues from where it was)
@@ -73,7 +73,7 @@
 			RadUnit.sync(filterTag, this); //document (step 1)
 			{ this.prUpdateBypassButton(filterTag) }.defer;
 			action.();
-		}.fork(AppClock);
+		}.radfork(AppClock);
 	}
 
 	// the key of the last stage before key that sounds, or nil

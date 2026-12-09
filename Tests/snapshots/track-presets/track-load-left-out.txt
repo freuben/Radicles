@@ -9,6 +9,8 @@ Ndef('inBus1').set('trim', 0);
 Ndef('busIn1').set('vol1', -6);
 Ndef('busIn1', {arg vol1 = -inf, lag1 = 0.05, ramp1 = 0.05; Ndef.ar('track1', 1)*(VarLag.kr((vol1.dbamp / 6.dbamp).sqrt, ramp1.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); });
 Ndef('busIn1').set('vol1', -6);
+// !! tload track1: left out pan width (track1's panner has no
+//    such argument); send to bus5 (no bus5 here)
 == radpostcont ==
 Ndef('track1').set('volume', -4);
 

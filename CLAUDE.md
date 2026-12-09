@@ -208,6 +208,9 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
 - `NodeProxy:set` does not notify dependants; a window can't listen to an
   Ndef's values, it must compare or be told.
 - Removing from a collection inside its own `do` skips items.
+- `select`, `reject` and `collect` on a `List` give an Array, and `add` on
+  an Array does not always change it: keep a list a List
+  (`List.newFrom(list.reject{…})`).
 - Controls named by position (`vol1`, `vol2`) keep their old values in the
   node map when the function is rebuilt with fewer of them: set them again.
 - `try` leaves the stack wrong when the error is thrown in the middle of an

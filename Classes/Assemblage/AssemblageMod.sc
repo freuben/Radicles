@@ -101,7 +101,7 @@
 			if(spec.isNil, {spec = [-1,1] });
 			{nodeTime.yield;
 				this.refreshFunc;
-			}.fork(AppClock);
+			}.radfork(AppClock);
 			if(modifier == \mod, {
 				^ModMap.map(Ndef(ndefKey), keyValues[0], type, spec, extraArgs,
 					func, mul, add, min, val, warp, lag);
@@ -111,7 +111,7 @@
 			});
 
 		}, {
-			"Argument doesn't match synth".warn;
+			"Argument doesn't match synth".radwarn;
 		});
 	}
 
@@ -138,9 +138,9 @@
 		{
 			this.modFunc(ndefKey, modArg, modType, extraArgs, func,
 				mul, add, min, val, warp, lag, thisSpec, modifier);
-			server.sync;
+			Radicles.sync(server);
 			this.refreshFunc;
-		}.fork(AppClock);
+		}.radturn(AppClock);
 	}
 
 	modFx {arg filterNum, modArg, modType, extraArgs,
@@ -151,9 +151,9 @@
 				{
 					this.modFunc(ndefKey, modArg, modType, extraArgs, func,
 						mul, add, min, val, warp, lag, thisSpec, modifier);
-					server.sync;
+					Radicles.sync(server);
 					this.updateFxWin(ndefKey);
-				}.fork(AppClock);
+				}.radturn(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -167,9 +167,9 @@
 				{
 					this.modFunc(ndefKey, modArg, modType, extraArgs, func,
 						mul, add, min, val, warp, lag, thisSpec, modifier);
-					server.sync;
+					Radicles.sync(server);
 					this.updateFxWin(ndefKey);
-				}.fork(AppClock);
+				}.radturn(AppClock);
 			}, {
 				Assemblage.paramKeys(Ndef(ndefKey)).postln;
 			});
@@ -216,11 +216,11 @@
 				modNdef = this.modFunc(thisBusIn, volArg, modType, extraArgs, func,
 					mul, add, min, val, warp, lag, thisSpec, modifier);
 				modSendArr = modSendArr.add([trackType, trackNum, sendSlot, modNdef]);
-				server.sync;
+				Radicles.sync(server);
 				this.refreshFunc;
-			}.fork(AppClock);
+			}.radturn(AppClock);
 		}, {
-			"Track and slot numers don't match active send".warn;
+			"Track and slot numers don't match active send".radwarn;
 		});
 	}
 
@@ -230,7 +230,7 @@
 		if(modArg.isNil or: {modArg.isInteger}, {^modArg});
 		index = Assemblage.paramKeys(Ndef(ndefKey)).indexOf(modArg.asSymbol);
 		if(index.isNil, {
-			("argument not found: " ++ modArg).warn;
+			("argument not found: " ++ modArg).radwarn;
 			^nil;
 		});
 		^(index + 1);
@@ -289,17 +289,17 @@
 							};
 							HIDMap.unmap(Ndef(ndefKey), modArg, value);
 						};
-						server.sync;
+						Radicles.sync(server);
 						this.refreshFunc;
 					}, {
-						"no mod in this argument".warn;
+						"no mod in this argument".radwarn;
 					});
-				}.fork(AppClock);
-				server.sync;
+				}.radfork(AppClock);
+				Radicles.sync(server);
 				this.refreshFunc;
-			}.fork(AppClock);
+			}.radfork(AppClock);
 		}, {
-			"no mod in this argument".warn;
+			"no mod in this argument".radwarn;
 		});
 	}
 
@@ -328,12 +328,12 @@
 							};
 							HIDMap.unmap(Ndef(ndefKey), modArg-1, value);
 						};
-						server.sync;
+						Radicles.sync(server);
 						this.updateFxWin(ndefKey);
 					}, {
-						"no mod in this argument".warn;
+						"no mod in this argument".radwarn;
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			});
 		});
 	}
@@ -365,12 +365,12 @@
 							};
 							HIDMap.unmap(Ndef(ndefKey), modArg-1, value);
 						};
-						server.sync;
+						Radicles.sync(server);
 						this.updateFxWin(ndefKey);
 					}, {
-						"no mod in this argument".warn;
+						"no mod in this argument".radwarn;
 					});
-				}.fork(AppClock);
+				}.radfork(AppClock);
 			});
 		}, post: post);
 	}
@@ -393,16 +393,16 @@
 					if(modIndex.notNil, {
 						result = findModArr.flop[0][modIndex];
 					}, {
-						"key not found".warn;
+						"key not found".radwarn;
 					});
 				}, {
-					"no modulation in this filter".warn;
+					"no modulation in this filter".radwarn;
 				});
 			}, {
-				"no modulation in this filter".warn;
+				"no modulation in this filter".radwarn;
 			});
 		}, {
-			"filter doesn't exist".warn;
+			"filter doesn't exist".radwarn;
 		});
 		^result;
 	}
@@ -451,16 +451,16 @@
 					if(modIndex.notNil, {
 						result = findModArr.flop[0][modIndex];
 					}, {
-						"key not found".warn;
+						"key not found".radwarn;
 					});
 				}, {
-					"no modulation in this track".warn;
+					"no modulation in this track".radwarn;
 				});
 			}, {
-				"no modulation in this track".warn;
+				"no modulation in this track".radwarn;
 			});
 		}, {
-			"track doesn't exist".warn;
+			"track doesn't exist".radwarn;
 		});
 		^result;
 	}
@@ -549,12 +549,12 @@
 					modSendArr.collect{|item| item.copyFromStart(2) }.collect{|it, ind|
 						if(it == [trackType, trackNum, sendSlot], {modSendArr.removeAt(ind);});
 					};
-					server.sync;
+					Radicles.sync(server);
 					this.refreshFunc;
 				});
-			}.fork(AppClock);
+			}.radfork(AppClock);
 		}, {
-			"Track and slot numers don't match active send".warn;
+			"Track and slot numers don't match active send".radwarn;
 		});
 	}
 
@@ -621,11 +621,11 @@
 						activeMods.flop[2].do{|item|
 							this.unmodFxTrack(keyArr[0], keyArr[1], keyArr[2], item, nil, false);
 						};
-						server.sync;
+						Radicles.sync(server);
 						ModMap.clearLooseMods;
 					});
 				});
 			});
-		}.fork;
+		}.radfork;
 	}
 }

@@ -116,7 +116,7 @@
 					out = out.replace(string ++ (index+1).cs, item );
 				};
 			}, {
-				"incorrect input, should be an array of ndefs".warn;
+				"incorrect input, should be an array of ndefs".radwarn;
 			});
 		});
 		^out.interpret;

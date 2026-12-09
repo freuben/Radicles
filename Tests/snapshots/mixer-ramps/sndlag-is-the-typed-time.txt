@@ -12,13 +12,13 @@ Ndef('busIn1').set('vol1', -12, 'ramp1', 2);
 
 >> sndlag t 2 1 5
 == radpost ==
-(none)
+// !! No send in this slot
 == radpostcont ==
 (none)
 
 >> sndlag t 1 3 5
 == radpost ==
-(none)
+// !! No send in this slot
 == radpostcont ==
 (none)
 

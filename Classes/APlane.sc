@@ -37,7 +37,7 @@ APlane : Plane {
 		if(arr.notNil, {
 			arr.postin(\ide, \doln);
 		}, {
-			"No active APlanes".warn;
+			"No active APlanes".radwarn;
 		});
 	}
 
@@ -54,12 +54,12 @@ APlane : Plane {
 		arr = this.planeIndeces;
 		if(arr.notNil, {
 			if((index > (arr.size-1)).or(index.isNegative), {
-				"Index out of bounds".warn;
+				"Index out of bounds".radwarn;
 			}, {
 				super.removeAt(arr[index]);
 			});
 		}, {
-			"No active APlanes".warn;
+			"No active APlanes".radwarn;
 		});
 	}
 

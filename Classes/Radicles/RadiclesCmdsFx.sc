@@ -43,7 +43,7 @@
 		};
 		if(bad.notEmpty, {
 			(cmd ++ ": after the preset, a time in seconds, xfade, glide or none" ++
-				if(options.notEmpty, { ", " ++ options.join(", ") }, { "" }) ++ "; not " ++ bad.join(", ")).warn;
+				if(options.notEmpty, { ", " ++ options.join(", ") }, { "" }) ++ "; not " ++ bad.join(", ")).radwarn;
 			^nil
 		});
 		^(time: time, shape: shape, opts: opts)
@@ -60,7 +60,7 @@
 				{str2 == 'b'} {aZ.bypassFx(\bus, num1, num2, state)}
 				{str2 == 'm'} {aZ.bypassFx(\master, 1, num2, state)};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		};
 		byMix = {|num1, num2, state|
@@ -72,14 +72,14 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.bypassFx(thisArr[0].asSymbol, thisArr[1], num2, state);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		};
 		cW.add(\fxbypass, [\str, \str, \num], {|str1, str2, num1|
-			if(str2 == 'm', { byType.(str2, 1, num1) }, { "fxbypass: m slot, or t/b num slot".warn });
+			if(str2 == 'm', { byType.(str2, 1, num1) }, { "fxbypass: m slot, or t/b num slot".radwarn });
 		}, "fxbypass: m, slot");
 		cW.add(\fxbypass, [\str, \str, \num, \num], {|str1, str2, num1, num2|
 			byType.(str2, num1, num2);
@@ -131,10 +131,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFx(thisArr[0].asSymbol, thisArr[1], num2, remove: true);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		};
 		cW.add(\fx, [\str, \str, \num, \str], {|str1, str2, num1, str3|
@@ -144,7 +144,7 @@
 				{str2 == 'b'} {aZ.setFx(\bus, num1, 1, str3);}
 				{str2 == 'm'} {aZ.setFx(\master, 1, num1, str3);}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: trackType, trackNum, filter");
 
@@ -155,7 +155,7 @@
 				{str2 == 'b'} {aZ.setFx(\bus, num1, 1, str3, arr1);}
 				{str2 == 'm'} {aZ.setFx(\master, 1, num1, str3, arr1);}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: trackType, trackNum, filter, extraArgs");
 
@@ -166,7 +166,7 @@
 				{str2 == 'b'} {aZ.setFx(\bus, 1, 1, str3);}
 				{str2 == 'm'} {aZ.setFx(\master, 1, 1, str3);}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: trackType, filter");
 
@@ -177,7 +177,7 @@
 				{str2 == 'b'} {aZ.setFx(\bus, 1, 1, str3, arr1);}
 				{str2 == 'm'} {aZ.setFx(\master, 1, 1, str3, arr1);}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: trackType, filter, extraArgs");
 
@@ -188,7 +188,7 @@
 				{str2 == 'b'} {aZ.setFx(\bus, num1, num2, str3);}
 				{str2 == 'm'} {aZ.setFx(\master, num1, num2, str3);}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: trackType, trackNum, slotNum, filter");
 
@@ -199,7 +199,7 @@
 				{str2 == 'b'} {aZ.setFx(\bus, num1, num2, str3, arr1);}
 				{str2 == 'm'} {aZ.setFx(\master, num1, num2, str3, arr1);}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: trackType, trackNum, slotNum, filter");
 
@@ -212,10 +212,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFx(thisArr[0].asSymbol, thisArr[1], 1, str2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: mixTrackNum, filter");
 
@@ -228,10 +228,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFx(thisArr[0].asSymbol, thisArr[1], 1, str2, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: mixTrackNum, filter, extraArgs");
 
@@ -244,10 +244,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFx(thisArr[0].asSymbol, thisArr[1], num2, str2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: mixTrackNum, slotNum, filter");
 
@@ -260,10 +260,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFx(thisArr[0].asSymbol, thisArr[1], num2, str2, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: mixTrackNum, slotNum, filter, extraArgs");
 		//
@@ -276,12 +276,12 @@
 					{str3 == 't'} {aZ.setFx(\track, num1, num2, remove: true);}
 					{str3 == 'b'} {aZ.setFx(\bus, num1, num2, remove: true);}
 					{str3 == 'm'} {aZ.setFx(\master, 1, num2, remove: true);}
-					{"Command not Found".warn};
+					{"Command not Found".radwarn};
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}, {
-				"Command not Found".warn;
+				"Command not Found".radwarn;
 			});
 		}, "fx: rm, trackType, trackNum, slot");
 
@@ -290,12 +290,12 @@
 				if(aZ.notNil, {
 					case
 					{str3 == 'm'} {aZ.setFx(\master, 1, num1, remove: true);}
-					{"Command not Found".warn};
+					{"Command not Found".radwarn};
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}, {
-				"Command not Found".warn;
+				"Command not Found".radwarn;
 			});
 		}, "fx: rm, m, slot");
 
@@ -303,7 +303,7 @@
 			if(str2 == 'rm', {
 				rmByMix.(num1, num2);
 			}, {
-				"Command not Found".warn;
+				"Command not Found".radwarn;
 			});
 		}, "fx: rm, mixTrackNum, slot");
 
@@ -319,13 +319,13 @@
 						aZ.setFx(filterTagArr[0].asSymbol, filterTagArr[1],
 							filterTagArr[2], remove: true);
 					}, {
-						("No effect number " ++ num1 ++ "; fxl lists them").warn;
+						("No effect number " ++ num1 ++ "; fxl lists them").radwarn;
 					});
 				}, {
-					"could not find assemblage".warn;
+					"could not find assemblage".radwarn;
 				});
 			}
-			{"Command not Found".warn};
+			{"Command not Found".radwarn};
 		}, "fx: ['rm', 'rml'], [mixTrackNum, fxlNum]");
 
 		cW.add(\fxl, [\str], {|str1|
@@ -334,7 +334,7 @@
 				lines = this.fxList;
 				if(lines.isEmpty, { "no effects".radpostwarn }, { lines.do{|line| line.radpostwarn } });
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxl: list the active effects (fx rml N removes number N)");
 	}
@@ -363,10 +363,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					func.(thisArr[0].asSymbol, thisArr[1]);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		};
 		var typed = {|str, num, func|
@@ -375,9 +375,9 @@
 				{str == 't'} { func.(\track, num) }
 				{str == 'b'} { func.(\bus, num) }
 				{str == 'm'} { func.(\master, 1) }
-				{ ("track type t, b or m, not " ++ str).warn };
+				{ ("track type t, b or m, not " ++ str).radwarn };
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		};
 		cW.add(\fxlag, [\str], {|str1|
@@ -392,7 +392,7 @@
 		}, "fxlag: trackType, trackNum, slot, on|off");
 		cW.add(\fxlag, [\str, \str, \num, \str], {|str1, str2, num1, str3|
 			if(str2 == 'm', { typed.(str2, 1, {|type, num| aZ.fxTrackLagMode(type, num, num1, str3.asSymbol) }) }, {
-				"fxlag: track, slot, on|off (fxlag t 1 2 on)".warn });
+				"fxlag: track, slot, on|off (fxlag t 1 2 on)".radwarn });
 		}, "fxlag: m, slot, on|off");
 		cW.add(\fxlag, [\str, \num, \num, \str], {|str1, num1, num2, str2|
 			strip.(num1, {|type, num| aZ.fxTrackLagMode(type, num, num2, str2.asSymbol) });
@@ -403,7 +403,7 @@
 		}, "fxlag: trackType, trackNum, slot, exc|inc, [parameters]");
 		cW.add(\fxlag, [\str, \str, \num, \str, \arr], {|str1, str2, num1, str3, arr1|
 			if(str2 == 'm', { typed.(str2, 1, {|type, num| aZ.fxTrackLagMode(type, num, num1, str3.asSymbol, arr1) }) }, {
-				"fxlag: track, slot, exc|inc, [parameters] (fxlag t 1 2 exc [freq])".warn });
+				"fxlag: track, slot, exc|inc, [parameters] (fxlag t 1 2 exc [freq])".radwarn });
 		}, "fxlag: m, slot, exc|inc, [parameters]");
 		cW.add(\fxlag, [\str, \num, \num, \str, \arr], {|str1, num1, num2, str2, arr1|
 			strip.(num1, {|type, num| aZ.fxTrackLagMode(type, num, num2, str2.asSymbol, arr1) });
@@ -414,7 +414,7 @@
 		}, "fxlags: trackType, trackNum, slot, [times by position]");
 		cW.add(\fxlags, [\str, \str, \num, \arr], {|str1, str2, num1, arr1|
 			if(str2 == 'm', { typed.(str2, 1, {|type, num| aZ.fxTrackLags(type, num, num1, arr1) }) }, {
-				"fxlags: track, slot, [times] (fxlags t 1 2 [4,1])".warn });
+				"fxlags: track, slot, [times] (fxlags t 1 2 [4,1])".radwarn });
 		}, "fxlags: m, slot, [times by position]");
 		cW.add(\fxlags, [\str, \num, \num, \arr], {|str1, num1, num2, arr1|
 			strip.(num1, {|type, num| aZ.fxTrackLags(type, num, num2, arr1) });
@@ -422,17 +422,17 @@
 		//a value and the time of that one move
 		cW.add(\fxset, [\str, \str, \num, \num, \num, \num, \num], {|str1, str2, num1, num2, num3, num4, num5|
 			typed.(str2, num1, {|type, num|
-				if(type == \master, { "fxset m: slot, parameter, value, time (fxset m 1 mix 0.3 4)".warn }, {
+				if(type == \master, { "fxset m: slot, parameter, value, time (fxset m 1 mix 0.3 4)".radwarn }, {
 					aZ.setFxArgTrack(type, num, num2, num3, num4, time: num5.max(0)) }) });
 		}, "fxset: trackType, trackNum, slot, fxArg, val, time");
 		cW.add(\fxset, [\str, \str, \num, \num, \str, \num, \num], {|str1, str2, num1, num2, str3, num3, num4|
 			typed.(str2, num1, {|type, num|
-				if(type == \master, { "fxset m: slot, parameter, value, time (fxset m 1 mix 0.3 4)".warn }, {
+				if(type == \master, { "fxset m: slot, parameter, value, time (fxset m 1 mix 0.3 4)".radwarn }, {
 					aZ.setFxArgTrack(type, num, num2, str3, num3, time: num4.max(0)) }) });
 		}, "fxset: trackType, trackNum, slot, fxArg, val, time");
 		cW.add(\fxset, [\str, \str, \num, \str, \num, \num], {|str1, str2, num1, str3, num2, num3|
 			if(str2 == 'm', { typed.(str2, 1, {|type, num| aZ.setFxArgTrack(type, num, num1, str3, num2, time: num3.max(0)) }) }, {
-				"fxset: track, slot, parameter, value, time (fxset t 1 2 freq 800 4)".warn });
+				"fxset: track, slot, parameter, value, time (fxset t 1 2 freq 800 4)".radwarn });
 		}, "fxset: m, slot, fxArg, val, time");
 		cW.add(\fxset, [\str, \num, \num, \num, \num, \num], {|str1, num1, num2, num3, num4, num5|
 			strip.(num1, {|type, num| aZ.setFxArgTrack(type, num, num2, num3, num4, time: num5.max(0)) });
@@ -452,7 +452,7 @@
 					aZ.setFxArgTrack(\master, 1, num1);
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, fxArg");
 
@@ -463,7 +463,7 @@
 					aZ.lagFxArgTrack(\master, 1, num1);
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, fxArg");
 
@@ -478,7 +478,7 @@
 				});
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -491,7 +491,7 @@
 				//fxlag m 1 4: the master's effect 1, its parameters that are on
 				{str2 == 'm'} {aZ.fxTrackLagMode(\master, 1, num1, num2.max(0));};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, trackNum, fxArg");
 
@@ -508,7 +508,7 @@
 					aZ.setFxArgTrack(\master, 1, num1, num2, num3);
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg, val");
 
@@ -523,7 +523,7 @@
 					aZ.lagFxArgTrack(\master, 1, num1, num2, num3);
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, trackNum, fxArg, val");
 
@@ -535,7 +535,7 @@
 				{str2 == 'm'} {aZ.setFxArgTrack(\master, 1, num2, num3, num4);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, slotNum, fxArg, val");
 
@@ -547,7 +547,7 @@
 				{str2 == 'm'} {aZ.lagFxArgTrack(\master, 1, num2, num3, num4);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, trackNum, slotNum, fxArg, val");
 
@@ -559,7 +559,7 @@
 				{str2 == 'm'} {aZ.setFxArgTrack(\master, 1, num2, str3, num3);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, slotNum, fxArg, val");
 
@@ -571,7 +571,7 @@
 				{str2 == 'm'} {aZ.lagFxArgTrack(\master, 1, num2, str3, num3);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, trackNum, slotNum, fxArg, val");
 
@@ -581,7 +581,7 @@
 				{str2 == 'm'} {aZ.setFxArgTrack(\master, 1, num1, str3, num2);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, slotNum, fxArg, val");
 
@@ -591,7 +591,7 @@
 				{str2 == 'm'} {aZ.lagFxArgTrack(\master, 1, num1, str3, num2);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, slotNum, fxArg, val");
 
@@ -604,10 +604,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -620,10 +620,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.lagFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: mixTrackNum, filter");
 
@@ -638,10 +638,10 @@
 						aZ.getFilterKeys(item, \pairs)[num3-1].radpostwarn;
 					});
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: mixTrackNum, filter");
 
@@ -654,10 +654,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.fxTrackLagMode(thisArr[0].asSymbol, thisArr[1], num2, num3.max(0));
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: mixTrackNum, slot, time (its parameters that are on)");
 
@@ -670,10 +670,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2, num3, num4);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -686,10 +686,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.lagFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2, num3, num4);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: mixTrackNum, filter");
 
@@ -702,10 +702,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2, str2, num3);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -718,10 +718,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.lagFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2, str2, num3);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: mixTrackNum, filter");
 
@@ -734,10 +734,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -750,10 +750,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.lagFxArgTrack(thisArr[0].asSymbol, thisArr[1], num2, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fx: mixTrackNum, filter");
 
@@ -764,7 +764,7 @@
 					aZ.setFxArgTrack(\master, 1, num1, arr1);
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -775,7 +775,7 @@
 					aZ.lagFxArgTrack(\master, 1, num1, arr1);
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, trackNum, fxArg");
 
@@ -787,7 +787,7 @@
 				{str2 == 'm'} {aZ.setFxArgTrack(\master, 1, num2, arr1);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, slotNum, fxArg, val");
 
@@ -799,7 +799,7 @@
 				{str2 == 'm'} {aZ.lagFxArgTrack(\master, 1, num2, arr1);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlag: trackType, trackNum, slotNum, fxArg, val");
 
@@ -808,10 +808,10 @@
 				if(aZ.filters.notNil, {
 					aZ.filters.collect{|item| [aZ.convFilterTag(item[0]), item[1] ].flat;}.dopostln;
 				}, {
-					"no active filters".warn;
+					"no active filters".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: posts active filters");
 
@@ -819,7 +819,7 @@
 			if(aZ.notNil, {
 				aZ.setFxArgTracks(arr1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsetn: set arr of filters with values");
 
@@ -827,7 +827,7 @@
 			if(aZ.notNil, {
 				aZ.lagFxArgTracks(arr1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlagn: set arr of filters with values");
 
@@ -838,7 +838,7 @@
 					aZ.fxTrackLags(\master, 1, 1, num1);
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlagn: trackType, fxArg");
 
@@ -848,7 +848,7 @@
 				{str2 == 'm'} {aZ.fxTrackLags(\master, 1, num1, num2);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlagn: trackType, trackNum, fxArg");
 
@@ -860,7 +860,7 @@
 				{str2 == 'm'} {aZ.fxTrackLags(\master, 1, num2, num3);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlagn: trackType, trackNum, fxArg");
 
@@ -873,10 +873,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.fxTrackLags(thisArr[0].asSymbol, thisArr[1], num2, num3);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxlagn: trackType, trackNum, fxArg");
 
@@ -884,7 +884,7 @@
 			if(aZ.notNil, {
 				aZ.setFxArg(num1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum");
 
@@ -892,7 +892,7 @@
 			if(aZ.notNil, {
 				aZ.lagFxArg(num1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "lagfx: filterNum");
 
@@ -900,7 +900,7 @@
 			if(aZ.notNil, {
 				aZ.getFilterKeys(aZ.filters[num1-1][0], \pairs)[num2-1].radpostwarn;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg");
 
@@ -914,7 +914,7 @@
 						Assemblage.unitLag(Ndef(getKey), controlKeys[num2-1])].radpostwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "lagfx: filterNum, fxArg");
 
@@ -922,7 +922,7 @@
 			if(aZ.notNil, {
 				aZ.setFxArg(num1, num2, num3);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg, val");
 
@@ -930,7 +930,7 @@
 			if(aZ.notNil, {
 				aZ.lagFxArg(num1, num2, num3);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "lagfx: filterNum, fxArg, val");
 
@@ -938,7 +938,7 @@
 			if(aZ.notNil, {
 				aZ.setFxArg(num1, str2, num2);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg, val");
 
@@ -946,7 +946,7 @@
 			if(aZ.notNil, {
 				aZ.lagFxArg(num1, str2, num2);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "lagfx: filterNum, fxArg, val");
 
@@ -954,7 +954,7 @@
 			if(aZ.notNil, {
 				aZ.setFxArg(num1, arr1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg, val");
 
@@ -962,7 +962,7 @@
 			if(aZ.notNil, {
 				aZ.lagFxArg(num1, arr1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "lagfx: filterNum, fxArg, val");
 	}
@@ -992,7 +992,7 @@
 					});
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -1024,7 +1024,7 @@
 					});
 				}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -1045,7 +1045,7 @@
 					});
 				}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -1076,7 +1076,7 @@
 					});
 				}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -1109,7 +1109,7 @@
 					});
 				}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -1136,7 +1136,7 @@
 					});
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg");
 
@@ -1157,7 +1157,7 @@
 					});
 				}
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxgetlag: trackType, trackNum, fxArg");
 
@@ -1173,10 +1173,10 @@
 						aZ.getFilterKeys(filterTag, \pairs).postln;
 					});
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -1192,10 +1192,10 @@
 						aZ.getFilterKeys(filterTag, \pairs).postln;
 					});
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -1216,10 +1216,10 @@
 						});
 					});
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -1241,10 +1241,10 @@
 						});
 					});
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -1260,10 +1260,10 @@
 						aZ.getFilterKeys(filterTag, \lags).postln;
 					});
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsetlag: mixTrackNum, filter");
 
@@ -1279,10 +1279,10 @@
 						aZ.getFilterKeys(filterTag, \lags).postln;
 					});
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsetlag: mixTrackNum, filter");
 
@@ -1294,7 +1294,7 @@
 					aZ.getFilterKeys(filterTag, \pairs).postln;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "getfx: filterNum");
 
@@ -1311,7 +1311,7 @@
 					});
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "getfx: filterNum");
 
@@ -1329,7 +1329,7 @@
 					});
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "getfx: filterNum");
 
@@ -1341,7 +1341,7 @@
 					aZ.getFilterKeys(filterTag, \lags).postln;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "getlagfx: filterNum");
 
@@ -1355,7 +1355,7 @@
 					aZ.getSpec(filterTag, thisArg).radpostwarn;
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxgetspec: trackType, trackNum, fxArg");
 
@@ -1368,7 +1368,7 @@
 					aZ.getSpec(filterTag, str3).radpostwarn;
 				};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg, modType");
 
@@ -1383,7 +1383,7 @@
 				thisArg = Assemblage.paramKeys(Ndef(filterTag))[num3-1];
 				aZ.getSpec(filterTag, thisArg).radpostwarn;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxgetset: trackType, trackNum, slotNum, fxArg");
 
@@ -1397,7 +1397,7 @@
 				filterTag = aZ.findFilterTag(trackType, num1, num2);
 				aZ.getSpec(filterTag, str3).radpostwarn;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxgetset: trackType, trackNum, slotNum, fxArg");
 
@@ -1412,10 +1412,10 @@
 					thisArg = Assemblage.paramKeys(Ndef(filterTag))[num3-1];
 					aZ.getSpec(filterTag, thisArg).radpostwarn;
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxgetset: mixTrackNum, filter");
 
@@ -1429,10 +1429,10 @@
 					filterTag = aZ.findFilterTag(thisArr[0].asSymbol, thisArr[1], num2);
 					aZ.getSpec(filterTag, str2).radpostwarn;
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxgetset: mixTrackNum, filter");
 
@@ -1443,7 +1443,7 @@
 				thisArg = Assemblage.paramKeys(Ndef(filterTag))[num2-1];
 				aZ.getSpec(filterTag, thisArg).radpostwarn;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "getfxspec: filterNum, fxArg");
 
@@ -1453,7 +1453,7 @@
 				filterTag = aZ.filters[num1-1][0];
 				aZ.getSpec(filterTag, str2).radpostwarn;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "getfxspec: filterNum, fxArg");
 	}
@@ -1474,7 +1474,7 @@
 				{str2 == 'm'} {aZ.modFxTrack(\master, 1, num1, num2, modArgs[0], modArgs[1],
 					modifier: modifier);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, fxArg, modType");
 
@@ -1491,7 +1491,7 @@
 				{str2 == 'm'} {aZ.modFxTrack(\master, 1, num1, str3, modArgs[0], modArgs[1],
 					modifier: modifier);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackSlot, fxArg, modType");
 
@@ -1509,7 +1509,7 @@
 					modifier: modifier);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, slotNum, fxArg, modType");
 
@@ -1530,7 +1530,7 @@
 				);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: trackType, trackNum, slotNum, fxArg, modType");
 
@@ -1547,10 +1547,10 @@
 						modifier: modifier
 					);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -1566,10 +1566,10 @@
 					aZ.modFxTrack(thisArr[0].asSymbol, thisArr[1], num2, str2, modArgs[0], modArgs[1],
 						modifier: modifier);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxset: mixTrackNum, filter");
 
@@ -1580,7 +1580,7 @@
 				if(HIDMap.getHIDType(modArgs[0]).notNil, {modifier = \hid}, {modifier = \mod});
 				aZ.modFx(num1, num2, modArgs[0], modArgs[1], modifier: modifier);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg, mod");
 
@@ -1591,7 +1591,7 @@
 				if(HIDMap.getHIDType(modArgs[0]).notNil, {modifier = \hid}, {modifier = \mod});
 				aZ.modFx(num1, str2, modArgs[0], modArgs[1], modifier: modifier);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg, mod");
 
@@ -1603,7 +1603,7 @@
 				{str2 == 'b'} {aZ.getFxMod(\bus, 1, num1, num2).radpostwarn;}
 				{str2 == 'm'} {aZ.getFxMod(\master, 1, num1, num2).radpostwarn;};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackSlot, arg");
 
@@ -1614,7 +1614,7 @@
 				{str2 == 'b'} {aZ.getFxMod(\bus, 1, num1, str3).radpostwarn;}
 				{str2 == 'm'} {aZ.getFxMod(\master, 1, num1, str3).radpostwarn;};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackSlot, arg");
 
@@ -1625,7 +1625,7 @@
 				{str2 == 'b'} {aZ.getFxMod(\bus, num1, num2, num3).radpostwarn;}
 				{str2 == 'm'} {aZ.getFxMod(\master, 1, num2, num3).radpostwarn;};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1636,7 +1636,7 @@
 				{str2 == 'b'} {aZ.getFxMod(\bus, num1, num2, str3).radpostwarn;}
 				{str2 == 'm'} {aZ.getFxMod(\master, 1, num2, str3).radpostwarn;};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1649,10 +1649,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.getFxMod(thisArr[0].asSymbol, thisArr[1], num2, 1).radpostwarn;
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1665,10 +1665,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.getFxMod(thisArr[0].asSymbol, thisArr[1], num2, num3).radpostwarn;
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1681,10 +1681,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.getFxMod(thisArr[0].asSymbol, thisArr[1], num2, str2).radpostwarn;
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1694,7 +1694,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.getFxMod(filterKey[0], filterKey[1], filterKey[1], num2).radpostwarn;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg");
 
@@ -1704,7 +1704,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.getFxMod(filterKey[0], filterKey[1], filterKey[1], str2).radpostwarn;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg");
 
@@ -1715,7 +1715,7 @@
 				{str2 == 'b'} {aZ.setFxMod(\bus, 1, num1, num2, arr1);}
 				{str2 == 'm'} {aZ.setFxMod(\master, 1, num1, num2, arr1);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackSlot, arg");
 
@@ -1726,7 +1726,7 @@
 				{str2 == 'b'} {aZ.setFxMod(\bus, 1, num1, str3, arr1);}
 				{str2 == 'm'} {aZ.setFxMod(\master, 1, num1, str3, arr1);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackSlot, arg");
 
@@ -1737,7 +1737,7 @@
 				{str2 == 'b'} {aZ.setFxMod(\bus, num1, num2, num3, arr1);}
 				{str2 == 'm'} {aZ.setFxMod(\master, 1, num2, num3, arr1);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1748,7 +1748,7 @@
 				{str2 == 'b'} {aZ.setFxMod(\bus, num1, num2, str3, arr1);}
 				{str2 == 'm'} {aZ.setFxMod(\master, 1, num2, str3, arr1);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1761,10 +1761,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxMod(thisArr[0].asSymbol, thisArr[1], 1, num2, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1777,10 +1777,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxMod(thisArr[0].asSymbol, thisArr[1], 1, str2, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1793,10 +1793,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxMod(thisArr[0].asSymbol, thisArr[1], num2, num3, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1809,10 +1809,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.setFxMod(thisArr[0].asSymbol, thisArr[1], num2, str2, arr1);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1822,7 +1822,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.setFxMod(filterKey[0], filterKey[1], num2, num3, arr1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg");
 
@@ -1832,7 +1832,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.setFxMod(filterKey[0], filterKey[1], num2, str2, arr1);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg");
 
@@ -1843,7 +1843,7 @@
 				{str2 == 'b'} {aZ.unmodFxTrack(\bus, 1, num1, num2);}
 				{str2 == 'm'} {aZ.unmodFxTrack(\master, 1, num1, num2);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackSlot, arg");
 
@@ -1854,7 +1854,7 @@
 				{str2 == 'b'} {aZ.unmodFxTrack(\bus, 1, num1, str3);}
 				{str2 == 'm'} {aZ.unmodFxTrack(\master, 1, num1, str3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackSlot, arg");
 
@@ -1865,7 +1865,7 @@
 				{str2 == 'b'} {aZ.unmodFxTrack(\bus, num1, num2, num3);}
 				{str2 == 'm'} {aZ.unmodFxTrack(\master, 1, num2, num3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1876,7 +1876,7 @@
 				{str2 == 'b'} {aZ.unmodFxTrack(\bus, num1, num2, str3);}
 				{str2 == 'm'} {aZ.unmodFxTrack(\master, 1, num2, str3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1887,7 +1887,7 @@
 				{str2 == 'b'} {aZ.unmodFxTrack(\bus, 1, num1, str3, num3);}
 				{str2 == 'm'} {aZ.unmodFxTrack(\master, 1, num1, str3, num3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackSlot, arg");
 
@@ -1898,7 +1898,7 @@
 				{str2 == 'b'} {aZ.unmodFxTrack(\bus, num1, num2, num3, num4);}
 				{str2 == 'm'} {aZ.unmodFxTrack(\master, 1, num2, num3, num4);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1909,7 +1909,7 @@
 				{str2 == 'b'} {aZ.unmodFxTrack(\bus, num1, num2, str3, num3);}
 				{str2 == 'm'} {aZ.unmodFxTrack(\master, 1, num2, str3, num3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "modfxset: trackType, trackNum, trackSlot, arg");
 
@@ -1922,10 +1922,10 @@
 		if(thisArr[1].isNil, {thisArr[1] = 1});
 		aZ.unmodFxTrack(thisArr[0].asSymbol, thisArr[1], 1, num2);
 		}, {
-		"track not found".warn;
+		"track not found".radwarn;
 		});
 		}, {
-		"could not find assemblage".warn;
+		"could not find assemblage".radwarn;
 		});
 		}, "modfxset: mixTrackNum, trackSlot, arg");
 
@@ -1938,10 +1938,10 @@
 		if(thisArr[1].isNil, {thisArr[1] = 1});
 		aZ.unmodFxTrack(thisArr[0].asSymbol, thisArr[1], 1, str2);
 		}, {
-		"track not found".warn;
+		"track not found".radwarn;
 		});
 		}, {
-		"could not find assemblage".warn;
+		"could not find assemblage".radwarn;
 		});
 		}, "modfxset: mixTrackNum, trackSlot, arg");*/
 
@@ -1951,7 +1951,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.unmodFxTrack(filterKey[0], filterKey[1], filterKey[1], num2);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxunmod: filterNum, fxArg");
 
@@ -1961,7 +1961,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.unmodFxTrack(filterKey[0], filterKey[1], filterKey[1], str2);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxunmod: filterNum, fxArg");
 
@@ -1974,10 +1974,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.unmodFxTrack(thisArr[0].asSymbol, thisArr[1], num2, num3);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "unmodfx: mixTrackNum, trackSlot, arg");
 
@@ -1990,10 +1990,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.unmodFxTrack(thisArr[0].asSymbol, thisArr[1], num2, str2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "unmodfx: mixTrackNum, trackSlot, arg");
 
@@ -2006,10 +2006,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.unmodFxTrack(thisArr[0].asSymbol, thisArr[1], num2, num3, num4);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "unmodfx: mixTrackNum, trackSlot, arg");
 
@@ -2022,10 +2022,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.unmodFxTrack(thisArr[0].asSymbol, thisArr[1], num2, str2, num3);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "unmodfx: mixTrackNum, trackSlot, arg");
 
@@ -2035,7 +2035,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.unmodFxTrack(filterKey[0], filterKey[1], filterKey[1], num2, num3);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg");
 	}
@@ -2060,7 +2060,7 @@
 				filterKey = aZ.convFilterTag(aZ.filters[num1-1][0]);
 				aZ.unmodFxTrack(filterKey[0], filterKey[1], filterKey[1], str2, num2);
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "setfx: filterNum, fxArg");
 
@@ -2075,7 +2075,7 @@
 				var words = Radicles.prLoadWords("fxload", rest);
 				case
 				{ words.isNil } { nil }
-				{ aZ.isNil } { "could not find assemblage".warn }
+				{ aZ.isNil } { "could not find assemblage".radwarn }
 				{str2 == 't'} {aZ.loadFxTrackPreset(\track, num1, 1, str3, words[\time], words[\shape]);}
 				{str2 == 'b'} {aZ.loadFxTrackPreset(\bus, num1, 1, str3, words[\time], words[\shape]);}
 				{str2 == 'm'} {aZ.loadFxTrackPreset(\master, 1, num1, str3, words[\time], words[\shape]);};
@@ -2085,7 +2085,7 @@
 				var words = Radicles.prLoadWords("fxload", rest);
 				case
 				{ words.isNil } { nil }
-				{ aZ.isNil } { "could not find assemblage".warn }
+				{ aZ.isNil } { "could not find assemblage".radwarn }
 				{str2 == 't'} {aZ.loadFxTrackPreset(\track, num1, num2, str3, words[\time], words[\shape]);}
 				{str2 == 'b'} {aZ.loadFxTrackPreset(\bus, num1, num2, str3, words[\time], words[\shape]);}
 				{str2 == 'm'} {aZ.loadFxTrackPreset(\master, 1, num2, str3, words[\time], words[\shape]);};
@@ -2095,7 +2095,7 @@
 				var trackArr, thisArr, words = Radicles.prLoadWords("fxload", rest);
 				case
 				{ words.isNil } { nil }
-				{ aZ.isNil } { "could not find assemblage".warn }
+				{ aZ.isNil } { "could not find assemblage".radwarn }
 				{
 					trackArr = aZ.mixTrackNames.collect{|item| item.asString.divNumStr};
 					if(num1 <= (trackArr.size), {
@@ -2103,7 +2103,7 @@
 						if(thisArr[1].isNil, {thisArr[1] = 1});
 						aZ.loadFxTrackPreset(thisArr[0].asSymbol, thisArr[1], 1, str2, words[\time], words[\shape]);
 					}, {
-						"track not found".warn;
+						"track not found".radwarn;
 					});
 				};
 			}, "fxload: mixTrackNum, preset (slot 1)" ++ post);
@@ -2112,7 +2112,7 @@
 				var trackArr, thisArr, words = Radicles.prLoadWords("fxload", rest);
 				case
 				{ words.isNil } { nil }
-				{ aZ.isNil } { "could not find assemblage".warn }
+				{ aZ.isNil } { "could not find assemblage".radwarn }
 				{
 					trackArr = aZ.mixTrackNames.collect{|item| item.asString.divNumStr};
 					if(num1 <= (trackArr.size), {
@@ -2120,7 +2120,7 @@
 						if(thisArr[1].isNil, {thisArr[1] = 1});
 						aZ.loadFxTrackPreset(thisArr[0].asSymbol, thisArr[1], num2, str2, words[\time], words[\shape]);
 					}, {
-						"track not found".warn;
+						"track not found".radwarn;
 					});
 				};
 			}, "fxload: mixTrackNum, slot, preset" ++ post);
@@ -2136,7 +2136,7 @@
 						filterTagArr[2], str2);
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "load: filterNum, preset");
 
@@ -2153,7 +2153,7 @@
 				{str2 == 'b'} {aZ.writeFxTrackPreset(\bus, num1, 1, str3);}
 				{str2 == 'm'} {aZ.writeFxTrackPreset(\master, 1, num1, str3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: trackType, slot, preset");
 
@@ -2164,7 +2164,7 @@
 				{str2 == 'b'} {aZ.writeFxTrackPreset(\bus, num1, num2, str3);}
 				{str2 == 'm'} {aZ.writeFxTrackPreset(\master, 1, num2, str3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: trackType, trackNum, slot");
 
@@ -2177,10 +2177,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.writeFxTrackPreset(thisArr[0].asSymbol, thisArr[1], 1, str2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: mixTrackNum, slot1, preset");
 
@@ -2193,10 +2193,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.writeFxTrackPreset(thisArr[0].asSymbol, thisArr[1], num2, str2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: mixTrackNum, slot, preset");
 
@@ -2210,7 +2210,7 @@
 						filterTagArr[2], str2);
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "save: filterNum, preset");
 
@@ -2230,7 +2230,7 @@
 				{str2 == 'b'} {aZ.fxTrackLags(\bus, num1, 1, num2);}
 				{str2 == 'm'} {aZ.fxTrackLags(\master, 1, num1, num2);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: trackType, slot, preset");
 
@@ -2241,7 +2241,7 @@
 				{str2 == 'b'} {aZ.fxTrackLags(\bus, num1, num2, num3);}
 				{str2 == 'm'} {aZ.fxTrackLags(\master, 1, num2, num3);};
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: trackType, trackNum, slot");
 
@@ -2254,10 +2254,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.fxTrackLags(thisArr[0].asSymbol, thisArr[1], 1, num2);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: mixTrackNum, slot1, preset");
 
@@ -2270,10 +2270,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.fxTrackLags(thisArr[0].asSymbol, thisArr[1], num2, num3);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "fxsave: mixTrackNum, slot, preset");
 	}
@@ -2291,7 +2291,7 @@
 						filterTagArr[2], num2);
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "save: filterNum, preset");
 
@@ -2305,14 +2305,14 @@
 			{str2 == 't'} {[\track, num1]}
 			{str2 == 'b'} {[\bus, num1]}
 			{str2 == 'm'} {[\master, 1]}
-			{ ("csload/cssave: t, b or m, not " ++ str2).warn; nil };
+			{ ("csload/cssave: t, b or m, not " ++ str2).radwarn; nil };
 		};
 		mixOf = {|num1|
 			var trackArr = aZ.mixTrackNames.collect{|item| item.asString.divNumStr}, thisArr;
 			if(num1 <= trackArr.size and: { num1 >= 1 }, {
 				thisArr = trackArr[num1-1];
 				[thisArr[0].asSymbol, thisArr[1] ? 1]
-			}, { "track not found".warn; nil });
+			}, { "track not found".radwarn; nil });
 		};
 		save = {|strip, name| strip !? { RadUnit.saveChainPreset(strip[0], strip[1], name, az: aZ) } };
 		load = {|strip, name, rest|
@@ -2332,28 +2332,28 @@
 		Radicles.prLoadExtras(1).do{|extra|
 			var post = " [time] [xfade|glide|none]";
 			cW.add(\csload, [\str, \str, \str] ++ extra, {|str1, str2, str3 ... rest|
-				if(aZ.notNil, { load.(stripOf.(str2, 1), str3, rest) }, { "could not find assemblage".warn });
+				if(aZ.notNil, { load.(stripOf.(str2, 1), str3, rest) }, { "could not find assemblage".radwarn });
 			}, "csload: trackType, presetName" ++ post);
 
 			cW.add(\csload, [\str, \str, \num, \str] ++ extra, {|str1, str2, num1, str3 ... rest|
-				if(aZ.notNil, { load.(stripOf.(str2, num1), str3, rest) }, { "could not find assemblage".warn });
+				if(aZ.notNil, { load.(stripOf.(str2, num1), str3, rest) }, { "could not find assemblage".radwarn });
 			}, "csload: trackType, trackNum, presetName" ++ post);
 
 			cW.add(\csload, [\str, \num, \str] ++ extra, {|str1, num1, str2 ... rest|
-				if(aZ.notNil, { load.(mixOf.(num1), str2, rest) }, { "could not find assemblage".warn });
+				if(aZ.notNil, { load.(mixOf.(num1), str2, rest) }, { "could not find assemblage".radwarn });
 			}, "csload: mixTrackNum, preset" ++ post);
 		};
 
 		cW.add(\cssave, [\str, \str, \str], {|str1, str2, str3|
-			if(aZ.notNil, { save.(stripOf.(str2, 1), str3) }, { "could not find assemblage".warn });
+			if(aZ.notNil, { save.(stripOf.(str2, 1), str3) }, { "could not find assemblage".radwarn });
 		}, "cssave: [trackType, presetName]");
 
 		cW.add(\cssave, [\str, \str, \num, \str], {|str1, str2, num1, str3|
-			if(aZ.notNil, { save.(stripOf.(str2, num1), str3) }, { "could not find assemblage".warn });
+			if(aZ.notNil, { save.(stripOf.(str2, num1), str3) }, { "could not find assemblage".radwarn });
 		}, "cssave: [trackType, trackNum, presetName]");
 
 		cW.add(\cssave, [\str, \num, \str], {|str1, num1, str2|
-			if(aZ.notNil, { save.(mixOf.(num1), str2) }, { "could not find assemblage".warn });
+			if(aZ.notNil, { save.(mixOf.(num1), str2) }, { "could not find assemblage".radwarn });
 		}, "cssave: mixTrackNum, preset");
 
 		cW.add(\csfree, [\str, \str], {|str1, str2|
@@ -2364,7 +2364,7 @@
 				{str2 == 'm'} {aZ.removeTrackFilters(\master, 1);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "csfree: [trackType]");
 
@@ -2376,7 +2376,7 @@
 				{str2 == 'm'} {aZ.removeTrackFilters(\master, 1);}
 				;
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "cssave: [trackType, trackNum, presetName]");
 
@@ -2389,10 +2389,10 @@
 					if(thisArr[1].isNil, {thisArr[1] = 1});
 					aZ.removeTrackFilters(thisArr[0].asSymbol, thisArr[1]);
 				}, {
-					"track not found".warn;
+					"track not found".radwarn;
 				});
 			}, {
-				"could not find assemblage".warn;
+				"could not find assemblage".radwarn;
 			});
 		}, "cssave: mixTrackNum, slot1, preset");
 	}

@@ -11,7 +11,7 @@ PostWindow : Radicles {var text, <>megaString, <>time=0.1, <>deviation=0.01, win
 		qpalette ?? {qpalette = QPalette.dark; backgroundColor = Color.black};
 
 		if(window.isNil, {
-			"You must provide a window as first argument, otherwise use the .window class method".warn;
+			"You must provide a window as first argument, otherwise use the .window class method".radwarn;
 		}, {
 			text = TextView(window.asView, bounds).focus(true);
 			text.font_(font).palette_(qpalette).background_(backgroundColor);

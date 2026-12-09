@@ -1,12 +1,12 @@
 >> t rmv
 == radpost ==
-(none)
+// !! Command not Found: t rmv
 == radpostcont ==
 (none)
 
 >> t rmvn 1
 == radpost ==
-(none)
+// !! Command not Found: t rmvn
 == radpostcont ==
 (none)
 

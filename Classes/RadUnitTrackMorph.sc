@@ -38,10 +38,17 @@
 		var morph = this.prTrackMorphs[name.asSymbol];
 		if(morph.notNil, {
 			morph[\routine].stop;
-			morph[\subs].do{|sub| sub.stop };
+			RadTurn.stopped(morph[\routine]);
+			morph[\subs].do{|sub| sub.stop; RadTurn.stopped(sub) };
 			morph[\restore].value;
 			trackMorphs.removeAt(name.asSymbol);
 		});
+	}
+
+	// every load running on the mixer stops (the mixer is going: asm kill)
+	*prStopMixerLoads {|az|
+		this.prTrackMorphs.keys.asArray.do{|name| this.prStopTrackMorph(name) };
+		az !? { az.prStopAllMorphs };
 	}
 
 	// the volume set by the performer on a strip while its whole-track
@@ -77,7 +84,7 @@
 		time = (time ?? { Radicles.ownFade(name) } ? 0).max(0);
 		shape = (shape ?? { track[\morphShape] } ? \xfade).asSymbol;
 		if([\xfade, \glide, \none].includes(shape).not, {
-			("tload: shape is xfade, glide or none, not " ++ shape).warn; ^false });
+			("tload: shape is xfade, glide or none, not " ++ shape).radwarn; ^false });
 		if(shape == \none or: { time == 0 }, {
 			{
 				Radicles.guard("tload " ++ name, action, {
@@ -85,7 +92,7 @@
 					this.applyTrack(type, num, track, nosrc, nofx, az);
 					action.();
 				});
-			}.fork(AppClock);
+			}.radfork(AppClock);
 			^true
 		});
 		//a track that ends, or starts, with no source fades as a whole
@@ -98,12 +105,14 @@
 						this.prTrackMorphs[name] !? {|morph| morph[\restore].value; trackMorphs.removeAt(name) };
 						action.();
 					}, { this.prFadeWholeTrack(whole, type, num, track, time, nofx, action, az) });
-				}.fork(AppClock);
+				}.radfork(AppClock);
 				^true
 			});
 		});
 		{
 			var routine = thisThread, restores = List.new, subs = List.new, atEnd = List.new, current, left = [], morph;
+			//the loads it is made of do not end the command's turn (RadTurn)
+			var turnHeld = RadTurn.hold;
 			//a load that fails part way (5a) says so, puts the times and fade
 			//times back, and still calls back
 			Radicles.guard("tload " ++ name, {
@@ -133,7 +142,7 @@
 				var chainBuilt = false, waited = 0;
 				az.morphChain(type, num, track[\chain] ? (fx: ()), time, shape, quiet: true, built: { chainBuilt = true });
 				while({ chainBuilt.not and: { waited < (time + 10) } }, { 0.05.wait; waited = waited + 0.05 });
-				if(chainBuilt.not, { ("tload " ++ name ++ ": the effects were not ready in time").warn });
+				if(chainBuilt.not, { ("tload " ++ name ++ ": the effects were not ready in time").radwarn });
 			});
 			// the source
 			if(nosrc.not and: { kind == \track } and: { track[\source].notNil }, {
@@ -145,9 +154,11 @@
 			if(kind != \master, {
 				left = left ++ this.prGlideSends(type, num, track[\sends] ? (), time, restores, atEnd, az);
 			});
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
-			if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).warn });
+			if(left.notEmpty, { ("tload " ++ name ++ ": left out " ++ left.join("; ")).radwarn });
+			//built: the next command does not wait for the glide
+			RadTurn.built(turnHeld);
 			time.wait;
 			// removed sends go; mute: on at the end; output: off at the end
 			atEnd.do(_.value);
@@ -159,11 +170,11 @@
 				restores.do(_.value);
 				trackMorphs.removeAt(name);
 			});
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 			action.();
 			});
-		}.fork(AppClock);
+		}.radfork(AppClock);
 		^true
 	}
 
@@ -216,6 +227,9 @@
 		morph = (routine: routine, subs: [], restore: { restores.do(_.value) });
 		this.prTrackMorphs[name] = morph;
 		current = this.readStrip(name, az);
+		//(the volume there was before the fade-out, for a chain load that
+		//stops this load while the track is on its way to silence)
+		morph[\volumeBefore] = (before !? {|m| if(m[\silentAt].notNil, { m[\volumeBefore] }) }) ? current[\volume];
 		//a modulator on the volume goes first: the fade sets the volume itself
 		(current[\mods] ? ())[\volume] !? { ModMap.unmap(Ndef(key), \volume, current[\volume]) };
 		//the preset with a silent volume; its own volume (and a modulator on
@@ -230,6 +244,9 @@
 			going = (this.readInput(name, az) ? []).select{|k| this.isBlockTag(k) };
 			if(nofx.not, { going = going ++ (az.filters ? []).collect(_[0]).select{|tag| az.filterTagOnStrip(tag, type, num) } });
 			tail = (going.collect{|k| Radicles.ownFade(k) } ++ [Radicles.ownFade(name)]).maxItem;
+			//the fade-out comes before anything is built: other commands
+			//do not wait for it, and the load takes a turn again to build
+			RadTurn.pause;
 			case
 			//nothing to fade when the track is muted
 			{ current[\mute] == 1 } { }
@@ -240,6 +257,7 @@
 			}
 			//or already silent
 			{ current[\volume] != -inf } { fade.(-inf) };
+			RadTurn.resume("tload " ++ name);
 			apply.();
 			//what was removed has gone before the volume comes back
 			(tail + latency).wait;
@@ -249,13 +267,15 @@
 			//stopped, or an effect's tail, may still sound, and a cut clicks
 			if(current[\volume] != -inf, { az.setVolume(type, num, -inf, 0.1); 0.15.wait });
 			apply.();
-			Server.default.sync;
+			Radicles.sync(Server.default);
 			latency.wait;
+			//built: the next command does not wait for the fade-in
+			RadTurn.built;
 			if(volume != -inf, { fade.(volume) });
 			if(volMod.notNil, { this.prApplyStripValues(type, num, track, az) });
 		});
 		if(this.prTrackMorphs[name] === morph, { trackMorphs.removeAt(name) });
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		{ az.mixWinBool({ az.refreshMixGUI }); az.refreshFunc }.defer;
 		action.();
 	}
@@ -307,7 +327,7 @@
 					Radicles.holdFade(tag, time);
 					restores.add({ Radicles.releaseFade(tag) });
 					if(this.applyBlock(block, unit, anyDef: true), {
-						Server.default.sync;
+						Radicles.sync(Server.default);
 						{ az.updateSourceWin(tag) }.defer;
 					}, {
 						left = left.add("block " ++ block ++ ": source " ++ unit[\def] ++ " not loaded");
@@ -422,7 +442,7 @@
 					cond.test = false;
 					az.bus(num, busNum.(bus), -inf, type, { cond.test = true; cond.signal });
 					Radicles.await(cond, "making a send");
-					Server.default.sync;
+					Radicles.sync(Server.default);
 				});
 				keys = this.prSendKeys(type, num, busNum.(bus), az);
 				cur = this.readSends(name, az) !? {|s| s[bus] } ? ();
@@ -449,7 +469,7 @@
 				});
 			};
 		};
-		Server.default.sync;
+		Radicles.sync(Server.default);
 		^left
 	}
 }

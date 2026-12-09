@@ -70,7 +70,7 @@ ModMap : Radicles {
 		if((modNodes.isNil).or(modNodes.isEmpty).not, {
 			this.unmap(modNodes[index][1], modNodes[index][2]);
 		}, {
-			"no maps left".warn;
+			"no maps left".radwarn;
 		});
 	}
 
@@ -97,7 +97,7 @@ ModMap : Radicles {
 			ndef = compile.radcode;
 			ndef.fadeTime = fadeTime;
 		}, {
-			"Control File not Found".warn;
+			"Control File not Found".radwarn;
 		});
 		^ndef;
 	}
@@ -182,11 +182,11 @@ ModMap : Radicles {
 					}, {
 						unmap = unmap.add(false);
 					});
-					server.sync;
+					Radicles.sync(server);
 				};
 			});
 			action.(resultArr);
-		}.fork;
+		}.radfork;
 	}
 
 }
