@@ -1,9 +1,10 @@
 # Working as a team (proposal)
 
-Status: **draft, 9 Dec 2026.** Federico's nine decisions of 9 Dec are
-recorded below; the questions at the end are still open. Nothing in
-`CLAUDE.md` or the other documents changes until he approves this note.
-Model: Fable.
+Status: **decided, 9 Dec 2026, for a two-week trial** (from 10 Dec; a
+review on 24 Dec). Federico answered every question on 9 Dec; his answers
+are recorded below. `CLAUDE.md` and the other documents are rewritten to
+match in a separate pull request, which he reads before it is merged.
+Model: Fable wrote the proposal; Opus recorded the answers.
 
 ## Why
 
@@ -214,25 +215,24 @@ remembered.
 Also agreed: the out-of-date parts of the documents are rewritten to match
 (the table above).
 
-## Still open: questions for Federico
+Also decided on 9 Dec, on the questions the proposal left open:
 
-1. **A trial.** Two weeks of working this way, then we look at what worked
-   and change this note? (Recommended.)
-2. **How many sessions at once?** Recommended: at most three building at a
-   time (one main line, one side line, one prototype) plus the lead, until
-   we have seen a week's usage.
-3. **The first side line and the first prototype.** Recommended: library
-   files (one file per unit) as the side line, with its design note first;
-   points as the prototype. Or name others.
-4. **The Mac's time slot:** a usual time, so the morning only needs to say
-   when it differs?
-5. **Where the evening report lives:** in the conversation only, or also
-   kept as a file (`docs/daily/2026-12-10.md`)? Recommended: also a file, so
-   a day he skips is not lost and any session can read what was tried.
-   The repository is public, so the file would be too.
-6. **Days he is away.** Recommended: the team works from the last approved
-   list and the plan, builds nothing that needs a decision, and the evening
-   lists add up.
-7. **Reverting.** If he tries something in the evening and does not want
-   it, may the lead revert it in `dev` at once, on his word, without a
-   design note? (Recommended: yes.)
+10. **A two-week trial,** then a short review (pace, cost, what went wrong,
+    what he missed) and this note is changed.
+11. **At most three sessions building at once** (one main line, one side
+    line, one prototype), plus the lead and short reviewer sessions; raised
+    once a week's usage has been seen.
+12. **The first side line is library files,** one file per unit, starting
+    with its design note (from `design/draft-library-files.md`). **The
+    first prototype is points.**
+13. **The dev Mac's time is overnight:** Mac-only tests run after the
+    evening report, with the Mac kept awake; their results are in the
+    morning list. The morning says so only when it differs.
+14. **The evening report is also kept as a file,** `docs/daily/<date>.md`,
+    written knowing that the repository is public.
+15. **Days he is away:** the team carries on from the last approved list
+    and the plan, builds nothing that needs a new decision, and the
+    evening lists add up until he is back.
+16. **Reverting:** when he tries something and does not want it, he says
+    so and the lead takes it out of `dev` the next morning, with a line in
+    `docs/decisions.md`; the idea goes back to ideation.
