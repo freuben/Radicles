@@ -289,7 +289,8 @@
 		{ ~radTnOthers.any{|cmd| cmd != "vol t 1 sin" } } { "waiting after the others: " ++ ~radTnOthers.cs }
 		{ (ModMap.modNodes ? []).isEmpty } { "the modulator was not made" }
 		{ Ndef(\track2).nodeMap.at(\volume) != -9 } { "the line of values was not run: " ++ Ndef(\track2).nodeMap.at(\volume) }
-		{ (Radicles.problems ? []).notEmpty } { "said: " ++ Radicles.problems.first }
+		//(modvol was typed before the modulator was made: that is said)
+		{ (Radicles.problems ? []).any{|said| said != "no modulation in this track" } } { "said: " ++ Radicles.problems.cs }
 		{ true }
 	},
 	snapshot: false
