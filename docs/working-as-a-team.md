@@ -1,0 +1,238 @@
+# Working as a team (proposal)
+
+Status: **draft, 9 Dec 2026.** Federico's nine decisions of 9 Dec are
+recorded below; the questions at the end are still open. Nothing in
+`CLAUDE.md` or the other documents changes until he approves this note.
+Model: Fable.
+
+## Why
+
+Federico, 9 Dec: development feels slow, and he has become the bottleneck.
+He wants to work as CTO and artistic director with a team, not with one
+developer: ideation, testing in rehearsal and performance, and two contacts
+in a working day, one at its start and one towards its end.
+
+Where the time went on 9 Dec, as an example:
+
+- Six pull requests waited for him and were merged by hand, in order.
+  Because anything a performer sees waited for him, they were stacked on
+  each other, and the stack gave merge conflicts.
+- The whole test suite takes an hour in the cloud.
+- One session did everything, one piece after another, and the strongest
+  model did the mechanical work too.
+- Questions reached him one at a time.
+
+## What stays as it is
+
+- Federico decides the vision, the names, the syntax and how Radicles
+  behaves. Only the time of asking changes.
+- `master` is his. Releases, tags, the performance Mac and the days before a
+  gig are as they are in `CLAUDE.md`.
+- Nothing a performer types changes without his agreement. New behaviour
+  comes with tests that fail without it.
+- Nothing is built from an idea that is still being explored.
+
+## The working day
+
+**Morning (Federico and the lead).**
+
+- Ideation on whatever he brings.
+- The lead shows the day's list: each piece of work, its line (see below),
+  its model, and the decisions it needs, each with a recommended answer.
+- **What he approves on that list is the go-ahead for the day.** His answers
+  to its questions count as go-ahead too. Anything not on the list is still
+  ideation.
+- He names the time the dev Mac is free for tests that need it.
+
+**During the day (the team).**
+
+- No interruptions. A session that meets a decision that is his writes the
+  question on the evening list, with a recommended answer, and takes other
+  work. The one exception: something is broken on `master` or on his Mac.
+- Each piece of work has its own session, its own branch and its own copy of
+  the code. Tests run in the cloud.
+- The team merges into `dev` (see "Merging into `dev`").
+
+**Evening (the lead's report).** One message, in this order:
+
+1. **Try this:** one list for the whole day, in an order that plays through,
+   about ten minutes, saying what he should hear or see. The dev Mac's
+   checkout is on `dev`: one recompile, one pass. A day he skips carries
+   over into the next list.
+2. **Merged today:** one line each, in plain language.
+3. **Decisions for tomorrow:** grouped, each with a recommended answer.
+4. **Not finished or set aside,** and why.
+5. **Prototypes:** what each showed, and what there is to hear or see.
+
+## The team
+
+| Role | Model | What it does |
+| --- | --- | --- |
+| Lead | Fable | plans the day, writes the briefs, checks results against the code and the test runs (a report is not proof), merges, writes the evening report, raises the release question |
+| Designer | Fable | design notes, and anything that changes the plan |
+| Builder | Opus by default | builds one piece from a decided note or a clear brief, test first |
+| Builder, hard engine pieces | Fable | turn-taking, anything asynchronous, the hard parts of sessions; the lead decides which pieces these are |
+| Reviewer | Fable, a fresh session | reads every change a performer sees or hears, and every engine change, before it is merged; answers the principles' checklist |
+| Chores | a smaller model | watching test runs, collecting results, copying snapshots |
+
+Rules for choosing a model:
+
+- The cheapest model whose result can be checked.
+- A piece Opus has failed twice goes up to Fable; it is not tried a third
+  time.
+- Sessions are short and start from a written brief. No session waits idle
+  for a test run.
+- Every piece of work still names its model, in the day's list and in its
+  pull request.
+
+## Three lines of work
+
+- **The main line:** step 5b (structure by name), then step 6 (sessions).
+  One piece at a time; it is the engine. 5b also makes later steps parallel:
+  anything that only reads the document (the windows as observers, the
+  protocol, the browser interface) can be built apart from the engine once
+  the document is stable.
+- **Side lines:** real development in files the main line does not touch.
+  Each has its own design note and merges into `dev`. First candidate:
+  library files, one file per unit. Side lines are chosen by the files they
+  touch: two sessions never write the same files.
+- **Prototypes:** to find out what an idea is. On `explore/<idea>` branches,
+  never merged, ending in a short note and something to hear or see. An idea
+  that is kept is rebuilt from `dev` with its note and tests. One or two at
+  a time, on topics Federico chooses or approves in the morning. Prototyping
+  points is not building points: step 8 still comes after sessions.
+
+Design notes for later steps can be drafted ahead by the designer, so his
+questions arrive in batches.
+
+**Releases.** At the end of a main-line step the lead opens the
+`dev` → `master` pull request and asks when he can rehearse. Only the next
+main-line step waits for that answer; side lines and prototypes carry on.
+
+## Merging into `dev`
+
+The team merges a pull request into `dev` when all of these hold:
+
+1. It follows a decided design note, the morning list, or is a fix.
+2. The whole suite has passed in the cloud on its last commit.
+3. A fresh reviewer session has read it, if a performer would see or hear
+   the change or it touches the engine, and what the reviewer found is
+   acted on or written down.
+4. Every changed snapshot is intended, and the evening report says which
+   changed and why.
+5. Tests that only run on the Mac (windows) have passed in the Mac's time
+   slot, if the change touches windows.
+
+`dev` may then hold something Federico does not like when he tries it. The
+answer is a new change the next day (or a revert), not a change to `master`:
+nothing reaches `master` without him.
+
+## The dev Mac
+
+- **The main checkout is Federico's and is always on `dev`.** Sessions never
+  work in it; they work in their own copies. His uncommitted files there
+  (drafts, the review report) are never touched, and files are still staged
+  by exact name.
+- The lead updates the main checkout to the latest `dev` before the evening
+  report, when he is not running Radicles, and says that the IDE needs
+  Language > Recompile Class Library.
+- Tests run in the cloud. What needs the Mac (window tests, anything the
+  cloud cannot do) is collected and run in the time he names each morning,
+  with the Mac kept awake.
+- Cloud runs are checked every few minutes, not watched continuously (on
+  9 Dec continuous watching used up GitHub's hourly allowance).
+
+## Design notes
+
+Drafted in the repository: a file in `docs/design/` on a branch, marked as
+a draft with its open questions. His answers go into the note; merging it
+is the decision, and it gets a line in `docs/decisions.md`. The claude.ai
+Project is for talking and ideation and holds nothing that must be
+remembered.
+
+## Risks, and what answers each
+
+| Risk | Answer |
+| --- | --- |
+| Work drifts from Federico's taste (on 9 Dec, 760 changes were built from one line of an overnight list and reversed when he saw them) | behaviour is decided in the morning, before building; one evening list to try; `master` is his |
+| More is built on a wrong guess before he sees it | a session that is unsure does not build; small pull requests; a day's work, not a week's, between his looks |
+| A session says "done" and it is not | the lead checks the code and the test runs; the reviewer is a fresh session; the whole suite must pass |
+| Opus gets timing in the engine subtly wrong | test first; Fable reviews; the hardest pieces stay with Fable |
+| Two sessions change the same files | side lines are chosen by files; one writer per set of files |
+| Prototypes are built on ground that moves | they are thrown away; only the note is kept |
+| Cost: several sessions use more of the weekly allowance | Opus by default, short sessions, no waiting; the lead reports usage in the evening if it can be read; a limit on sessions at once (question below) |
+| The pace of parallel work is less than hoped | expected: about twice today's pace, not five times; the main line cannot be split much |
+
+## What has to be built first
+
+1. Each test run on its own port and results folder, so runs can overlap on
+   the Mac (in the plan since 18 Nov, not built). Opus.
+2. The cloud suite split into more parts, to bring a whole run well under
+   an hour. Opus.
+3. The main checkout put on `dev`; the copies the sessions work in set up
+   outside it. Lead.
+4. A template for a brief, and one for the evening report. Lead.
+5. The documents rewritten (next section). Lead; Federico reads the changes
+   to `CLAUDE.md` before they are merged.
+
+## What changes in which document
+
+| Document | Now | Becomes |
+| --- | --- | --- |
+| `CLAUDE.md`, How we work | Federico merges; Claude merges only when no snapshot changes | "Merging into `dev`" above |
+| | stop and ask | queue the question for the evening; never interrupt |
+| | a "yes" about behaviour is not a go-ahead | the morning list is the go-ahead |
+| | exploratory branches only when he asks | prototypes, on topics he chooses |
+| | design notes drafted in the claude.ai Project | drafted in the repository |
+| | every pull request ends with "Try this" | a pull request says in a line or two what to try; the evening report has the one list |
+| `CLAUDE.md`, Releases | checked at the start of every session; no new step before the answer | the lead checks; only the main line waits |
+| `CLAUDE.md`, Which model does what | Fable builds the engine, the document model, sessions, the parser; Opus subagents never run tests | "The team" above; builders start their own cloud runs |
+| | a second look for engine work or large changes | also for everything a performer sees or hears |
+| `CLAUDE.md`, Two Macs, Federico's Mac, Tests | all work in the one checkout; ask before a full run; never two runs at once | "The dev Mac" above; two runs at once only when each has its own port |
+| `docs/README.md` | how notes get here from claude.ai | notes are drafted here |
+| `docs/terms-of-reference.md` | Federico reviews each pull request (a step, and part of "done"); two-week cycles of one to three items, two in progress at most; a session handoff; working sessions in the claude.ai Project | the working day above; "done" means tried by him in the evening list or in rehearsal; the decision rights table stays |
+| `docs/implementation-plan.md` | one step after another; "Fable" against 5b and sessions; a Mac run before merging window changes; "Federico tries each window before it is merged" | the three lines of work; models by the team's rule; the Mac's time slot; he tries the windows in the evening list |
+| `docs/decisions.md` | the 18 Nov lines on merging and models | new lines for 9 Dec, the old ones marked as replaced |
+| `docs/status.md` | workflow points "still to discuss" | settled, with a pointer here |
+| `Tests/README.md` | a changed snapshot is approved by his merge; don't run two at once | a changed snapshot is named in the evening report; a port per run |
+
+## Decisions (Federico, 9 Dec 2026)
+
+1. The team merges everything into `dev`, after the tests and an independent
+   review of every change a performer sees. `master` stays his.
+2. A decision that is his, met in the middle of the day, is queued for the
+   evening; he is not interrupted.
+3. The morning list is the go-ahead.
+4. Prototypes are a regular part of the week, on topics he chooses.
+5. A main line, side lines and prototypes.
+6. Only the main line waits for the release answer.
+7. Opus builds; Fable leads, designs, reviews, and builds the hardest engine
+   pieces.
+8. The main checkout is his, on `dev`; Mac tests in a time he names.
+9. Design notes are drafted in the repository.
+
+Also agreed: the out-of-date parts of the documents are rewritten to match
+(the table above).
+
+## Still open: questions for Federico
+
+1. **A trial.** Two weeks of working this way, then we look at what worked
+   and change this note? (Recommended.)
+2. **How many sessions at once?** Recommended: at most three building at a
+   time (one main line, one side line, one prototype) plus the lead, until
+   we have seen a week's usage.
+3. **The first side line and the first prototype.** Recommended: library
+   files (one file per unit) as the side line, with its design note first;
+   points as the prototype. Or name others.
+4. **The Mac's time slot:** a usual time, so the morning only needs to say
+   when it differs?
+5. **Where the evening report lives:** in the conversation only, or also
+   kept as a file (`docs/daily/2026-12-10.md`)? Recommended: also a file, so
+   a day he skips is not lost and any session can read what was tried.
+   The repository is public, so the file would be too.
+6. **Days he is away.** Recommended: the team works from the last approved
+   list and the plan, builds nothing that needs a decision, and the evening
+   lists add up.
+7. **Reverting.** If he tries something in the evening and does not want
+   it, may the lead revert it in `dev` at once, on his word, without a
+   design note? (Recommended: yes.)
