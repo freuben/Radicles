@@ -1,30 +1,30 @@
 >> fade t 9 4
 == radpost ==
-(none)
+// !! Track9 not found
 == radpostcont ==
 (none)
 
 >> fade b 9 4
 == radpost ==
-(none)
+// !! Bus9 not found
 == radpostcont ==
 (none)
 
 >> fade blk 9 4
 == radpost ==
-(none)
+// !! Block not found
 == radpostcont ==
 (none)
 
 >> fade fx t 1 3 4
 == radpost ==
-(none)
+// !! No effect in this slot
 == radpostcont ==
 (none)
 
 >> fade zz 1 4
 == radpost ==
-(none)
+// !! Command not Found
 == radpostcont ==
 (none)
 

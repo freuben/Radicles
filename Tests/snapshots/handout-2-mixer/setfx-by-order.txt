@@ -18,13 +18,17 @@
 
 >> setfx 1 1 1 0.5
 == radpost ==
-(none)
+// !! setfx does not take what was typed (setfx 1 1 1 0.5). It
+//    takes: nothing | num | num arr | num num | num num num | num
+//    num str | num str num | num str str
 == radpostcont ==
 (none)
 
 >> setfx 1 1 pitchRatio 2
 == radpost ==
-(none)
+// !! setfx does not take what was typed (setfx 1 1 pitchRatio 2).
+//    It takes: nothing | num | num arr | num num | num num num |
+//    num num str | num str num | num str str
 == radpostcont ==
 (none)
 

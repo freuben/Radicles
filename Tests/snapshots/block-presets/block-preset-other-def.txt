@@ -1,6 +1,6 @@
 >> blkload 2 radtest_low
 == radpost ==
-(none)
+// !! block 2 plays noise; radtest_low is a preset for sine
 == radpostcont ==
 (none)
 
