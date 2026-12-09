@@ -21,7 +21,7 @@ CallWindow : Radicles {var <text, <>storeArr, <>storeIndex=0, <>lang, <>post=tru
 
 		if(window.isNil, {
 			("You must provide a window as first argument, " ++
-				"otherwise use the .window class method").radwarn;
+				"otherwise use the .window class method").warn; //(for whoever writes code with CallWindow, not for the performer)
 		}, {
 			callwin = window;
 			text = TextView(window.asView, bounds).focus(true);
