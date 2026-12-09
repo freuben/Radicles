@@ -6,7 +6,9 @@ index, so a decision can be found without reading a conversation.
 
 | Date | Decision | Where |
 | --- | --- | --- |
-| 8 Dec 2026 | `tlag t 4` means every track, as `vollag t 4` does. | `status.md`, Open; not yet built |
+| 9 Dec 2026 | `(a & b)` starts its parts together, as it always has; the line takes one turn as a whole. | `design/step5a-one-at-a-time.md`, PR 3 |
+| 8 Dec 2026 | 5a: the command that drops what waits is `drop`; one time limit of 10 seconds is enough (RAVE models included). | same |
+| 8 Dec 2026 | `tlag t 4` means every track, as `vollag t 4` does. | #148 |
 | 8 Dec 2026 | Whole-number parameters travel as the slider would move them, with the spec's rounding or function applied. | same |
 | 8 Dec 2026 | A warning when a library file fails to load. Library files: eventually one file per unit (design note needed, not urgent). | same; `design/draft-library-files.md` |
 | 8 Dec 2026 | `afterImprovLag` and `afterImprovLag2` keep their names for now. | RadiclesLibs #3 |
