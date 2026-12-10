@@ -1,7 +1,8 @@
 # One Mac, two versions
 
-Draft, 10 Dec 2026. The decisions of 9 Dec are recorded; the details are for
-Federico's answers. Model: Fable.
+**Decided in part, 10 Dec 2026:** the decisions of 9 Dec are recorded;
+questions 1 and 2 are answered (at the end) and pieces 1 to 4 may be built;
+questions 3 to 13 are still open and are needed before piece 6. Model: Fable.
 
 ## The problem
 
@@ -509,3 +510,19 @@ Each with a recommended answer.
 13. **Who creates the private repository:** he does, or he tells the lead
     to. *Recommended: he does (two minutes on GitHub), so its settings
     are his.*
+
+## Federico's answers (10 Dec 2026)
+
+1. **The layout: yes.** The dev folders stay where they are; the stable
+   version lives in the new `RadiclesStable` folder with its own Radicles,
+   RadiclesLibs and RadiclesFiles.
+2. **Finding the folders: next to itself,** and otherwise the places used
+   today; no settings file.
+
+Also on 10 Dec: `Radicles.version` is corrected to the release's number
+and kept in step with the tag at each release.
+
+Questions 3 to 13 are still open. They are needed from piece 6 on (the
+private repository and the set-up of each Mac); pieces 1 to 4 do not
+depend on them, apart from the name `missing` (question 7), which is
+built last of the four and waits for its answer.
