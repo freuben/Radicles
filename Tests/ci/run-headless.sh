@@ -11,6 +11,9 @@
 # different ports, e.g. RADTEST_PORT=57160 for the second: each run kills only
 # its own port's server. Never two runs in the SAME checkout: they share its
 # Tests/results folder, which is deleted at the start.
+# Two runs at once also share RadiclesLibs: library-files, library-presets and
+# preset-libraries make and remove its RadTestLib, handout-3-fx writes to its
+# UserLib. Those cases must not overlap in two runs.
 # Prints a diff for each snapshot that changed. Exit code 0 = all passed.
 set -uo pipefail
 TESTS=$(cd "$(dirname "$0")/.." && pwd)
