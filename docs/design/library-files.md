@@ -1,6 +1,8 @@
 # Library files: one file per unit
 
-Status: **Draft, 10 Dec 2026, for Federico's answers. Model: Fable.**
+Status: **Decided in part, 10 Dec 2026: questions 1 and 2 are answered (at
+the end) and pieces 1 to 5 may be built; questions 3 to 8 are still open.
+Model: Fable.**
 The first side line. It builds on Federico's draft of the same name
 (`draft-library-files.md`, 23 Nov): everything decided or observed there is
 kept. Where this note proposes something different or new it says
@@ -260,3 +262,15 @@ Each is one PR. Opus builds; a fresh Fable session reviews 2, 3 and 6
 8. **Modulators and data files** the same way later
    (`Files/Modulation/sin.scd`)? *Recommended: not now; decide after this
    has been used for a while.*
+
+## Federico's answers (10 Dec 2026)
+
+1. **The folders: `Files/Filter/pch.scd`.** `SynthDefFiles`, `SynthFiles`,
+   `SpecFiles` and `DescriptionFiles` go from a converted library.
+2. **The unit file: `(desc: "…", def: {…})` with an optional `specs:`.**
+
+Questions 3 to 8 are still open. None of them stops pieces 1 to 5; until
+they are answered the pieces follow the recommended answers (the
+converter's name, old files still read), and each can be changed before
+piece 6. Piece 6 (Main converted) waits for question 6, which gets its
+full list from piece 1.
