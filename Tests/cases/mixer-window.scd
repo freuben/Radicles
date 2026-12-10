@@ -32,10 +32,14 @@
 	Radicles.aZ.instVarAt(\stripViews) !? {|v| v[name] } !? {|v| v[key] }
 };
 // what the strips have, read from the engine
+// inMaster's text: after the first solo of a session it reads `Ndef.ar(...) * 1`
+// for an unsoloed strip, before it `Ndef.ar(...)`; the same sound, so " * 1"
+// is left out (the window half of a test runs before the solos, the other after)
 ~radStripState = {
 	var az = Radicles.aZ;
 	(mute: az.muteStates, solo: az.soloStates, rec: az.recStates,
-		off: Ndef(\master).get(\off), inMaster: Ndef(\inMaster).source.cs)
+		off: Ndef(\master).get(\off),
+		inMaster: Ndef(\inMaster).source.cs.replace(" * 1,", ",").replace(" * 1]", "]"))
 };
 // what the window shows (nil where there is no button, or it is closed:
 // after nomix the old buttons are still listed)
