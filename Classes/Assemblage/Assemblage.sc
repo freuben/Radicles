@@ -281,7 +281,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	autoAddTrack {arg type=\track, chanNum, spaceType, trackSynth, trackSpecs, action;
-		var trackInfo, insertInd;
+		var trackInfo;
 		{
 			//the new strip's record (solo, rec, output) is made with its name
 			//in addTrack: nothing kept by place has to move

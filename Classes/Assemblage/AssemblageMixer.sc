@@ -58,7 +58,9 @@
 
 	// mute is read from the strip's Ndef, which owns it
 	muteStates {
-		^mixTrackNames !? { mixTrackNames.collect{|name| Ndef(name.asSymbol).nodeMap.at(\mute) ? 0 } }
+		^mixTrackNames !? { mixTrackNames.collect{|name|
+			// 0 or 1 only, whatever the control holds (it could be mapped from the IDE)
+			if(Ndef(name.asSymbol).nodeMap.at(\mute) == 1, { 1 }, { 0 }) } }
 	}
 
 	// the old load sets the record arms as a list in mixer order (nil: the

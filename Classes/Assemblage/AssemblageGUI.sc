@@ -204,13 +204,13 @@
 				soloButton.string= "     ";
 			}, {
 
-				soloButtonFunc = {var mastChans;
-					if(this.soloStates.includes(1), {
+				soloButtonFunc = {var mastChans, solos = this.soloStates;
+					if(solos.includes(1), {
 						levelSoloStates = sysChans.collect({|item, index|
-							if(this.soloStates[index].isNil, {
+							if(solos[index].isNil, {
 								1!item;
 							}, {
-								this.soloStates[index]!item;
+								solos[index]!item;
 							});
 						}).flat;
 					}, {

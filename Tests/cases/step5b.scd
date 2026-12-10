@@ -28,10 +28,11 @@
 	if(Server.default.serverRunning, { Server.default.sync });
 };
 
-// `t add`, and `cmd` typed while the new track is being made: after the new
-// track's place has gone into the mixer's lists and before the list of
-// strips follows (today), or at once if that moment never comes (after
-// piece 2 there is no such moment)
+// `t add`, and `cmd` typed while the new track is being made. Before piece 2
+// that was the moment the new track's place had gone into the mixer's lists
+// and the list of strips had not followed. With records by name there is no
+// such moment: `cmd` is typed as soon as the new track is in the list of
+// strips (or after 3 s). The "at once" test below types with no wait at all.
 ~rad5bWhileAdding = {|cmd|
 	var az = Radicles.aZ, t0;
 	~rad5bType.("t add");
@@ -61,6 +62,21 @@
 		{ bus[\solo] != 1 or: { track[\solo] != 0 } } {
 			"solo: bus1 " ++ bus[\solo].cs ++ ", track3 " ++ track[\solo].cs ++ " (soloStates " ++ Radicles.aZ.soloStates.cs ++ ")" }
 		{ ~rad5bStrip.(\bus1)[\solo] != 1 } { "the document's bus1: " ++ ~rad5bStrip.(\bus1).cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+~radTest.("solo-typed-at-once-after-t-add",
+	// the same, typed with no wait, while addTrack is still in its own waits
+	setup: ["start 2"],
+	code: { ~rad5bType.("t add"); ~rad5bType.("solo b 1"); ~rad5bQuiet.() },
+	check: {
+		var bus = ~rad5bState.(\bus1), track = ~rad5bState.(\track3);
+		case
+		{ track.isNil } { "track 3 was not made: " ++ Radicles.aZ.mixTrackNames.cs }
+		{ bus[\solo] != 1 or: { track[\solo] != 0 } } {
+			"solo: bus1 " ++ bus[\solo].cs ++ ", track3 " ++ track[\solo].cs ++ " (soloStates " ++ Radicles.aZ.soloStates.cs ++ ")" }
 		{ true }
 	},
 	snapshot: false
