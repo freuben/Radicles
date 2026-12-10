@@ -1,6 +1,6 @@
 # 5b. Structure by name
 
-Draft, 10 Dec 2026, for Federico's answers. Model: Fable.
+**Decided, 10 Dec 2026** (Federico's answers are at the end). Model: Fable.
 
 Row F of the plan: one record per strip (mute, solo, rec, output, sends),
 blocks by tag, and the engine stops calling the mixer's widgets, as far as
@@ -233,3 +233,13 @@ record is the engine's and the document reads it (nothing is routed through
 the document, 18 Nov); mute typed on the Ndef shows in the window; `vol 2`
 stays a mixer position; a typed `snd` with the window open behaves as
 without it.
+
+## Federico's answers (10 Dec 2026)
+
+1. **Send controls are named by sender: yes,** in the form `volTrack2`, as
+   the last piece (7), in its own PR. Pieces 1 to 6 start now.
+2. **Send slots stay as they are in 5b** (worked out from bus order).
+   Slots that stay put would be a change to what `sndset t 1 2` means and
+   want their own short note.
+
+The defaults listed above stand.
