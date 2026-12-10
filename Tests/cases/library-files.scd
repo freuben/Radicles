@@ -66,11 +66,13 @@
 );
 
 // ---- piece 2: reading unit files (Files/<Type>/<name>.scd) ----
-// Each test makes a small library, RadTestUnitLib, in RadiclesLibs and
+// Each test makes a small library, RadTestLib, in RadiclesLibs and
 // removes it again (teardown, which also runs before the test in case an
-// earlier run stopped half way).
+// earlier run stopped half way). The name is the one the library-presets and
+// preset-libraries tests use: RadiclesLibs' .gitignore lists it, so a library
+// left by a run that was stopped is not taken for a change there.
 
-~radUnitLibPath = { Radicles.libPath +/+ "RadTestUnitLib" };
+~radUnitLibPath = { Radicles.libPath +/+ "RadTestLib" };
 ~radUnitWrite = {|path, text|
 	File.mkdir(path.dirname);
 	File.use(path, "w", {|file| file.write(text) });
@@ -87,7 +89,7 @@
 			("rm -rf " ++ (lib +/+ "Files" +/+ folder).shellQuote).systemCmd };
 	});
 	units.keysValuesDo{|name, text| ~radUnitWrite.(lib +/+ "Files/Filter" +/+ (name ++ ".scd"), text) };
-	Radicles.selLibs(["Main", "RadTestUnitLib"]);
+	Radicles.selLibs(["Main", "RadTestLib"]);
 };
 // the same library in the old layout: EmptyLib with the four files of Filter
 // given as text (file -> text)
@@ -96,7 +98,7 @@
 	("rm -rf " ++ lib.shellQuote ++ "; cp -R " ++
 		(Radicles.libPath +/+ "EmptyLib").shellQuote ++ " " ++ lib.shellQuote).systemCmd;
 	files.keysValuesDo{|folder, text| ~radUnitWrite.(lib +/+ "Files" +/+ folder +/+ "Filter.scd", text) };
-	Radicles.selLibs(["Main", "RadTestUnitLib"]);
+	Radicles.selLibs(["Main", "RadTestLib"]);
 };
 ~radUnitLibClean = {
 	Radicles.selLibs(["Main"]);
@@ -183,7 +185,7 @@
 		~radUnitBrokenGood = SynthFile.read(\filter, \radtestunit);
 	},
 	check: {
-		var said = ~radSaid.select{|line| line.contains("RadTestUnitLib/Files/Filter/radtestbroken.scd") };
+		var said = ~radSaid.select{|line| line.contains("RadTestLib/Files/Filter/radtestbroken.scd") };
 		case
 		{ ~radUnitBrokenKeys.includes(\radtestunit).not } { "the good unit is not listed: " ++ ~radUnitBrokenKeys.cs }
 		{ ~radUnitBrokenKeys.includes(\radtestbroken) } { "the broken unit is listed" }
@@ -191,7 +193,35 @@
 		{ ~radUnitBrokenRead.notNil } { "the broken unit gave " ++ ~radUnitBrokenRead.cs }
 		{ ~radUnitBrokenGood.cs != "{arg gain = 1 , mix = 0.5 ; \\in * gain * mix }" } { "the good unit gave " ++ ~radUnitBrokenGood.cs }
 		{ said.size != 1 } { "said: " ++ ~radSaid.cs }
-		{ said[0].contains("the library file RadTestUnitLib/Files/Filter/radtestbroken.scd did not load").not } { "said: " ++ said.cs }
+		{ said[0].contains("the library file RadTestLib/Files/Filter/radtestbroken.scd did not load").not } { "said: " ++ said.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	errors: true,
+	snapshot: false
+);
+
+// a unit file that parses but fails when it runs (an error, not a mistake
+// in the writing): named once like one that does not parse, left out, and
+// fx with another unit of the library still works. It used to stop every
+// fx, fxs and the effect menu with an error, and the file was not named.
+~radTest.("unit-file-that-fails-when-run",
+	setup: ["start 2"],
+	code: {
+		~radUnitLibMake.((radtestunit: ~radUnitText,
+			radtestthrows: "(\ndesc: \"fails\",\ndef: {arg amp = 0.5 -> [0, 1]; \\in * amp },\nspecs: [].radtestNoSuchMethod\n)\n"));
+		~radUnitFx.();
+		~radUnitThrowsKeys = SynthDefFile.read(\filter, exclude: Radicles.excludeLibs);
+		~radUnitThrowsRead = SynthFile.read(\filter, \radtestthrows, false);
+	},
+	check: {
+		var said = ~radSaid.select{|line| line.contains("RadTestLib/Files/Filter/radtestthrows.scd") };
+		case
+		{ ~radUnitFxCheck.() != true } { ~radUnitFxCheck.() }
+		{ ~radUnitThrowsKeys.isNil or: { ~radUnitThrowsKeys.includes(\radtestthrows) } } { "listed: " ++ ~radUnitThrowsKeys.cs }
+		{ ~radUnitThrowsRead.notNil } { "the unit gave " ++ ~radUnitThrowsRead.cs }
+		{ said.size != 1 } { "said: " ++ ~radSaid.cs }
+		{ said[0].contains("the library file RadTestLib/Files/Filter/radtestthrows.scd did not load").not } { "said: " ++ said.cs }
 		{ true }
 	},
 	teardown: ~radUnitLibClean,
