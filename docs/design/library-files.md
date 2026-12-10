@@ -145,7 +145,10 @@ first.
 
 **6. Writing.** `SynthDefFile.write` and `SynthDefFile.remove` write and
 delete one unit file. Written to a library that still has old files, they
-convert that library first and say so in one line. **(new)** The library
+leave the old files as they are: the unit file is added beside them and
+wins; `remove` refuses a name that is also in the old files (decided
+10 Dec: libraries are converted only by the converter, after a release
+carries the reader). Main is not written here. **(new)** The library
 can be given by name (`"RAVE"`); numbers work as before; the default is
 still UserLib. **(new)** The question window before replacing stays, with
 an argument to skip it, so it can be run without the IDE.
@@ -205,9 +208,10 @@ Each is one PR. Opus builds; a fresh Fable session reviews 2, 3 and 6
    with both kinds. All fail without the change (the unit is not found).
    Timing of `fx` and `fxs` in the PR. Opus.
 3. **Writing and removing.** Tests: `SynthDefFile.write` leaves one file
-   and no copies; `remove` deletes it; a write converts an old library
-   first; the two existing tests that write to UserLib pass and leave it
-   as it was. Opus.
+   and no copies; `remove` deletes it; a write beside old files leaves
+   them byte for byte; `remove` refuses a name in the old files; Main is
+   refused; the existing tests that write to UserLib pass and leave it as
+   it was. Opus.
 4. **The converter.** Tests: a temporary old library gives the same
    function text, specs and description for every unit after converting;
    a unit whose copy differs is listed and left alone. Opus.
