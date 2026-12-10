@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- EXPLORE (throwaway): client B, the mixer view in a browser, served by bridge.py -->
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Radicles mixer (feed client)</title>
+<style>
+  body { margin: 0; background: #1e1e1e; color: #eee; font: 12px Monaco, Menlo, monospace; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #status { padding: 6px 10px; color: #999; }
+  #strips { display: flex; gap: 6px; padding: 6px; height: calc(100vh - 40px); }
+  .strip { flex: 1; max-width: 110px; background: #292929; display: flex; flex-direction: column; align-items: center; padding: 6px; border-radius: 4px; }
+  .strip.master { background: #333; }
+  .db { height: 16px; }
+  .body { flex: 1; display: flex; gap: 8px; width: 100%; justify-content: center; min-height: 120px; }
+  .fader { position: relative; width: 36px; background: #3a3a3a; border-radius: 4px; }
+  .fader.disabled { opacity: .4; }
+  .cap { position: absolute; left: -4px; width: 44px; height: 22px; margin-top: -11px; background: #ddd; border-radius: 3px; }
+  .meter { position: relative; width: 10px; background: #444; }
+  .meter div { position: absolute; bottom: 0; width: 100%; background: #4c6; }
+  .btns { display: flex; gap: 4px; margin: 6px 0; }
+  button { width: 40px; height: 32px; background: #444; color: #eee; border: 1px solid #666; border-radius: 3px; font: inherit; }
+  button.on.mute { background: #e9a23b; color: #000; }
+  button.on.solo { background: #ee3; color: #000; }
+  .name { margin-top: 2px; }
+</style></head>
+<body>
+<div id="status">connecting...</div>
+<div id="strips"></div>
+<script>
+let ws, strips = [], held = null, lastRtt = null, pending = null;
+const $ = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; if (p) p.appendChild(e); return e; };
+// dB fader: same curve as SuperCollider's \db warp, roughly (amplitude-linear)
+const unmap = (db, lo, hi) => db <= lo ? 0 : Math.max(0, Math.min(1, (10 ** (db / 20) - 10 ** (lo / 20)) / (10 ** (hi / 20) - 10 ** (lo / 20))));
+const map = (v, lo, hi) => 20 * Math.log10(v * (10 ** (hi / 20) - 10 ** (lo / 20)) + 10 ** (lo / 20));
+const send = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+const cmd = t => send(["/radicles/cmd", t]);
+
+function build(msg) {
+  const n = msg[1], box = document.getElementById("strips");
+  box.innerHTML = ""; strips = [];
+  for (let i = 0; i < n; i++) {
+    const [name, kind, addr, lo, hi] = msg.slice(2 + i * 5, 7 + i * 5);
+    const s = { name, kind, addr, lo, hi };
+    s.el = $("div", "strip " + kind, box);
+    s.db = $("div", "db", s.el);
+    const body = $("div", "body", s.el);
+    s.fader = $("div", "fader", body); s.cap = $("div", "cap", s.fader);
+    s.meter = $("div", "meter", body); s.bar = $("div", null, s.meter);
+    const btns = $("div", "btns", s.el);
+    s.mute = $("button", "mute", btns); s.mute.textContent = "M";
+    s.mute.onclick = () => cmd((s.mute.classList.contains("on") ? "unmute " : "mute ") + addr);
+    if (kind !== "master") {
+      s.solo = $("button", "solo", btns); s.solo.textContent = "S";
+      s.solo.onclick = () => cmd((s.solo.classList.contains("on") ? "unsolo " : "solo ") + addr);
+    }
+    $("div", "name", s.el).textContent = name;
+    const move = e => {
+      const r = s.fader.getBoundingClientRect();
+      const v = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+      const db = Math.round(map(v, lo, hi) * 2) / 2;
+      show(s, db);
+      if (db !== s.sent) { s.sent = db; pending = { addr, db, t: performance.now() }; cmd("vol " + addr + " " + db); }
+    };
+    s.fader.onpointerdown = e => { if (s.mod) return; held = s; s.fader.setPointerCapture(e.pointerId); move(e); };
+    s.fader.onpointermove = e => { if (held === s) move(e); };
+    s.fader.onpointerup = s.fader.onpointercancel = () => { held = null; };
+    strips.push(s);
+  }
+}
+function show(s, db) {
+  s.cap.style.top = (100 * (1 - unmap(db, s.lo, s.hi))) + "%";
+  s.db.textContent = db.toFixed(1);
+}
+function state(msg) {
+  if (msg.length - 1 !== strips.length * 3) return;
+  strips.forEach((s, i) => {
+    const [vol, mute, solo] = msg.slice(1 + i * 3, 4 + i * 3);
+    s.mod = typeof vol !== "number";
+    s.fader.classList.toggle("disabled", s.mod);
+    if (s.mod) s.db.textContent = vol;
+    else if (held !== s) show(s, vol);
+    if (pending && pending.addr === s.addr && Math.abs(vol - pending.db) < 0.01) { lastRtt = performance.now() - pending.t; pending = null;
+      document.getElementById("status").textContent = "fader round trip " + lastRtt.toFixed(0) + " ms (vol " + s.addr + " " + vol + ")"; }
+    s.mute.classList.toggle("on", mute >= 1);
+    if (s.solo) s.solo.classList.toggle("on", solo >= 1);
+  });
+}
+function meters(msg) {
+  if (msg.length - 1 !== strips.length) return;
+  strips.forEach((s, i) => {
+    const h = Math.max(0, Math.min(1, (msg[1 + i] + 60) / 60));
+    s.bar.style.height = (h * 100) + "%";
+    s.bar.style.background = msg[1 + i] > -0.5 ? "#e33" : msg[1 + i] > -6 ? "#ee3" : "#4c6";
+  });
+}
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => { document.getElementById("status").textContent = "connected"; send(["/radicles/ask"]); };
+  ws.onclose = () => { document.getElementById("status").textContent = "disconnected, retrying..."; setTimeout(connect, 1000); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m[0] === "/radicles/strips") build(m);
+    else if (m[0] === "/radicles/state") state(m);
+    else if (m[0] === "/radicles/meters") meters(m);
+    else if (m[0] === "/radicles/posted") document.getElementById("status").textContent =
+      "ran: " + m[1] + (lastRtt ? "   (last fader round trip " + lastRtt.toFixed(0) + " ms)" : "");
+  };
+}
+connect();
+</script>
+</body></html>

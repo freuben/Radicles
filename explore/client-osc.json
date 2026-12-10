@@ -1,0 +1,605 @@
+{
+ "createdWith": "Open Stage Control",
+ "version": "1.26.2",
+ "type": "session",
+ "content": {
+  "type": "root",
+  "id": "root",
+  "layout": "horizontal",
+  "widgets": [
+   {
+    "type": "panel",
+    "id": "strip_1",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_1",
+      "address": "/strip/1/name",
+      "value": "strip 1",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_1",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_1",
+        "address": "/strip/1/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_1",
+        "address": "/strip/1/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_1",
+      "address": "/strip/1/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_1",
+      "address": "/strip/1/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "id": "strip_2",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_2",
+      "address": "/strip/2/name",
+      "value": "strip 2",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_2",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_2",
+        "address": "/strip/2/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_2",
+        "address": "/strip/2/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_2",
+      "address": "/strip/2/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_2",
+      "address": "/strip/2/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "id": "strip_3",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_3",
+      "address": "/strip/3/name",
+      "value": "strip 3",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_3",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_3",
+        "address": "/strip/3/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_3",
+        "address": "/strip/3/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_3",
+      "address": "/strip/3/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_3",
+      "address": "/strip/3/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "id": "strip_4",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_4",
+      "address": "/strip/4/name",
+      "value": "strip 4",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_4",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_4",
+        "address": "/strip/4/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_4",
+        "address": "/strip/4/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_4",
+      "address": "/strip/4/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_4",
+      "address": "/strip/4/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "id": "strip_5",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_5",
+      "address": "/strip/5/name",
+      "value": "strip 5",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_5",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_5",
+        "address": "/strip/5/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_5",
+        "address": "/strip/5/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_5",
+      "address": "/strip/5/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_5",
+      "address": "/strip/5/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "id": "strip_6",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_6",
+      "address": "/strip/6/name",
+      "value": "strip 6",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_6",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_6",
+        "address": "/strip/6/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_6",
+        "address": "/strip/6/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_6",
+      "address": "/strip/6/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_6",
+      "address": "/strip/6/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "id": "strip_7",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_7",
+      "address": "/strip/7/name",
+      "value": "strip 7",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_7",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_7",
+        "address": "/strip/7/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_7",
+        "address": "/strip/7/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_7",
+      "address": "/strip/7/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_7",
+      "address": "/strip/7/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   },
+   {
+    "type": "panel",
+    "id": "strip_8",
+    "layout": "vertical",
+    "width": 90,
+    "expand": false,
+    "visible": true,
+    "widgets": [
+     {
+      "type": "text",
+      "id": "name_8",
+      "address": "/strip/8/name",
+      "value": "strip 8",
+      "height": 30,
+      "expand": false
+     },
+     {
+      "type": "panel",
+      "id": "body_8",
+      "layout": "horizontal",
+      "expand": true,
+      "widgets": [
+       {
+        "type": "fader",
+        "id": "vol_8",
+        "address": "/strip/8/vol",
+        "range": {
+         "min": -90,
+         "max": 6
+        },
+        "default": 0,
+        "design": "compact",
+        "doubleTap": true,
+        "expand": true,
+        "html": "",
+        "decimals": 1
+       },
+       {
+        "type": "meter",
+        "id": "meter_8",
+        "address": "/strip/8/meter",
+        "range": {
+         "min": -60,
+         "max": 0
+        },
+        "width": 14,
+        "expand": false
+       }
+      ]
+     },
+     {
+      "type": "button",
+      "id": "mute_8",
+      "address": "/strip/8/mute",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "M",
+      "height": 40,
+      "expand": false
+     },
+     {
+      "type": "button",
+      "id": "solo_8",
+      "address": "/strip/8/solo",
+      "mode": "toggle",
+      "on": 1,
+      "off": 0,
+      "label": "S",
+      "height": 40,
+      "expand": false
+     }
+    ]
+   }
+  ],
+  "tabs": []
+ }
+}
