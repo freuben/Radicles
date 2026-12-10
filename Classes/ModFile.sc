@@ -92,9 +92,7 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 			});
 		});
 		failedFiles = failedFiles ?? { Set.new };
-		if(result.isKindOf(Dictionary) and: { result[\def].isKindOf(Function) }
-			and: { result[\desc].isNil or: { result[\desc].isString } }
-			and: { result[\specs].isNil or: { result[\specs].isKindOf(Array) } }, {
+		if(ModFile.prIsUnit(result), {
 				failedFiles.remove(path.asSymbol);
 				^result
 		});
@@ -105,6 +103,14 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 				++ " did not load: what it holds is missing until it is put right");
 		});
 		^nil
+	}
+
+	// is what a unit file gave a unit: a def that is a function, desc a
+	// String or left out, specs an Array or left out
+	*prIsUnit {arg result;
+		^result.isKindOf(Dictionary) and: { result[\def].isKindOf(Function) }
+		and: { result[\desc].isNil or: { result[\desc].isString } }
+		and: { result[\specs].isNil or: { result[\specs].isKindOf(Array) } }
 	}
 
 	// what a loaded unit file gives for one kind of file, or nil (no specs,
@@ -340,13 +346,14 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 		++ "\n)\n"
 	}
 
-	// a unit file's text as loadUnit gives it, or nil: compiled, then run
-	// in a routine of its own (as loadUnit), so an error in it is caught
+	// a unit file's text as loadUnit gives it, or nil (nothing said):
+	// compiled, then run in a routine of its own (as loadUnit), so an error
+	// in it is caught, and checked as loadUnit checks it
 	*prUnitFromText {arg text;
 		var func = text.compile, result;
 		if(func.isNil, { ^nil });
 		Routine { result = try { func.value } { nil }; nil }.next;
-		^if(result.isKindOf(Dictionary) and: { result[\def].isKindOf(Function) }, { result }, { nil })
+		^if(ModFile.prIsUnit(result), { result }, { nil })
 	}
 
 	// does a loaded unit give this definition, these specs and this
@@ -358,21 +365,22 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 		and: { ModFile.unitValue(unit, \description).cs == desc.cs }
 	}
 
-	// write a unit file, then read it back from the disk: true, or false
-	// when it did not give the unit (the file as it was before is put back)
+	// write a unit file safely: first to <name>.scd.tmp beside it, read
+	// back from the disk and checked; only then moved over the unit's file.
+	// true, or false when it did not read back as written (said; the unit's
+	// file is not touched). The .tmp file is removed on every path.
 	*prWriteUnit {arg path, text, def, specs, desc;
-		var before, ok;
-		before = if(File.exists(path), { File.readAllString(path) }, { nil });
+		var tmp = path ++ ".tmp", ok = false;
 		File.mkdir(path.dirname);
-		File.use(path, "w", {|file| file.write(text) });
+		{
+			File.use(tmp, "w", {|file| file.write(text) });
+			if(ModFile.prUnitGives(ModFile.prUnitFromText(File.readAllString(tmp)), def, specs, desc), {
+				ok = ("mv -f " ++ tmp.shellQuote ++ " " ++ path.shellQuote).systemCmd == 0;
+			});
+		}.protect({ if(File.exists(tmp), { File.delete(tmp) }) });
 		failedFiles !? { failedFiles.remove(path.asSymbol) };
-		ok = ModFile.prUnitGives(ModFile.loadUnit(path), def, specs, desc);
 		if(ok.not, {
-			if(before.isNil, { File.delete(path) }, {
-				File.use(path, "w", {|file| file.write(before) }) });
-			failedFiles !? { failedFiles.remove(path.asSymbol) };
-			("The unit file " ++ path.basename ++ " did not read back as written: "
-				++ if(before.isNil, { "it was removed" }, { "the file as it was is put back" })).radwarn;
+			("The unit file " ++ path.basename ++ " did not read back as written: nothing was changed").radwarn;
 		});
 		^ok
 	}
@@ -833,7 +841,7 @@ SynthDefFile {
 			("The definition of " ++ key.asString ++ " is not a function").radwarn;
 			^nil
 		});
-		if(dataArr.specArr.isNil, {
+		if(dataArr.specArr.isNil or: { dataArr.specArr.isEmpty }, {
 			"You need to provide at least one argument and spec".radwarn;
 			^nil
 		});
@@ -854,8 +862,7 @@ SynthDefFile {
 		specs = dataArr.specArr ++ (extraArgs ? []);
 		text = ModFile.unitText(dataArr, desc, extraArgs);
 		if(ModFile.prUnitGives(ModFile.prUnitFromText(text), dataArr, specs, desc).not, {
-			("The unit " ++ key ++ " would not read back as written (is its function"
-				++ " complete in itself?): nothing was written").radwarn;
+			("The unit " ++ key ++ " would not read back as written: nothing was written").radwarn;
 			^nil
 		});
 		unitPath = ModFile.prUnitPath(root, class, key);
