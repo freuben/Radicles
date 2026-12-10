@@ -212,7 +212,7 @@
 			radtestthrows: "(\ndesc: \"fails\",\ndef: {arg amp = 0.5 -> [0, 1]; \\in * amp },\nspecs: [].radtestNoSuchMethod\n)\n"));
 		~radUnitFx.();
 		~radUnitThrowsKeys = SynthDefFile.read(\filter, exclude: Radicles.excludeLibs);
-		~radUnitThrowsRead = SynthFile.read(\filter, \radtestthrows, false);
+		~radUnitThrowsRead = SynthFile.read(\filter, \radtestthrows);
 	},
 	check: {
 		var said = ~radSaid.select{|line| line.contains("RadTestLib/Files/Filter/radtestthrows.scd") };
