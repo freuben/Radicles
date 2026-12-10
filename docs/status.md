@@ -77,7 +77,8 @@ Releases: `v0.2.0` (19 Nov, #111: steps 1 to 4, `rm`, the removal fixes), `v0.3.
 - The review report (`docs/reviews/2026-11-review.md`) is not committed
   until Federico has read it.
 - Whether the `Plane` classes stay as stubs until the points design note.
-- `Radicles.quark` still says version 0.0.4; the tags are at `v0.5.0`.
+- `Radicles.version` and `Radicles.quark` say 0.6.0, the same as the tag;
+  they are changed with each release (10 Dec).
 - Issues #42 (points and planes), #43 (installation guide link), #44
   (channel modes), #45 (sharing and replaying code logs).
 

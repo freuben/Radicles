@@ -39,7 +39,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	}
 
 	*version {
-		"Version 0.0.4".postln;
+		"Version 0.6.0".postln;
 	}
 
 	// ---- fade (design note "Time in Radicles", 19 Nov 2026) ----
