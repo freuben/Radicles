@@ -169,13 +169,14 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
 ```
 
 - Tests use the classes, cases and snapshots of the folder sclang compiles
-  (`Radicles.mainPath`, the folder `Radicles.sc` was compiled from). By default
-  that is the checkout in `downloaded-quarks/Radicles`.
+  (`Radicles.mainPath`, the folder `Radicles.sc` was compiled from). On the
+  Mac that is the folder the test script is in.
 - To test a branch without switching that checkout: make a worktree outside
-  the Radicles folder, copy `sclang_conf.yaml` with the Radicles include path
-  replaced by the worktree's, and run the worktree's own
-  `Tests/ci/run-headless.sh` with `RADTEST_CONF` pointing at the copy. Its
-  results go to the worktree's `Tests/results/`.
+  the Radicles folder and run the worktree's own `Tests/ci/run-headless.sh`
+  with its own `RADTEST_PORT` (the script writes a configuration for the
+  folder it is in; `RADTEST_CONF` overrides it). Its results go to the
+  worktree's `Tests/results/`. The script refuses to run under
+  `RadiclesStable`.
 - **Two runs at once on the Mac** only from different checkouts with
   different ports (`RADTEST_PORT=57160` for the second); never two in the
   same checkout (its results folder is deleted at the start of a run).
