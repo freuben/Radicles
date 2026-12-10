@@ -247,6 +247,5 @@
 			track3: (solo: 0, rec: 0, output: \master, sends: []),
 			bus1: (solo: 0, rec: 1, output: \master, sends: []))))
 	},
-	snapshot: false,
-	known: "5b piece 2: the record arm for bus 1 lands on track 3's place (seen 10 Dec 2026)"
+	snapshot: false
 );

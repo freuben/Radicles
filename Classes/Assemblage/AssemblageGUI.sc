@@ -204,13 +204,13 @@
 				soloButton.string= "     ";
 			}, {
 
-				soloButtonFunc = {var mastChans;
-					if(soloStates.includes(1), {
+				soloButtonFunc = {var mastChans, solos = this.soloStates;
+					if(solos.includes(1), {
 						levelSoloStates = sysChans.collect({|item, index|
-							if(soloStates[index].isNil, {
+							if(solos[index].isNil, {
 								1!item;
 							}, {
-								soloStates[index]!item;
+								solos[index]!item;
 							});
 						}).flat;
 					}, {
@@ -231,11 +231,11 @@
 					["S", Color.white, colorWarning]];
 				soloButton.font = basicFont;
 				soloButton.srcAction = {|butt|
-					soloStates[index] = butt.value;
+					this.prStripPut(mixTrackNames[index], \solo, butt.value);
 					soloButtonFunc.();
 					this.masterSoloFunc2;
 				};
-				soloButton.value = soloStates[index];
+				soloButton.value = this.soloStates[index];
 				soloButtonFunc.();
 			});
 
@@ -249,9 +249,9 @@
 			recButton.srcAction = {|butt|
 				var thisVal;
 				thisVal = butt.value;
-				recStates[index] = thisVal;
+				this.prStripPut(mixTrackNames[index], \rec, thisVal);
 			};
-			recButton.value = recStates[index];
+			recButton.value = this.recStates[index];
 
 			muteButton = Button().minWidth_(butUIWidth).maxWidth_(butUIWidth)
 			.maxHeight_(butUIHeight).minHeight_(butUIHeight)
@@ -262,11 +262,11 @@
 			muteButton.srcAction = {|butt|
 				var thisVal;
 				thisVal = butt.value;
+				//(the Ndef keeps the mute: 5b)
 				("Ndef(" ++ mixTrackNames[index].cs ++ ").set('mute', " ++ thisVal
 					++ ");").radcode;
-				muteStates[index] = thisVal;
 			};
-			muteButton.value = muteStates[index];
+			muteButton.value = this.muteStates[index];
 
 			spaceButton = Button().minWidth_(butUIWidth).maxWidth_(butUIWidth)
 			.maxHeight_(butUIHeight).minHeight_(butUIHeight)
@@ -322,7 +322,7 @@
 				outputMenu = PopUpMenu().maxHeight_(popupmenusize)
 				.minHeight_(popupmenusize).minWidth_(slotsSize).maxWidth_(slotsSize);
 				outputMenu.items = ["", "master"];
-				if(outputSettings[index] == 'master', {
+				if(this.outputSettings[index] == 'master', {
 					outputMenu.value = 1;
 				}, {
 					outputMenu.value = 0;
@@ -876,7 +876,7 @@
 						});
 						busInBool2 =  busInSettings[index].collect({|item|
 							if(item.notNil, {item.asSymbol}, {item});
-						}).includes(outputSettings[index]);
+						}).includes(this.outputSettings[index]);
 						if((busInBool1).or(busInBool2), {
 							"This bus is already assigned to this track".radwarn;
 							sendsMenuArr[index][ind].value = 0;
@@ -1025,7 +1025,7 @@
 		outputMenuArr.do{|it, ind|
 			if(ind != (sysChans.size-1), {
 				it.srcAction = {arg menu;
-					outputSettings[ind] = menu.item.asSymbol;
+					this.prStripPut(mixTrackNames[ind], \output, menu.item.asSymbol);
 					this.outputMasterFunc;
 				};
 			});
@@ -1083,6 +1083,8 @@
 						if(peakArr.notNil and: { levelTextArr.notNil } and: { peakMax.notNil }
 							and: { levelArr.notNil } and: { peakArr.size == levelArr.flat.size }
 							and: { levelTextArr.size >= levelArr.size } and: { peakMax.size >= levelArr.size }, {
+							//the strips' mute, read from their Ndefs once per reading (5b)
+							var mutes = this.muteStates ? [];
 							peakArr = peakArr.reshapeLike(levelArr);
 							peakArr.do{|item, index|
 								var peakDb;
@@ -1090,7 +1092,7 @@
 								if(peakDb < dBLow, {peakDb = -inf });
 
 								if((levelSoloStates.atAll((sysChans.integrate - sysChans[0]))[index] == 0).or(
-									muteStates[index] == 1;
+									mutes[index] == 1;
 								), {
 									levelTextArr[index].stringColor = Color.white;
 									levelTextArr[index].string = "-inf";

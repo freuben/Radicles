@@ -577,11 +577,8 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				extraArgs.do({|item, index| ("Ndef(" ++ item[0].cs ++ ").set" ++
 					item[1].cs.replace("[", "(").replace("]", ");") ).radcode;
 				Radicles.sync(server);
-				//solo is not an Ndef value (it stays 1); it is restored from soloStates below
-				if(item[1].includes(\mute), {
-					aZ.muteStates[aZ.mixTrackNames.indexOf(item[0])] =
-					item[1][(item[1].indexOfEqual(\mute)+1)];
-				});
+				//solo is not an Ndef value (it stays 1); it is restored from soloStates below.
+				//mute is: the Ndef owns it and muteStates is read from it (5b)
 				});
 				modMixSettings =mixSettings[1];
 				if(modMixSettings.notNil, {
