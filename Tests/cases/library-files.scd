@@ -290,7 +290,7 @@
 		~radWriteAfter = ~radLibFiles.();
 	},
 	check: {
-		var text = "(\ndesc: \"radtest write\",\ndef: {arg gain = 1 -> [0, 2]; \\in * gain },\nspecs: [ [ 'radtestextra', [ 0, 1 ] ] ]\n)\n";
+		var text = "(\ndesc: \"radtest write\",\ndef: {arg gain = 1 -> [0, 2]; \\in * gain },\nspecs: [['radtestextra', [0, 1]]]\n)\n";
 		var path = ~radUnitLibPath.() +/+ "Files/Filter/radtestwrite.scd";
 		case
 		{ ~radWriteAfter.cs != (~radWriteBefore ++ [["Filter/radtestwrite.scd", text]]).sort{|a, b| a[0] < b[0] }.cs }
