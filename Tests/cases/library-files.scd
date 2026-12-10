@@ -232,31 +232,3 @@
 	snapshot: false
 );
 
-// TEMPORARY (piece 2's PR asks for it; removed before the PR): how long the
-// readers take for fx and fxs, posted as RADTIMING lines
-~radTest.("radtiming-fx-fxs",
-	code: {
-		var time = {|label, func, n = 20|
-			var t0 = Main.elapsedTime;
-			n.do{ func.value };
-			("RADTIMING " ++ label ++ ": " ++ ((Main.elapsedTime - t0) / n * 1000).round(0.1) ++ " ms").postln;
-		};
-		var fxReads = {|name| {
-			SynthDefFile.read(\filter, exclude: Radicles.excludeLibs).includes(name);
-			SpecFile.read(\filter, name, false);
-			SynthFile.read(\filter, name);
-		} };
-		Radicles.selLibs(["Main"]);
-		time.("fx pch, Main", fxReads.(\pch));
-		time.("fxs, Main", { Radicles.cW.callFunc("fxs") });
-		Radicles.selLibs(Radicles.allLibs);
-		time.("fx pch, all libraries", fxReads.(\pch));
-		time.("fxs, all libraries", { Radicles.cW.callFunc("fxs") });
-		~radUnitLibMake.((radtestunit: ~radUnitText));
-		Radicles.selLibs(Radicles.allLibs);
-		time.("fx radtestunit (unit file), all libraries", fxReads.(\radtestunit));
-	},
-	check: { true },
-	teardown: ~radUnitLibClean,
-	snapshot: false
-);
