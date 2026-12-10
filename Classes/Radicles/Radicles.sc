@@ -23,9 +23,13 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		// is two levels down), not Quark("Radicles"), which always answers
 		// downloaded-quarks/Radicles: a checkout elsewhere uses its own files
 		mainPath = Radicles.filenameSymbol.asString.dirname.dirname.dirname;
-		folders = Radicles.foldersFor(mainPath);
-		libPath = folders[\libPath];
-		filesPath = folders[\filesPath];
+		// worked out once: every subclass comes through here, and the answer
+		// must not change while Radicles runs if a folder appears beside it
+		if(libPath.isNil or: { filesPath.isNil }, {
+			folders = Radicles.foldersFor(mainPath);
+			libPath = folders[\libPath];
+			filesPath = folders[\filesPath];
+		});
 		soundFilePath = (filesPath ++ dash ++ "SoundFiles");
 		server = Server.default;
 	}
@@ -37,7 +41,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// (libPath: ..., filesPath: ...).
 	*foldersFor {arg folder;
 		var beside = {|name|
-			var path = folder.asString.dirname +/+ name;
+			var path = folder.asString.withoutTrailingSlash.dirname +/+ name;
 			// a folder, or a link to one
 			(File.exists(path) and: { File.type(File.realpath(path)) == \directory }).if({ path })
 		};
