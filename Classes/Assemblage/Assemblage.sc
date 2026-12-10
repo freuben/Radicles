@@ -2,9 +2,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	<trackCount=1, <busCount=1, <space, <masterNdefs, <>masterSynth,
 	<trackNames, <>masterInput, <busArr, <filters, <filterBuff , <>mixerWin,
 	<setVolSlider, <mixTrackNames, <>systemChanNum, <mixTrackNdefs, <basicFont,
-	<sysChans, <sysPan, <setBusIns, <setKnobIns, <setPanKnob, <outputSettings,
-	<filtersWindow, <scrollPoint, <winRefresh=false, <fxsNum, <soloStates, <muteStates,
-	<>recStates, recBStoreArr, <>mastOutArr, <screenBounds, <mastOutWin, <oiIns, <oiOuts,
+	<sysChans, <sysPan, <setBusIns, <setKnobIns, <setPanKnob, <strips,
+	<filtersWindow, <scrollPoint, <winRefresh=false, <fxsNum,
+	recBStoreArr, <>mastOutArr, <screenBounds, <mastOutWin, <oiIns, <oiOuts,
 	<>recInputArr, <winDirRec, <muteButArr, <recButArr, <soloButArr, <spaceButArr,
 	<recordingButton, <recordingValBut, <setOutputMenu, <setInputMenu, <modSendArr,
 	<trackDataArr, <trackBufferArr, <setInKnob, <>updateFreq=10,
@@ -218,6 +218,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			masterNdefs = masterNdefs.add([Ndef(trackInTag), Ndef(trackTag),
 				Ndef(spaceTag)]);
 			trackNames = trackNames.add(trackTag);
+			//the strip's record, made with its name (5b): what no Ndef holds
+			strips = strips ?? { IdentityDictionary.new };
+			strips[trackTag] = this.prNewStripRecord(trackTag);
 			space = space.add([spaceTag, spaceType]);
 			^thisTrackInfo;
 		}, {
@@ -280,23 +283,12 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	autoAddTrack {arg type=\track, chanNum, spaceType, trackSynth, trackSpecs, action;
 		var trackInfo, insertInd;
 		{
-			if(soloStates.notNil, {
-				if(type == \track, {
-					//new tracks go before the first bus, or before the master if there are no buses
-					insertInd = mixTrackNames.detectIndex({|item|
-						item.asString.beginsWith("bus") or: { item == \master } });
-				}, {
-					insertInd = mixTrackNames.indexOf(\master);
-				});
-				outputSettings = outputSettings.insert(insertInd, \master);
-				soloStates = soloStates.insert(insertInd, 0);
-				muteStates = muteStates.insert(insertInd, 0);
-				recStates = recStates.insert(insertInd, 0);
-			});
+			//the new strip's record (solo, rec, output) is made with its name
+			//in addTrack: nothing kept by place has to move
 			chanNum ?? {chanNum = systemChanNum};
 			trackInfo = this.addTrack(type, chanNum, spaceType, trackSynth, trackSpecs);
-			//mixTrackNames as the window would make it, so lists kept by position
-			//(soloStates, outputSettings) match it with no window open too
+			//mixTrackNames as the window would make it (the window and the
+			//lists worked out from the records read strips in this order)
 			this.updateMixInfo;
 			Radicles.sync(server);
 			this.autoRoute(trackInfo);
@@ -329,7 +321,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	removeTrack {arg trackType=\track, trackNum=1, action={};
-		var trackString, inTrack, realTrack, spaceTrack, indexTrack, indArr, thisBusNums, indArrBusIn, cond;
+		var trackString, inTrack, realTrack, spaceTrack, indArr, thisBusNums, indArrBusIn, cond;
 
 		//a track or bus that isn't there: say so and do nothing (it posted
 		//three clear lines for Ndefs that didn't exist, then failed)
@@ -357,8 +349,6 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				Radicles.sync(server);
 				//a track's source goes with it (18 Nov 2026)
 				if(trackType == \track, { this.prRemoveTrackSource(trackNum) });
-				//where the strip sits now, looked up after the waits above
-				indexTrack = mixTrackNames.indexOf(realTrack);
 
 				("Ndef(" ++ inTrack.cs ++ ").clear(" ++ Ndef(inTrack).fadeTime ++ ");").radcode;
 				("Ndef(" ++ realTrack.cs ++ ").clear(" ++ Ndef(realTrack).fadeTime ++ ");").radcode;
@@ -374,10 +364,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				trackNames.remove(realTrack);
 				mixTrackNames.remove(realTrack);
 				mixTrackNdefs.remove(mixTrackNdefs.detect{|item| item == Ndef(realTrack)};);
-				outputSettings.removeAt(indexTrack);
-				soloStates.removeAt(indexTrack);
-				muteStates.removeAt(indexTrack);
-				recStates.removeAt(indexTrack);
+				strips.removeAt(realTrack);
 				this.outputMasterFunc;
 
 				if(trackType == \bus, {
@@ -938,7 +925,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			if(connect, {
 				if(type == \master, {
 					ndefCS = this.ndefPrepare(Ndef(trackArr[0][0]), trackArr[0][1].filterFunc(ndefsIn));
-					if(soloStates.notNil, {
+					if(this.soloStates.notNil, {
 						// replaced at once by the solo-adjusted version, which is posted
 						ndefCS.radlog;
 						this.masterSoloFunc2;
@@ -1384,8 +1371,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	saveVars {
 		^[inputs, space, masterNdefs, masterSynth, trackNames, masterInput, busArr,
 			filters, filterBuff, mixerWin, setVolSlider, mixTrackNames, systemChanNum, mixTrackNdefs,
-			basicFont, sysChans, sysPan, setBusIns, setKnobIns, setPanKnob, 	outputSettings, filtersWindow,
-			scrollPoint, fxsNum, soloStates, muteStates, recStates, recBStoreArr, mastOutArr, screenBounds,
+			basicFont, sysChans, sysPan, setBusIns, setKnobIns, setPanKnob, 	this.outputSettings, filtersWindow,
+			scrollPoint, fxsNum, this.soloStates, this.muteStates, this.recStates, recBStoreArr, mastOutArr, screenBounds,
 			mastOutWin, oiIns, oiOuts, recInputArr, winDirRec, muteButArr, recButArr, soloButArr, spaceButArr,
 			recordingButton, recordingValBut, setOutputMenu, setInputMenu, modSendArr, trackDataArr,
 			trackBufferArr, trackCount, busCount, winRefresh];
@@ -1396,8 +1383,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		trackNames=nil; masterInput=nil; busArr=nil; filters=nil; filterBuff=nil; mixerWin=nil;
 		setVolSlider=nil; mixTrackNames=nil; systemChanNum=nil; mixTrackNdefs=nil;
 		basicFont=nil; sysChans=nil; sysPan=nil; setBusIns=nil; setKnobIns=nil; setPanKnob=nil;
-		outputSettings=nil; filtersWindow=nil; scrollPoint=nil; fxsNum=nil; soloStates=nil;
-		muteStates=nil; recStates=nil; recBStoreArr=nil; mastOutArr=nil; screenBounds=nil;
+		strips=nil; filtersWindow=nil; scrollPoint=nil; fxsNum=nil;
+		recBStoreArr=nil; mastOutArr=nil; screenBounds=nil;
 		mastOutWin=nil; oiIns=nil; oiOuts=nil; recInputArr=nil; winDirRec=nil; muteButArr=nil;
 		recButArr=nil; soloButArr=nil; spaceButArr=nil; recordingButton=nil; recordingValBut=nil;
 		setOutputMenu=nil; setInputMenu=nil; modSendArr=nil; trackDataArr=nil; trackBufferArr=nil;

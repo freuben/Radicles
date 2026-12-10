@@ -22,14 +22,52 @@
 
 		sysChans[mixTrackNdefs.size-1] = Ndef(("space" ++
 			mixTrackNames.last.asString.capitalise).asSymbol).numChannels;
+	}
 
-		if(outputSettings.isNil, {
-			outputSettings = \master!(mixTrackNames.size-1);
-		});
-		if(soloStates.isNil, { soloStates = 0!mixTrackNames.size });
-		if(muteStates.isNil, { muteStates = 0!mixTrackNames.size });
-		if(recStates.isNil, { recStates = 0!(mixTrackNames.size-1) ++ [1] });
+	// 5b: each strip has a record, by its name, of what no Ndef holds: solo,
+	// record arm and the output to the master (\master, or '' for none). It
+	// is made with the strip's name in addTrack and removed with it in
+	// removeTrack, so nothing kept by place has to move. Mute is the Ndef's.
+	prNewStripRecord {arg name;
+		^if(name.asSymbol == \master, { (solo: 0, rec: 1) }, { (solo: 0, rec: 0, output: \master) });
+	}
 
+	// a value of a strip's record, by the strip's name (nil if there is none)
+	stripAt {arg name, key;
+		^(strips ? ()).at(name.asSymbol) !? {|record| record[key] }
+	}
+
+	// set a value of a strip's record (a strip that is not there: nothing)
+	prStripPut {arg name, key, value;
+		(strips ? ()).at(name.asSymbol) !? {|record| record[key] = value };
+	}
+
+	// The lists the mixer kept by place before 5b, worked out from the
+	// records in mixer order for what still reads them (the mixer window,
+	// the old save and load): nil until the mixer has its order.
+	prRecordsInOrder {arg names, key, default=0;
+		^names !? { names.collect{|name| this.stripAt(name, key) ? default } }
+	}
+
+	soloStates { ^this.prRecordsInOrder(mixTrackNames, \solo) }
+
+	recStates { ^this.prRecordsInOrder(mixTrackNames, \rec) }
+
+	// one shorter than the strips, as before: the master has no output
+	outputSettings { ^this.prRecordsInOrder(mixTrackNames !? { mixTrackNames.drop(-1) }, \output, \master) }
+
+	// mute is read from the strip's Ndef, which owns it
+	muteStates {
+		^mixTrackNames !? { mixTrackNames.collect{|name| Ndef(name.asSymbol).nodeMap.at(\mute) ? 0 } }
+	}
+
+	// the old load sets the record arms as a list in mixer order (nil: the
+	// defaults, as recording took them)
+	recStates_ {arg states;
+		(mixTrackNames ? []).do{|name, index|
+			this.prStripPut(name, \rec, if(states.isNil, {
+				this.prNewStripRecord(name)[\rec] }, { states[index] ? 0 }));
+		};
 	}
 
 	setTrackIn {arg trackNum=1, inIndex=0;
@@ -79,7 +117,7 @@
 
 	outputMasterFunc {var thisOutArr;
 		thisOutArr = [];
-		outputSettings.do{|it, ind|
+		this.outputSettings.do{|it, ind|
 			if(it == 'master', {
 				thisOutArr = thisOutArr.add(
 					Ndef(("space" ++ mixTrackNames[ind].asString.capitalise).asSymbol);
@@ -103,7 +141,7 @@
 			inIndex = 1;
 		});
 		if(mixTrackIndex.notNil, {
-			outputSettings[mixTrackIndex] = label;
+			this.prStripPut(mixTrackNames[mixTrackIndex], \output, label);
 			if(bool, {
 				this.outputMasterFunc;
 			});
@@ -119,7 +157,7 @@
 		var mixTrackIndex, outIndex;
 		mixTrackIndex = mixTrackNames.indexOfEqual( (trackType ++ trackNum).asSymbol );
 		if(mixTrackIndex.notNil, {
-			if(outputSettings[mixTrackIndex] == '', {
+			if(this.outputSettings[mixTrackIndex] == '', {
 				outIndex = 0;
 			}, {
 				outIndex = 1;
@@ -134,7 +172,7 @@
 		var mixTrackIndex, outItem;
 		mixTrackIndex = mixTrackNames.indexOfEqual( (trackType ++ trackNum).asSymbol );
 		if(mixTrackIndex.notNil, {
-			outputSettings[mixTrackIndex].cs.postln;
+			this.outputSettings[mixTrackIndex].cs.postln;
 		}, {
 			"Track not found".radwarn;
 		});
@@ -334,11 +372,11 @@
 			});
 			if(presetMode.not, {
 				if(dirMaster, {
-					if(outputSettings[trackIndex] == '', {
+					if(this.outputSettings[trackIndex] == '', {
 						this.setTrackOut(trackType, trackNum, 1);
 					});
 				}, {
-					if(outputSettings[trackIndex] == 'master', {
+					if(this.outputSettings[trackIndex] == 'master', {
 						this.setTrackOut(trackType, trackNum, 0);
 					});
 				});
@@ -524,7 +562,8 @@
 		var noUIFunc, trackInd;
 		trackInd = this.getMixTrackIndex(trackType, num);
 		if(trackInd.notNil, {
-			noUIFunc = {muteStates[trackInd] = value;
+			//the Ndef keeps the mute (5b)
+			noUIFunc = {
 				("Ndef(" ++ mixTrackNames[trackInd].cs ++ ").set('mute', "
 					++ value ++ ");").radcode;
 			};
@@ -535,9 +574,6 @@
 					noUIFunc.();
 				});
 			}, {
-				if(muteStates.isNil, {
-					muteStates = 0!mixTrackNames.size;
-				});
 				noUIFunc.();
 			});
 		}, {
@@ -549,7 +585,7 @@
 		var noUIFunc, trackInd;
 		trackInd = this.getMixTrackIndex(trackType, num);
 		if(trackInd.notNil, {
-			noUIFunc = {recStates[trackInd] = value;};
+			noUIFunc = {this.prStripPut(mixTrackNames[trackInd], \rec, value)};
 			if(mixerWin.notNil, {
 				if(mixerWin.visible.notNil, {
 					this.recButArr[trackInd].valueAction = value;
@@ -557,9 +593,6 @@
 					noUIFunc.();
 				});
 			}, {
-				if(recStates.isNil, {
-					recStates = 0!mixTrackNames.size;
-				});
 				noUIFunc.();
 			});
 		}, {
@@ -572,7 +605,7 @@
 		if(trackType != 'master', {
 			trackInd = this.getMixTrackIndex(trackType, num);
 			if(trackInd.notNil, {
-				noUIFunc = {soloStates[trackInd] = value;
+				noUIFunc = {this.prStripPut(mixTrackNames[trackInd], \solo, value);
 					this.masterSoloFunc2
 				};
 				if(mixerWin.notNil, {
@@ -582,9 +615,6 @@
 						noUIFunc.();
 					});
 				}, {
-					if(soloStates.isNil, {
-						soloStates = 0!mixTrackNames.size;
-					});
 					noUIFunc.();
 				});
 			}, {
@@ -631,10 +661,10 @@
 		("Ndef('inMaster').source = " ++ finalCS).radcode;
 	}
 
-	masterSoloFunc2 {var newStates;
-		if(outputSettings.isNil, {
-			outputSettings = \master!(mixTrackNames.size-1);
-		});
+	masterSoloFunc2 {var newStates, soloStates, outputSettings;
+		//(worked out from the strips' records, once)
+		soloStates = this.soloStates;
+		outputSettings = this.outputSettings;
 		soloStates.do({|item, index|
 			if(outputSettings[index] == \master, {
 				newStates = newStates.add(item);
@@ -665,7 +695,7 @@
 	restoreSoloStates {arg states;
 		//solo states saved in presets (absent in presets saved before Oct 2026)
 		if(states.notNil and: { states.size == mixTrackNames.size }, {
-			soloStates = states.copy;
+			mixTrackNames.do{|name, index| this.prStripPut(name, \solo, states[index]) };
 			this.masterSoloFunc2;
 		});
 	}

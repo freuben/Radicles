@@ -63,8 +63,7 @@
 		{ ~rad5bStrip.(\bus1)[\solo] != 1 } { "the document's bus1: " ++ ~rad5bStrip.(\bus1).cs }
 		{ true }
 	},
-	snapshot: false,
-	known: "5b piece 2: the solo is written at the new track's place"
+	snapshot: false
 );
 
 ~radTest.("mute-typed-while-a-track-is-added",
@@ -80,8 +79,7 @@
 			"the mixer's mute: bus1 " ++ bus[\mute].cs ++ ", track3 " ++ track[\mute].cs ++ " (muteStates " ++ Radicles.aZ.muteStates.cs ++ ")" }
 		{ true }
 	},
-	snapshot: false,
-	known: "5b piece 2: the mute is kept at the new track's place (the Ndef is right)"
+	snapshot: false
 );
 
 ~radTest.("rec-typed-while-a-track-is-added",
@@ -95,8 +93,7 @@
 			"rec: bus1 " ++ bus[\rec].cs ++ ", track3 " ++ track[\rec].cs ++ " (recStates " ++ Radicles.aZ.recStates.cs ++ ")" }
 		{ true }
 	},
-	snapshot: false,
-	known: "5b piece 2: the record arm is written at the new track's place"
+	snapshot: false
 );
 
 // ---- Fault 2: a send's modulator after an earlier send is cleared ----

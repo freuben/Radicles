@@ -4,13 +4,13 @@
 //   track1: (kind: \strip, channels: 1, space: \pan2,
 //     trim: 0, volume: -6, mute: 0, pan: (pan: -0.3),
 //     lags: (volume: 2), mods: (volume: (type: \sin, ...)),
-//     solo: 0, output: \master, fx: (1: ..., 2: ...))
+//     solo: 0, rec: 0, output: \master, fx: (1: ..., 2: ...))
 // As for effects, values are read from the running system when the document
 // is read (RadUnit.refresh), so faders, knobs, controllers and IDE lines need
 // no hook. Hooks only follow which strips exist (syncStrips). channels and
 // space are fixed when a strip is made (until #44). The master has no solo
-// and no output. Lists Assemblage keeps by position (soloStates,
-// outputSettings) are read through the strip's name.
+// and no output. Solo, record arm (rec) and output are read from the strip's
+// record in Assemblage, by its name (5b).
 // Step 4 (PR 1) adds what a track preset needs beside these: input (what
 // feeds a track, by Ndef key: [\block1]) and sends (by bus, never by send
 // slot: (bus1: (level: -12, lag: 0.5, mod: (...)))), read the same way.
@@ -19,7 +19,7 @@
 
 	// the keys of a strip unit that are values (refreshed when read), and
 	// those that are its structure (kept up to date by syncStrips)
-	*stripValueKeys { ^[\trim, \volume, \mute, \pan, \lags, \mods, \solo, \output, \input, \sends] }
+	*stripValueKeys { ^[\trim, \volume, \mute, \pan, \lags, \mods, \solo, \rec, \output, \input, \sends] }
 	*stripStructureKeys { ^[\kind, \channels, \space] }
 
 	// the strips of the running mixer, by name
@@ -37,7 +37,7 @@
 	// the unit of a strip (without its effects), read from the running
 	// system, or nil if the mixer has no such strip
 	*readStrip {|name, az|
-		var inKey, key, spaceKey, trim, level, pan, unit, lags = (), mods = (), index, out;
+		var inKey, key, spaceKey, trim, level, pan, unit, lags = (), mods = (), out;
 		az = az ? Radicles.aZ;
 		name = name.asSymbol;
 		if(this.stripNames(az).includes(name).not, { ^nil });
@@ -70,12 +70,13 @@
 		//what feeds a track, and where every strip but the master sends (step 4)
 		this.readInput(name, az) !? {|input| unit[\input] = input };
 		this.readSends(name, az) !? {|sends| unit[\sends] = sends };
+		//solo, record arm and output: the strip's record (5b)
 		if(name != \master, {
-			index = (az.mixTrackNames ? []).indexOf(name);
-			unit[\solo] = index !? {|i| (az.soloStates ? [])[i] } ? 0;
-			out = index !? {|i| (az.outputSettings ? [])[i] };
+			unit[\solo] = az.stripAt(name, \solo) ? 0;
+			out = az.stripAt(name, \output);
 			unit[\output] = if(out == \master, { \master }, { \none });
 		});
+		unit[\rec] = az.stripAt(name, \rec) ? 0;
 		^unit
 	}
 
