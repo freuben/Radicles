@@ -262,3 +262,196 @@
 	snapshot: false
 );
 
+// ---- piece 3: writing and removing unit files ----
+// SynthDefFile.write writes one unit file and no copies; remove deletes it.
+// A library still in the old layout is converted first (each unit's file
+// made from its old entries and read back; nothing changes unless all
+// match). The library is given by name or number; window: false skips the
+// question window.
+
+// a folder's files, [[path inside it, text], ...], in order
+~radTree = {|root|
+	("find " ++ root.shellQuote ++ " -type f").unixCmdGetStdOut.split($\n).reject(_.isEmpty).sort
+	.collect{|path| [path.copyToEnd(root.size + 1), File.readAllString(path)] }
+};
+~radLibFiles = { ~radTree.(~radUnitLibPath.() +/+ "Files") };
+~radWriteFunc = {arg gain = 1 -> [0, 2]; \in * gain };
+~radOld = {|folder| ["SynthDefFiles/", "SynthFiles/", "SpecFiles/", "DescriptionFiles/"].any{|old| folder.beginsWith(old) }
+	and: { ["SynthFiles/Point.scd", "SpecFiles/Common.scd"].includesEqual(folder).not } };
+
+// one file, Files/Filter/<name>.scd, holding desc, def and the extra specs;
+// nothing else in the library changes, and the readers give the unit
+~radTest.("write-unit-file",
+	code: {
+		~radUnitLibMake.((), true);
+		~radWriteBefore = ~radLibFiles.();
+		~radWriteGot = SynthDefFile.write(\filter, \radtestwrite, ~radWriteFunc, "radtest write",
+			"RadTestLib", extraArgs: [['radtestextra', [0, 1]]], window: false);
+		~radWriteAfter = ~radLibFiles.();
+	},
+	check: {
+		var text = "(\ndesc: \"radtest write\",\ndef: {arg gain = 1 -> [0, 2]; \\in * gain },\nspecs: [ [ 'radtestextra', [ 0, 1 ] ] ]\n)\n";
+		var path = ~radUnitLibPath.() +/+ "Files/Filter/radtestwrite.scd";
+		case
+		{ ~radWriteAfter.cs != (~radWriteBefore ++ [["Filter/radtestwrite.scd", text]]).sort{|a, b| a[0] < b[0] }.cs }
+		{ "the library's files: " ++ ~radWriteAfter.collect(_[0]).cs ++ ", the unit file: " ++ (File.exists(path).if({ File.readAllString(path).cs }, { "none" })) }
+		{ ~radWriteGot != path } { "answered " ++ ~radWriteGot.cs }
+		{ SynthFile.read(\filter, \radtestwrite).cs != "{arg gain = 1 ; \\in * gain }" } { "SynthFile: " ++ SynthFile.read(\filter, \radtestwrite).cs }
+		{ SpecFile.read(\filter, \radtestwrite).cs != [['gain', [0, 2]], ['radtestextra', [0, 1]]].cs } { "SpecFile: " ++ SpecFile.read(\filter, \radtestwrite).cs }
+		{ DescriptionFile.read(\filter, \radtestwrite) != "radtest write" } { "DescriptionFile: " ++ DescriptionFile.read(\filter, \radtestwrite).cs }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	snapshot: false
+);
+
+// a write into a library in the old layout converts it first: its unit gets
+// its own file and reads as before, the old files of units go (not
+// SynthFiles/Point.scd nor SpecFiles/Common.scd), the rest is unchanged,
+// and it is said in one line (a note, not a problem)
+~radTest.("write-converts-old-library",
+	code: {
+		~radUnitLibOld.(~radUnitOldFiles);
+		~radWriteBefore = ~radLibFiles.();
+		~radWriteGot = SynthDefFile.write(\filter, \radtestwrite, ~radWriteFunc, "radtest write",
+			"RadTestLib", window: false);
+		~radWriteAfter = ~radLibFiles.();
+	},
+	check: {
+		var kept = ~radWriteBefore.reject{|item| ~radOld.(item[0]) };
+		var units = ~radWriteAfter.select{|item| item[0].beginsWith("Filter/") }.collect(_[0]);
+		var note = ~radNotes.select{|line| line.contains("RadTestLib now has one file per unit") };
+		case
+		{ ~radWriteAfter.reject{|item| item[0].beginsWith("Filter/") }.cs != kept.cs }
+		{ "the library's files: " ++ ~radWriteAfter.collect(_[0]).cs }
+		{ units != ["Filter/radtestunit.scd", "Filter/radtestwrite.scd"] } { "unit files: " ++ units.cs }
+		{ SynthFile.read(\filter, \radtestunit).cs != "{arg gain = 1 , mix = 0.5 ; \\in * gain * mix }" } { "SynthFile: " ++ SynthFile.read(\filter, \radtestunit).cs }
+		{ SpecFile.read(\filter, \radtestunit).cs != [['gain', [0, 2]], ['mix', [0, 1], {|val| val.round(0.1) }], ['radtestextra', [0, 1]]].cs }
+		{ "SpecFile: " ++ SpecFile.read(\filter, \radtestunit).cs }
+		{ DescriptionFile.read(\filter, \radtestunit) != "radtest unit" } { "DescriptionFile: " ++ DescriptionFile.read(\filter, \radtestunit).cs }
+		{ SynthDefFile.read(\filter, \radtestwrite).cs != ~radWriteFunc.cs } { "the written unit: " ++ SynthDefFile.read(\filter, \radtestwrite).cs }
+		{ note.size != 1 or: { note[0].contains("1 converted").not } } { "notes: " ++ ~radNotes.cs }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	snapshot: false
+);
+
+// an old library whose copies differ from a definition, or with an entry
+// that has no definition, is not converted, and nothing is written: the
+// library is as it was, and what differs is said
+~radTest.("write-old-library-that-differs",
+	code: {
+		~radUnitLibOld.((
+			SynthDefFiles: ~radUnitOldFiles[\SynthDefFiles],
+			SynthFiles: ~radUnitOldFiles[\SynthFiles],
+			SpecFiles: "[\n{ [ 'radtestunit', [ [ 'gain', [ 0, 9 ] ], [ 'mix', [ 0, 1 ], {|val| val.round(0.1) } ] ] ] }.value\n]\n",
+			DescriptionFiles: "[\n{ [ 'radtestunit', \"radtest unit\" ] }.value,\n{ [ 'radtestorphan', \"no definition\" ] }.value\n]\n"
+		));
+		~radWriteBefore = ~radLibFiles.();
+		~radWriteGot = SynthDefFile.write(\filter, \radtestwrite, ~radWriteFunc, "radtest write",
+			"RadTestLib", window: false);
+		~radWriteAfter = ~radLibFiles.();
+	},
+	check: {
+		var said = ~radSaid.select{|line| line.contains("RadTestLib") };
+		case
+		{ ~radWriteAfter.cs != ~radWriteBefore.cs } { "the library changed: " ++ ~radWriteAfter.collect(_[0]).cs }
+		{ ~radWriteGot.notNil } { "answered " ++ ~radWriteGot.cs }
+		{ said.size != 1 } { "said: " ++ ~radSaid.cs }
+		{ ["Filter/radtestunit: SpecFiles differ", "Filter/radtestorphan has no definition", "nothing was changed"].any{|words| said[0].contains(words).not } }
+		{ "said: " ++ said[0] }
+		{ ~radNotes.any{|line| line.contains("one file per unit") } } { "notes: " ++ ~radNotes.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	snapshot: false
+);
+
+// a name that is only a unit file (no old entry anywhere) is replaced
+// (window: false) and removed; it used to be taken for a name in another
+// library, and without the window it stopped with an error
+~radTest.("write-and-remove-unit-file-only",
+	code: {
+		~radUnitLibMake.((radtestunit: ~radUnitText, radtestnodesc: "(def: {arg amp = 0.5 -> [0, 1]; \\in * amp })\n"));
+		~radWriteGot = SynthDefFile.write(\filter, \radtestunit, ~radWriteFunc, "replaced",
+			"RadTestLib", window: false);
+		~radWriteDesc = DescriptionFile.read(\filter, \radtestunit);
+		~radWriteSpecs = SpecFile.read(\filter, \radtestunit);
+		SynthDefFile.remove(\filter, \radtestunit, path: "RadTestLib", window: false);
+		~radWriteKeys = SynthDefFile.read(\filter, exclude: Radicles.excludeLibs);
+		~radWriteAfter = ~radLibFiles.();
+	},
+	check: {
+		var units = ~radWriteAfter.select{|item| item[0].beginsWith("Filter/") }.collect(_[0]);
+		case
+		{ ~radWriteGot != (~radUnitLibPath.() +/+ "Files/Filter/radtestunit.scd") } { "write answered " ++ ~radWriteGot.cs }
+		{ ~radWriteDesc != "replaced" } { "after the write, the description: " ++ ~radWriteDesc.cs }
+		{ ~radWriteSpecs.cs != [['gain', [0, 2]]].cs } { "after the write, the specs: " ++ ~radWriteSpecs.cs }
+		{ units != ["Filter/radtestnodesc.scd"] } { "unit files after remove: " ++ units.cs }
+		{ ~radWriteKeys.includes(\radtestunit) } { "still listed after remove" }
+		{ ~radWriteKeys.includes(\radtestnodesc).not } { "the other unit is not listed" }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	snapshot: false
+);
+
+// remove in a library in the old layout converts it first, then deletes the
+// unit's file: nothing of the unit is left in the old files either
+~radTest.("remove-converts-old-library",
+	code: {
+		~radUnitLibOld.(~radUnitOldFiles);
+		SynthDefFile.remove(\filter, \radtestunit, path: "RadTestLib", window: false);
+		~radWriteAfter = ~radLibFiles.();
+		~radWriteKeys = SynthFile.read(\filter, exclude: Radicles.excludeLibs);
+	},
+	check: {
+		case
+		{ ~radWriteAfter.any{|item| ~radOld.(item[0]) or: { item[0].beginsWith("Filter/") } } }
+		{ "the library's files: " ++ ~radWriteAfter.collect(_[0]).cs }
+		{ ~radWriteKeys.includes(\radtestunit) } { "still listed" }
+		{ ~radNotes.select{|line| line.contains("RadTestLib now has one file per unit") }.size != 1 } { "notes: " ++ ~radNotes.cs }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	snapshot: false
+);
+
+// the names write refuses: one in another library only (Main's pch; it
+// used to stop with an error without the window), one that differs from a
+// unit's only in capitals (macOS keeps one file for both), a library that
+// is not there. Nothing is written, each is said. A library given by
+// number is written to.
+~radTest.("write-refused-names-and-library-number",
+	code: {
+		~radUnitLibMake.((radtestunit: ~radUnitText), true);
+		~radWriteBefore = ~radLibFiles.();
+		~radWriteRefused = [
+			SynthDefFile.write(\filter, \pch, ~radWriteFunc, "not Main's", "RadTestLib", window: false),
+			SynthDefFile.write(\filter, \RadTestUnit, ~radWriteFunc, "capitals", "RadTestLib", window: false),
+			SynthDefFile.write(\filter, \radtestwrite, ~radWriteFunc, "nowhere", "RadTestNoSuchLib", window: false)
+		];
+		~radWriteAfter = ~radLibFiles.();
+		~radWriteGot = SynthDefFile.write(\filter, \radtestwrite, ~radWriteFunc, "by number",
+			Radicles.getLib("RadTestLib"), window: false);
+	},
+	check: {
+		var expect = ["This fx name already exists in another library",
+			"The name RadTestUnit differs from radtestunit only in capitals",
+			"There is no library RadTestNoSuchLib"];
+		case
+		{ ~radWriteRefused.any(_.notNil) } { "answered " ++ ~radWriteRefused.cs }
+		{ ~radWriteAfter.cs != ~radWriteBefore.cs } { "the library changed: " ++ ~radWriteAfter.collect(_[0]).cs }
+		{ ~radSaid.size != 3 or: { expect.any{|words, i| ~radSaid[i].contains(words).not } } } { "said: " ++ ~radSaid.cs }
+		{ ~radWriteGot != (~radUnitLibPath.() +/+ "Files/Filter/radtestwrite.scd") } { "by number: " ++ ~radWriteGot.cs }
+		{ DescriptionFile.read(\filter, \radtestwrite) != "by number" } { "by number, the description: " ++ DescriptionFile.read(\filter, \radtestwrite).cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	snapshot: false
+);
