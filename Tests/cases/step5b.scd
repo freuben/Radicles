@@ -179,6 +179,53 @@
 	known: "5b piece 6: the start uses block 3's old place, now block 4's"
 );
 
+// ---- Piece 3: the engine tells what changed on a strip ----
+// mute, solo and rec do the work themselves, window or no window, and then
+// tell their dependants: changed(\strip, name, key). The mixer window is one
+// (mixer-window.scd); here a listener stands in for it, with no window.
+
+// type each command, wait until it is done; what each told and posted, and
+// with what source
+~rad5bTyped = {|cmds|
+	var az = Radicles.aZ, told = List.new, posted = List.new, before = Radicles.postCapture, listener, result;
+	listener = {|obj, what ...args| told.add([what] ++ args) };
+	az.addDependant(listener);
+	Radicles.postCapture = {|str, channel, source| posted.add([str, source]); before.value(str, channel, source) };
+	result = cmds.collect{|cmd|
+		told.clear; posted.clear;
+		~rad5bType.(cmd); ~rad5bQuiet.(1);
+		(cmd: cmd, told: told.asArray.copy, posted: posted.asArray.copy)
+	};
+	Radicles.postCapture = before;
+	az.removeDependant(listener);
+	result
+};
+
+~radTest.("strip-changes-are-told",
+	setup: ["start 2 1"],
+	code: {
+		~rad5bResult = ~rad5bTyped.(["mute t 1", "solo b 1", "recen t 2",
+			"unmute t 1", "unsolo b 1", "recdis t 2", "mute t 9", "solo m 1"]);
+	},
+	check: {
+		var expected = [
+			[[\strip, \track1, \mute]], [[\strip, \bus1, \solo]], [[\strip, \track2, \rec]],
+			[[\strip, \track1, \mute]], [[\strip, \bus1, \solo]], [[\strip, \track2, \rec]],
+			[], []  // no track 9; the master is not soloed: nothing changed, nobody told
+		];
+		var wrong = ~rad5bResult.detect{|r, i| r[\told] != expected[i] };
+		var mutes = ~rad5bResult.collect{|r| r[\posted].select{|p| p[0].contains("set('mute'") } };
+		case
+		{ wrong.notNil } { "'" ++ wrong[\cmd] ++ "' told " ++ wrong[\told].cs }
+		{ mutes.collect(_.size) != [1, 0, 0, 1, 0, 0, 0, 0] } { "mute lines posted: " ++ mutes.cs }
+		{ mutes[0][0] != ["Ndef('track1').set('mute', 1);", \typed] } { "mute t 1 posted " ++ mutes[0].cs }
+		{ Ndef(\track1).get(\mute) != 0 or: { Radicles.aZ.stripAt(\bus1, \solo) != 0 } or: { Radicles.aZ.stripAt(\track2, \rec) != 0 } } {
+			"not back: mute " ++ Ndef(\track1).get(\mute) ++ ", solo " ++ Radicles.aZ.stripAt(\bus1, \solo) ++ ", rec " ++ Radicles.aZ.stripAt(\track2, \rec) }
+		{ true }
+	},
+	snapshot: false
+);
+
 // ---- The engine works the mixer window (C5) ----
 // Only the mixer window sets a widget's value with its action; the engine
 // does the work itself and the window is told (pieces 3 and 5). Read from
@@ -203,8 +250,7 @@
 		var found = ~rad5bSourceLines.({|code| code.contains("valueAction") });
 		found.isEmpty or: { "valueAction set outside AssemblageGUI.sc: " ++ found.join("; ") }
 	},
-	snapshot: false, docCheck: false,
-	known: "5b piece 3: setMute, setSolo, setRec and setSpace press the window's buttons"
+	snapshot: false, docCheck: false
 );
 
 // the engine does not make a send through the window's send menu

@@ -21,3 +21,134 @@
 	gui: true,
 	check: { (Ndef(\busIn3).get(\vol1) == -12) or: { "vol1: " ++ Ndef(\busIn3).get(\vol1) } }
 );
+
+// 5b piece 3: mute, solo and rec do the work in the engine, window or no
+// window; the window is told and shows it, and its buttons call the engine
+// as a command does. What is posted is the same with the window open or
+// closed, typed or clicked (apart from the source), once per change.
+
+// the mixer window's button for a strip, by name (nil if there is none)
+~radStripButton = {|name, key|
+	Radicles.aZ.instVarAt(\stripViews) !? {|v| v[name] } !? {|v| v[key] }
+};
+// what the strips have, read from the engine
+~radStripState = {
+	var az = Radicles.aZ;
+	(mute: az.muteStates, solo: az.soloStates, rec: az.recStates,
+		off: Ndef(\master).get(\off), inMaster: Ndef(\inMaster).source.cs)
+};
+// what the window shows (nil where there is no button)
+~radStripShown = {
+	var az = Radicles.aZ;
+	[\mute, \solo, \rec].collect{|key|
+		az.mixTrackNames.collect{|name| ~radStripButton.(name, key) !? {|b| b.value } } }
+};
+// run each action (a function), wait until nothing more is posted; what it
+// posted (code and source) and the strips' state after it
+~radStripRun = {|actions|
+	var posted = List.new, before = Radicles.postCapture, result;
+	Radicles.postCapture = {|str, channel, source| posted.add([str, source]); before.value(str, channel, source) };
+	result = actions.collect{|action|
+		var last;
+		posted.clear;
+		action.value;
+		// quiet for a second (the solo's master line comes after a fade)
+		last = posted.size;
+		block{|break| 100.do{ 1.wait; if(posted.size == last, { break.value }); last = posted.size } };
+		0.2.wait; //(the window shows it on the GUI clock)
+		(posted: posted.asArray.copy, state: ~radStripState.(), shown: ~radStripShown.())
+	};
+	Radicles.postCapture = before;
+	result
+};
+~radStripCmds = ["mute t 1", "solo b 1", "recen t 2", "unmute t 1", "unsolo b 1", "recdis t 2"];
+~radStripTyped = { ~radStripCmds.collect{|cmd| { Radicles.cW.callFunc(cmd) } } };
+// the window shows what the engine has
+~radStripShowsState = {|r|
+	var shown = r[\shown];
+	(shown[0] == r[\state][\mute]) and: { shown[2] == r[\state][\rec] }
+	and: { shown[1].drop(-1) == r[\state][\solo].drop(-1) } and: { shown[1].last.isNil }
+};
+
+// typed with the window open: the button shows it, and the code is posted
+// once, as without the window
+~radTest.("gui-strip-typed",
+	setup: ["start 2 1", "mix"],
+	code: {
+		1.wait;
+		~radWithWin = ~radStripRun.(~radStripTyped.());
+		Radicles.cW.callFunc("nomix"); 2.wait;
+		~radNoWin = ~radStripRun.(~radStripTyped.());
+	},
+	check: {
+		var i;
+		case
+		{ ~radStripButton.(\track1, \mute).isNil } { "no mute button for track1" }
+		{ (i = ~radWithWin.detectIndex{|r, i| r[\posted] != ~radNoWin[i][\posted] }).notNil } {
+			"'" ++ ~radStripCmds[i] ++ "' posted " ++ ~radWithWin[i][\posted].cs ++ " with the window, "
+			++ ~radNoWin[i][\posted].cs ++ " without" }
+		{ (i = ~radWithWin.detectIndex{|r, i| r[\state] != ~radNoWin[i][\state] }).notNil } {
+			"after '" ++ ~radStripCmds[i] ++ "': " ++ ~radWithWin[i][\state].cs ++ " with the window, "
+			++ ~radNoWin[i][\state].cs ++ " without" }
+		{ (i = ~radWithWin.detectIndex{|r| ~radStripShowsState.(r).not }).notNil } {
+			"after '" ++ ~radStripCmds[i] ++ "' the window shows " ++ ~radWithWin[i][\shown].cs
+			++ ", the engine has " ++ ~radWithWin[i][\state].cs }
+		{ ~radWithWin[0][\posted] != [["Ndef('track1').set('mute', 1);", \typed]] } {
+			"mute t 1 posted " ++ ~radWithWin[0][\posted].cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);
+
+// clicked in the window: the engine's state and the posted code are as when
+// typed, apart from the source
+~radTest.("gui-strip-clicked",
+	setup: ["start 2 1", "mix"],
+	code: {
+		var click = {|name, key, value| { ~radStripButton.(name, key).valueAction = value } };
+		1.wait;
+		~radClicked = ~radStripRun.([click.(\track1, \mute, 1), click.(\bus1, \solo, 1), click.(\track2, \rec, 1),
+			click.(\track1, \mute, 0), click.(\bus1, \solo, 0), click.(\track2, \rec, 0)]);
+		Radicles.cW.callFunc("nomix"); 2.wait;
+		~radNoWin = ~radStripRun.(~radStripTyped.());
+	},
+	check: {
+		var i, lines = {|r| r[\posted].collect(_[0]) }, sources = {|rs| rs.collect{|r| r[\posted].collect(_[1]) }.flat.asSet };
+		case
+		{ ~radStripButton.(\track1, \mute).isNil } { "no mute button for track1" }
+		{ (i = ~radClicked.detectIndex{|r, i| lines.(r) != lines.(~radNoWin[i]) }).notNil } {
+			"clicking for '" ++ ~radStripCmds[i] ++ "' posted " ++ lines.(~radClicked[i]).cs ++ ", typed "
+			++ lines.(~radNoWin[i]).cs }
+		{ (i = ~radClicked.detectIndex{|r, i| r[\state] != ~radNoWin[i][\state] }).notNil } {
+			"after clicking for '" ++ ~radStripCmds[i] ++ "': " ++ ~radClicked[i][\state].cs ++ ", typed "
+			++ ~radNoWin[i][\state].cs }
+		{ sources.(~radClicked) != Set[\button] } { "clicked, sources " ++ sources.(~radClicked).cs }
+		{ sources.(~radNoWin) != Set[\typed] } { "typed, sources " ++ sources.(~radNoWin).cs }
+		{ (i = ~radClicked.detectIndex{|r| ~radStripShowsState.(r).not }).notNil } {
+			"after clicking for '" ++ ~radStripCmds[i] ++ "' the window shows " ++ ~radClicked[i][\shown].cs
+			++ ", the engine has " ++ ~radClicked[i][\state].cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);
+
+// a mute set straight on the Ndef (from the IDE) tells nobody: the window
+// compares at its meters' rate and shows it
+~radTest.("gui-mute-set-on-the-ndef",
+	setup: ["start 2", "mix"],
+	code: {
+		1.wait;
+		Ndef(\track1).set(\mute, 1); 1.5.wait;
+		~radShownOn = ~radStripButton.(\track1, \mute) !? {|b| b.value };
+		Ndef(\track1).set(\mute, 0); 1.5.wait;
+		~radShownOff = ~radStripButton.(\track1, \mute) !? {|b| b.value };
+	},
+	check: {
+		((~radShownOn == 1) and: { ~radShownOff == 0 })
+		or: { "the button showed " ++ ~radShownOn.cs ++ " after mute 1, " ++ ~radShownOff.cs ++ " after mute 0" }
+	},
+	snapshot: false,
+	gui: true
+);
