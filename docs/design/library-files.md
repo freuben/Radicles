@@ -269,7 +269,16 @@ Each is one PR. Opus builds; a fresh Fable session reviews 2, 3 and 6
    `SpecFiles` and `DescriptionFiles` go from a converted library.
 2. **The unit file: `(desc: "…", def: {…})` with an optional `specs:`.**
 
-Questions 3 to 8 are still open. None of them stops pieces 1 to 5; until
+5. **Writing keeps the old files until the release** (asked in the
+   evening). A `SynthDefFile.write` adds or replaces one unit file beside
+   the old library files and never changes or deletes them; the unit file
+   wins in the readers. `remove` deletes only a unit file, and refuses when
+   the name is also in the old files. Libraries are converted only by the
+   converter (piece 4), once a release carries the reader, so a Radicles
+   that cannot read unit files (the performance Mac's `master`) keeps every
+   unit. Main is never written here (piece 6 converts it).
+
+Questions 3, 4 and 6 to 8 are still open. None of them stops pieces 1 to 5; until
 they are answered the pieces follow the recommended answers (the
 converter's name, old files still read), and each can be changed before
 piece 6. Piece 6 (Main converted) waits for question 6, which gets its
