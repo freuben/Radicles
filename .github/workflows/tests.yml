@@ -1,7 +1,8 @@
 # Radicles tests on GitHub (see Tests/README.md, "Automatic runs on GitHub").
 # Job 1 (build) builds headless SuperCollider once and caches it; later runs
 # restore it in a minute. Job 2 (test) runs the suite split across SHARDS
-# machines, each running its share of Tests/cases/ one case after another.
+# machines, each running its share of Tests/cases/ one case after another,
+# shared out by Tests/ci/case-seconds.txt (see the split: run-shard.sh plan).
 name: Tests
 
 on:
@@ -28,7 +29,7 @@ concurrency:
 
 env:
   SC_TAG: Version-3.14.1
-  SHARDS: 4
+  SHARDS: 11
 
 jobs:
   build:
