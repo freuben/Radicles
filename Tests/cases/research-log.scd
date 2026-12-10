@@ -42,6 +42,25 @@
 	teardown: { ~radLogPath !? { File.delete(~radLogPath) } }
 );
 
+// The log's header names the git revision of the folder Radicles was compiled
+// from (Radicles.mainPath), not the one the Quarks system knows by name.
+~radTest.("code-log-revision-of-compiled-folder",
+	code: {
+		~radLogRev = ("git -C " ++ Radicles.mainPath.shellQuote ++
+			" rev-parse --short HEAD 2>/dev/null").unixCmdGetStdOut.stripWhiteSpace;
+		~radLogPath = RadCodeLog.on(false);
+		RadCodeLog.off;
+	},
+	check: {
+		var log = ~radLogRead.(~radLogPath);
+		case
+		{ ~radLogRev.size == 0 } { "no git revision for " ++ Radicles.mainPath }
+		{ log.find(", Radicles " ++ ~radLogRev ++ "\n").isNil } { "wanted Radicles " ++ ~radLogRev ++ " in: " ++ log.split($\n)[2] }
+		{ true }
+	},
+	teardown: { ~radLogPath !? { File.delete(~radLogPath) } }
+);
+
 // The call window command turns it on and off.
 ~radTest.("code-log-command",
 	setup: ["start 2"],

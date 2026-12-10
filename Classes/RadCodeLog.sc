@@ -22,14 +22,17 @@ RadCodeLog {
 	*isOn { ^path.notNil }
 
 	*on {arg ide = true;
-		var dir, header, rev;
+		var dir, header, rev, main;
 		if(path.notNil, { ("Radicles code log is already on: " ++ path).postln; ^path });
-		dir = (Radicles.filesPath ?? { Platform.userExtensionDir +/+ "RadiclesFiles" }) +/+ "Logs";
+		// the folder Radicles was compiled from, and its files (Radicles.new
+		// sets both; worked out the same way when it has not run)
+		main = Radicles.mainPath ?? { Radicles.filenameSymbol.asString.dirname.dirname.dirname };
+		dir = (Radicles.filesPath ?? { Radicles.foldersFor(main)[\filesPath] }) +/+ "Logs";
 		File.mkdir(dir);
 		path = dir +/+ ("radicles_" ++ Date.localtime.format("%Y-%m-%d_%H-%M-%S") ++ ".scd");
 		startTime = Main.elapsedTime;
 		rev = try {
-			("cd " ++ Quark("Radicles").localPath.shellQuote ++
+			("cd " ++ main.shellQuote ++
 				" && git rev-parse --short HEAD 2>/dev/null").unixCmdGetStdOut.stripWhiteSpace
 		} { "" };
 		header = [
