@@ -8,7 +8,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	<>recInputArr, <winDirRec, <muteButArr, <recButArr, <soloButArr, <spaceButArr,
 	<recordingButton, <recordingValBut, <setOutputMenu, <setInputMenu, <modSendArr,
 	<trackDataArr, <trackBufferArr, <setInKnob, <>updateFreq=10,
-	<sourceWindows, srcWinTracks, srcButtonArr, srcMenuWindow, <bypassed, morphs;
+	<sourceWindows, srcWinTracks, srcButtonArr, srcMenuWindow, <bypassed, morphs,
+	stripViews, stripListener;
 	classvar specPaths, <>specPathSteps = 30, unitTimesFound, <unitTouched;
 
 	*new {arg trackNum=1, busNum=0, chanNum=1, spaceType, memSize, action;
@@ -1389,6 +1390,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		recButArr=nil; soloButArr=nil; spaceButArr=nil; recordingButton=nil; recordingValBut=nil;
 		setOutputMenu=nil; setInputMenu=nil; modSendArr=nil; trackDataArr=nil; trackBufferArr=nil;
 		trackCount=1; busCount=1; winRefresh=false; bypassed=nil; morphs=nil;
+		stripListener !? { this.removeDependant(stripListener) }; stripListener=nil; stripViews=nil;
 	}
 
 	clearNdefs {arg action;

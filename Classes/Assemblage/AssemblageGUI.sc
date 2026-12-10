@@ -19,7 +19,7 @@
 		popupmenusize, mixInputLabels, trackInputSel, inputArray,
 		numBuses, thisInputLabel, busInLabels, maxBusIn, knobFunc, busInSettings,
 		guiFunc, fltMenuWindow, oldMixerWin, slotsSizeArr, sumWidth, spaceGap,
-		sumHeight, inKnob, gapHeight, peakMax, inKnobArr, inputMenuArr;
+		sumHeight, inKnob, gapHeight, peakMax, inKnobArr, inputMenuArr, soloButtonFunc, listener;
 
 		this.updateMixInfo; //update info
 
@@ -63,6 +63,28 @@
 		soloButArr = [];
 		recButArr = [];
 		spaceButArr = [];
+		//5b: the strips' buttons, by the strip's name (see prShowStrip)
+		stripViews = IdentityDictionary.new;
+
+		//the meters follow the solos (the master's are always shown)
+		soloButtonFunc = {var mastChans, solos = this.soloStates;
+			if(solos.includes(1), {
+				levelSoloStates = sysChans.collect({|item, index|
+					if(solos[index].isNil, {
+						1!item;
+					}, {
+						solos[index]!item;
+					});
+				}).flat;
+			}, {
+				levelSoloStates = sysChans.collect({|item, index| 1!item }).flat;
+			});
+
+			mastChans = Ndef(\master).numChannels;
+			levelSoloStates = levelSoloStates.copyRange(0,
+				(levelSoloStates.size-1) - mastChans)
+			++ (1!mastChans);
+		};
 
 		numBuses = trackNames.select{|item| item.asString.find("bus").notNil }.size+1;
 
@@ -122,7 +144,8 @@
 			panKnobText2, panKnobText3, outputMenu, outputLabel,
 			sendsMenu, sendsLabel, sendsKnobs, sendsLay, inputMenu, inputLabel, srcButton,
 			inputLabelArr, mixInputLabelArr, fxLabel, fxSlot, trackLabel, trackColor,
-			thisInputVal, butUIHeight, butUIWidth, sendsString, soloButtonFunc, panKeyValues, panKey;
+			thisInputVal, butUIHeight, butUIWidth, sendsString, panKeyValues, panKey,
+			stripName, stripType, stripNum;
 			//volume slider
 			sliderText = StaticText(canvas).align_(\center)
 			.background_(Color.black).stringColor_(Color.white)
@@ -197,32 +220,18 @@
 			butUIHeight = 12;
 			butUIWidth = 25;
 
+			//the strip's buttons call the engine as a command does (5b), with
+			//the button as source; the engine tells the window what changed
+			stripName = mixTrackNames[index].asSymbol;
+			#stripType, stripNum = stripName.asString.divNumStr;
+			stripType = stripType.asSymbol;
+
 			if(index == (mixTrackNames.size-1), {
 				soloButton = StaticText(canvas).minWidth_(butUIWidth).maxWidth_(butUIWidth)
 				.maxHeight_(butUIHeight).minHeight_(butUIHeight)
 				.background_(Color.black);
 				soloButton.string= "     ";
 			}, {
-
-				soloButtonFunc = {var mastChans, solos = this.soloStates;
-					if(solos.includes(1), {
-						levelSoloStates = sysChans.collect({|item, index|
-							if(solos[index].isNil, {
-								1!item;
-							}, {
-								solos[index]!item;
-							});
-						}).flat;
-					}, {
-						levelSoloStates = sysChans.collect({|item, index| 1!item }).flat;
-					});
-
-					mastChans = Ndef(\master).numChannels;
-					levelSoloStates = levelSoloStates.copyRange(0,
-						(levelSoloStates.size-1) - mastChans)
-					++ (1!mastChans);
-				};
-
 				soloButton = Button().minWidth_(butUIWidth).maxWidth_(butUIWidth)
 				.maxHeight_(butUIHeight).minHeight_(butUIHeight)
 				.focusColor_(Color.red(alpha:0.2))
@@ -230,11 +239,7 @@
 				soloButton.states = [["S", Color.white, Color.black],
 					["S", Color.white, colorWarning]];
 				soloButton.font = basicFont;
-				soloButton.srcAction = {|butt|
-					this.prStripPut(mixTrackNames[index], \solo, butt.value);
-					soloButtonFunc.();
-					this.masterSoloFunc2;
-				};
+				soloButton.srcAction = {|butt| this.setSolo(stripType, stripNum, butt.value) };
 				soloButton.value = this.soloStates[index];
 				soloButtonFunc.();
 			});
@@ -246,11 +251,7 @@
 			recButton.states = [["R", Color.white, Color.black],
 				["R", Color.white, colorCritical]];
 			recButton.font = basicFont;
-			recButton.srcAction = {|butt|
-				var thisVal;
-				thisVal = butt.value;
-				this.prStripPut(mixTrackNames[index], \rec, thisVal);
-			};
+			recButton.srcAction = {|butt| this.setRec(stripType, stripNum, butt.value) };
 			recButton.value = this.recStates[index];
 
 			muteButton = Button().minWidth_(butUIWidth).maxWidth_(butUIWidth)
@@ -259,13 +260,7 @@
 			muteButton.states = [["M", Color.white, Color.black],
 				["M", Color.white, colorTrack]];
 			muteButton.font = basicFont;
-			muteButton.srcAction = {|butt|
-				var thisVal;
-				thisVal = butt.value;
-				//(the Ndef keeps the mute: 5b)
-				("Ndef(" ++ mixTrackNames[index].cs ++ ").set('mute', " ++ thisVal
-					++ ");").radcode;
-			};
+			muteButton.srcAction = {|butt| this.setMute(stripType, stripNum, butt.value) };
 			muteButton.value = this.muteStates[index];
 
 			spaceButton = Button().minWidth_(butUIWidth).maxWidth_(butUIWidth)
@@ -283,6 +278,8 @@
 			spaceButArr = spaceButArr.add(spaceButton);
 			soloButArr = soloButArr.add(soloButton);
 			recButArr = recButArr.add(recButton);
+			stripViews[stripName] = (mute: muteButton, rec: recButton, space: spaceButton);
+			if(soloButton.isKindOf(Button), { stripViews[stripName][\solo] = soloButton });
 
 			buttonsLay1 = HLayout(*[muteButton, spaceButton]);
 			buttonsLay2 = HLayout(*[soloButton, recButton]);
@@ -1115,6 +1112,8 @@
 								});
 							};
 						});
+						//a mute set straight on an Ndef tells nobody: compare (5b)
+						this.prShowMutes;
 					} { |error|
 						if(error.isKindOf(PrimitiveFailedError).not) { error.throw }
 					};
@@ -1124,7 +1123,23 @@
 
 		oscDefFunc.();
 
+		//5b: the window listens to the engine, which tells what changed on a
+		//strip (changed(\strip, name, key)), and shows it. Removed when this
+		//window closes (a rebuilt window has a listener of its own).
+		if(stripListener.notNil, { this.removeDependant(stripListener) });
+		listener = {|az, what, name, key|
+			if(what == \strip, {
+				{
+					this.prShowStrip(name, key);
+					if(key == \solo, { soloButtonFunc.() });
+				}.defer;
+			});
+		};
+		stripListener = listener;
+		this.addDependant(listener);
+
 		mixerWin.onClose = {
+			this.removeDependant(listener);
 			/*levelTextArr = nil;*/
 			/*mixerWin = nil;*/
 
@@ -1147,6 +1162,25 @@
 			});
 		};
 
+	}
+
+	// 5b: show a strip's mute, solo or rec in the mixer window, as the engine
+	// has it: the button's value is set without its action. The button is
+	// found by the strip's name. On the GUI clock.
+	prShowStrip {arg name, key;
+		var button, value;
+		button = stripViews !? { stripViews[name.asSymbol] } !? {|views| views[key] };
+		if(button.notNil and: { button.isClosed.not }, {
+			value = case
+			{ key == \mute } { this.prMuteAt(name) }
+			{ key == \solo or: { key == \rec } } { this.stripAt(name, key) };
+			if(value.notNil and: { button.value != value }, { button.value = value });
+		});
+	}
+
+	// the mute buttons follow their Ndefs (a mute set on an Ndef from the IDE)
+	prShowMutes {
+		stripViews !? { stripViews.keysDo{|name| this.prShowStrip(name, \mute) } };
 	}
 
 	refreshMixGUI {

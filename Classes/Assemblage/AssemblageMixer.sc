@@ -58,9 +58,13 @@
 
 	// mute is read from the strip's Ndef, which owns it
 	muteStates {
-		^mixTrackNames !? { mixTrackNames.collect{|name|
-			// 0 or 1 only, whatever the control holds (it could be mapped from the IDE)
-			if(Ndef(name.asSymbol).nodeMap.at(\mute) == 1, { 1 }, { 0 }) } }
+		^mixTrackNames !? { mixTrackNames.collect{|name| this.prMuteAt(name) } }
+	}
+
+	// a strip's mute, read from its Ndef: 0 or 1 only, whatever the control
+	// holds (it could be mapped from the IDE)
+	prMuteAt {arg name;
+		^if(Ndef(name.asSymbol).nodeMap.at(\mute) == 1, { 1 }, { 0 })
 	}
 
 	// the old load sets the record arms as a list in mixer order (nil: the
@@ -560,65 +564,40 @@
 		^trackInd;
 	}
 
+	// 5b: mute, solo and rec do the work themselves, window or no window, by
+	// one path (the window's buttons call these too, with their own source),
+	// then tell what changed: changed(\strip, name, key). The mixer window
+	// listens and shows it (AssemblageGUI.sc). Told once per call, as the code
+	// is posted once per call.
 	setMute {arg trackType=\track, num=1, value=1;
-		var noUIFunc, trackInd;
-		trackInd = this.getMixTrackIndex(trackType, num);
-		if(trackInd.notNil, {
+		var name = this.prStripName(trackType, num);
+		if(name.notNil, {
 			//the Ndef keeps the mute (5b)
-			noUIFunc = {
-				("Ndef(" ++ mixTrackNames[trackInd].cs ++ ").set('mute', "
-					++ value ++ ");").radcode;
-			};
-			if(mixerWin.notNil, {
-				if(mixerWin.visible.notNil, {
-					this.muteButArr[trackInd].valueAction = value;
-				}, {
-					noUIFunc.();
-				});
-			}, {
-				noUIFunc.();
-			});
+			("Ndef(" ++ name.cs ++ ").set('mute', " ++ value ++ ");").radcode;
+			this.changed(\strip, name, \mute);
 		}, {
 			"Track not found".radwarn;
 		});
 	}
 
 	setRec {arg trackType=\track, num=1, value=1;
-		var noUIFunc, trackInd;
-		trackInd = this.getMixTrackIndex(trackType, num);
-		if(trackInd.notNil, {
-			noUIFunc = {this.prStripPut(mixTrackNames[trackInd], \rec, value)};
-			if(mixerWin.notNil, {
-				if(mixerWin.visible.notNil, {
-					this.recButArr[trackInd].valueAction = value;
-				}, {
-					noUIFunc.();
-				});
-			}, {
-				noUIFunc.();
-			});
+		var name = this.prStripName(trackType, num);
+		if(name.notNil, {
+			this.prStripPut(name, \rec, value);
+			this.changed(\strip, name, \rec);
 		}, {
 			"Track not found".radwarn;
 		});
 	}
 
 	setSolo {arg trackType=\track, num=1, value=1;
-		var noUIFunc, trackInd;
+		var name;
 		if(trackType != 'master', {
-			trackInd = this.getMixTrackIndex(trackType, num);
-			if(trackInd.notNil, {
-				noUIFunc = {this.prStripPut(mixTrackNames[trackInd], \solo, value);
-					this.masterSoloFunc2
-				};
-				if(mixerWin.notNil, {
-					if(mixerWin.visible.notNil, {
-						this.soloButArr[trackInd].valueAction = value;
-					}, {
-						noUIFunc.();
-					});
-				}, {
-					noUIFunc.();
-				});
+			name = this.prStripName(trackType, num);
+			if(name.notNil, {
+				this.prStripPut(name, \solo, value);
+				this.masterSoloFunc2;
+				this.changed(\strip, name, \solo);
 			}, {
 				"Track not found".radwarn;
 			});
@@ -627,27 +606,18 @@
 		});
 	}
 
+	// The space button has no work behind it yet: without the window this did
+	// nothing, and with it, it pressed the button (whose action only posts
+	// "space is the place"). Now it does nothing, window or no window.
 	setSpace {arg trackType=\track, num=1, value=1;
-		var noUIFunc, trackInd;
-		trackInd = this.getMixTrackIndex(trackType, num);
-		if(trackInd.notNil, {
-			noUIFunc = {"this space thing";};
-			if(mixerWin.notNil, {
-				if(mixerWin.visible.notNil, {
-					this.spaceButArr[trackInd].valueAction = value;
-				}, {
-					noUIFunc.();
-				});
-			}, {
-				/*if(soloStates.isNil, {
-				soloStates = 0!mixTrackNames.size;
-				});
-				*/
-				noUIFunc.();
-			});
-		}, {
+		if(this.prStripName(trackType, num).isNil, {
 			"Track not found".radwarn;
 		});
+	}
+
+	// the name of a strip in the mixer (\track1, \bus2, \master), nil if there is none
+	prStripName {arg trackType=\track, num=1;
+		^this.getMixTrackIndex(trackType, num) !? {|index| mixTrackNames[index] }
 	}
 
 	masterSoloFunc {arg buttstates;
