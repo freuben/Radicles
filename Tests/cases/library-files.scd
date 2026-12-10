@@ -236,7 +236,7 @@
 // readers take for fx and fxs, posted as RADTIMING lines
 ~radTest.("radtiming-fx-fxs",
 	code: {
-		var time = {|label, func, n = 5|
+		var time = {|label, func, n = 20|
 			var t0 = Main.elapsedTime;
 			n.do{ func.value };
 			("RADTIMING " ++ label ++ ": " ++ ((Main.elapsedTime - t0) / n * 1000).round(0.1) ++ " ms").postln;
