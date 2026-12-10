@@ -69,10 +69,14 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 	}
 
 	// a unit file as an Event, or nil when it does not load or is not a unit
-	// file: then said, once for each file until it loads again (as loadFile)
+	// file: then said, once for each file until it loads again (as loadFile).
+	// A file that parses but fails when it runs (loadPath throws its error
+	// again) did not load either: caught here, or it would stop every list of
+	// names, and so every fx. (The try is a statement of its own: see the
+	// try gotcha in CLAUDE.md.)
 	*loadUnit {arg path;
 		var result, shown;
-		result = path.loadPath;
+		result = try { path.loadPath } { nil };
 		failedFiles = failedFiles ?? { Set.new };
 		if(result.isKindOf(Dictionary) and: { result[\def].isKindOf(Function) }
 			and: { result[\desc].isNil or: { result[\desc].isString } }
