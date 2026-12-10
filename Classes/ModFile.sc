@@ -70,13 +70,27 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 
 	// a unit file as an Event, or nil when it does not load or is not a unit
 	// file: then said, once for each file until it loads again (as loadFile).
-	// A file that parses but fails when it runs (loadPath throws its error
-	// again) did not load either: caught here, or it would stop every list of
-	// names, and so every fx. (The try is a statement of its own: see the
-	// try gotcha in CLAUDE.md.)
+	// A file that parses but fails when it runs did not load either: its
+	// error is posted and caught, or it would stop every list of names, and
+	// so every fx. It runs in a routine of its own, as radrun does: a try
+	// around loadPath, which throws the error again, left the stack wrong
+	// for the caller (the try gotcha in CLAUDE.md, seen 10 Dec 2026).
 	*loadUnit {arg path;
-		var result, shown;
-		result = try { path.loadPath } { nil };
+		var result, shown, func, routine;
+		if(File.exists(path), {
+			func = File.readAllString(path).compile;
+			if(func.notNil, {
+				routine = Routine {
+					result = try { func.value } {|error|
+						("In file: " ++ path).postln;
+						error.reportError;
+						nil
+					};
+					nil
+				};
+				routine.next;
+			});
+		});
 		failedFiles = failedFiles ?? { Set.new };
 		if(result.isKindOf(Dictionary) and: { result[\def].isKindOf(Function) }
 			and: { result[\desc].isNil or: { result[\desc].isString } }
