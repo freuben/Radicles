@@ -1,13 +1,14 @@
 // Runs ONE test in a fresh sclang process. Started by run.scd, not by hand:
-//   sclang child.scd <case> <test> <check|update> <resultFile>
-// Boots its own muted server on port 57150 so it never touches a server
-// you have running in the IDE.
+//   sclang child.scd <case> <test> <check|update> <resultFile> [port]
+// Boots its own muted server on the run's port (default 57150) so it never
+// touches a server you have running in the IDE, or another run's server.
 (
-var args, caseName, testName, mode, resultFile, test, blocks, current, lastPost;
+var args, caseName, testName, mode, resultFile, port, test, blocks, current, lastPost;
 var quietWait, runCmd, finish, headless, docCheck, docProblem, serverWasUp, said;
 
 args = thisProcess.argv;
-#caseName, testName, mode, resultFile = args;
+#caseName, testName, mode, resultFile, port = args;
+port = (port ? 57150).asInteger;
 mode = (mode ? "check").asSymbol;
 headless = GUI.current.isNil;
 
@@ -19,7 +20,7 @@ finish = {|status, message|
 	fork { Server.default.quit; 1.wait; 0.exit };
 };
 
-Server.default = Server(\radtest, NetAddr("127.0.0.1", 57150));
+Server.default = Server(\radtest, NetAddr("127.0.0.1", port));
 s = Server.default;
 s.options.numWireBufs = 512;
 s.volume = -90; // muted from the first boot (applied by Volume when the server starts)

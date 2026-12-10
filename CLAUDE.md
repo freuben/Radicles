@@ -156,7 +156,7 @@ Dev Mac setup checklist:
   overnight time, ask first (on the evening list).
 - His SuperCollider tabs hold his own work: never overwrite them.
 - A Bluetooth headset or Zoom can change the audio device's sample rate and stop
-  servers booting; the tests' muted server uses port 57150.
+  servers booting; the tests' muted server uses port 57150 (`RADTEST_PORT`).
 - For long runs keep the Mac awake: `caffeinate -dimsu -t <seconds>`.
 
 ## Tests
@@ -176,9 +176,10 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
   replaced by the worktree's, and run the worktree's own
   `Tests/ci/run-headless.sh` with `RADTEST_CONF` pointing at the copy. Its
   results go to the worktree's `Tests/results/`.
-- **Never run two at once on the Mac** until each run has its own port (all
-  runs share the test server port; each folder's results are deleted at the
-  start of a run). Tests run in the cloud by default:
+- **Two runs at once on the Mac** only from different checkouts with
+  different ports (`RADTEST_PORT=57160` for the second); never two in the
+  same checkout (its results folder is deleted at the start of a run).
+  Tests run in the cloud by default:
   `gh workflow run tests.yml --ref <branch> [-f case=<case>] [-f test=<test>]`;
   a changed snapshot can be taken from the run's artifacts
   (`gh run download`).

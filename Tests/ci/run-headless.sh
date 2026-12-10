@@ -5,8 +5,12 @@
 # Linux: starts JACK with its dummy driver if needed; GUI tests are skipped.
 # Mac: uses the SuperCollider app's sclang (or $SCLANG); no JACK; GUI tests run
 # and briefly open windows. Each test runs in its own sclang with a muted
-# server on port 57150, so a SuperCollider session already open isn't touched.
-# Never run two at once: the results folder is deleted at the start.
+# server on port $RADTEST_PORT (default 57150), so a SuperCollider session
+# already open isn't touched.
+# Two runs at once are fine from two different checkouts (worktrees) with
+# different ports, e.g. RADTEST_PORT=57160 for the second: each run kills only
+# its own port's server. Never two runs in the SAME checkout: they share its
+# Tests/results folder, which is deleted at the start.
 # Prints a diff for each snapshot that changed. Exit code 0 = all passed.
 set -uo pipefail
 TESTS=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,6 +23,10 @@ else
     sleep 2
   fi
 fi
+export RADTEST_PORT=${RADTEST_PORT:-57150}
+case $RADTEST_PORT in
+  ''|*[!0-9]*) echo "RADTEST_PORT must be a port number, not '$RADTEST_PORT'" >&2; exit 2 ;;
+esac
 rm -rf "$TESTS/results"
 cd /tmp
 "$SCLANG" ${RADTEST_CONF:+-l "$RADTEST_CONF"} "$TESTS/run.scd" "${1:-check}" ${2:-} ${3:-} 2>&1 | grep --line-buffered -E "^RADTEST|^  "
