@@ -124,8 +124,6 @@ if(test.notNil, {
 		// block or effect remove it again, but Radicles rewrites the library
 		// file in this SuperCollider version's formatting, so it would show as
 		// changed in git. Save every UserLib file now, put back any that change.
-		// a copy of UserLib kept by a test that stopped half way: put back
-		~radUserLibPutBack.();
 		userLib = Radicles.libPath !? {
 			(Radicles.libPath +/+ "UserLib/Files/*/*.scd").pathMatch.collect{|path|
 				path -> ~radTestReadFile.(path) }

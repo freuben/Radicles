@@ -478,33 +478,46 @@
 	snapshot: false
 );
 
-// a unit file is checked before it replaces another: a definition whose
-// specs come out differently each time it is read (here the time) is
-// refused and the file it would replace stays. After writing, the file is
-// read back from the disk; when it does not give what was meant, the file
-// as it was is put back and it is said.
+// a unit file is checked before it replaces another, as loadUnit checks
+// it: a definition whose specs come out differently each time it is read
+// (here the time), and extra specs that are not an Array (a List), are
+// refused and the file they would replace stays. A definition with no
+// argument spec (a -> only in its body) is refused. When the file written
+// does not read back from the disk as meant, the unit's file is not touched
+// and it is said; no .tmp file is left.
 ~radTest.("write-checked-before-and-after",
 	code: {
 		var path;
 		~radUnitLibMake.((radtestunit: ~radUnitText), true);
 		path = ~radUnitLibPath.() +/+ "Files/Filter/radtestunit.scd";
-		~radWriteRefused = SynthDefFile.write(\filter, \radtestunit,
-			{arg x = 1 -> [0, Main.elapsedTime]; \in * x }, "changes", "RadTestLib", window: false);
+		~radWriteRefused = [
+			SynthDefFile.write(\filter, \radtestunit,
+				{arg x = 1 -> [0, Main.elapsedTime]; \in * x }, "changes", "RadTestLib", window: false),
+			SynthDefFile.write(\filter, \radtestunit, ~radWriteFunc, "a list",
+				"RadTestLib", extraArgs: List[['radtestextra', [0, 1]]], window: false),
+			SynthDefFile.write(\filter, \radtestunit, {arg x = 1; \in * (x -> 2).key }, "no spec",
+				"RadTestLib", window: false)
+		];
 		~radWriteKept = File.readAllString(path);
 		// the check after writing, given what the file does not hold
 		~radWriteBack = ModFile.prWriteUnit(path, ModFile.unitText(~radWriteFunc, "other"),
 			~radWriteFunc, [['gain', [0, 9]]], "other");
 		~radWriteKeptAfter = File.readAllString(path);
+		~radWriteAfter = ~radLibFiles.();
 	},
 	check: {
+		var expect = [
+			"The unit radtestunit would not read back as written: nothing was written",
+			"The unit radtestunit would not read back as written: nothing was written",
+			"You need to provide at least one argument and spec",
+			"The unit file radtestunit.scd did not read back as written: nothing was changed"];
 		case
-		{ ~radWriteRefused.notNil } { "answered " ++ ~radWriteRefused.cs }
+		{ ~radWriteRefused.any(_.notNil) } { "answered " ++ ~radWriteRefused.cs }
 		{ ~radWriteKept != ~radUnitText } { "the unit file changed: " ++ ~radWriteKept.cs }
 		{ ~radWriteBack != false } { "the check after writing answered " ++ ~radWriteBack.cs }
-		{ ~radWriteKeptAfter != ~radUnitText } { "not put back: " ++ ~radWriteKeptAfter.cs }
-		{ ~radSaid.size != 2 } { "said: " ++ ~radSaid.cs }
-		{ ~radSaid[0].contains("The unit radtestunit would not read back as written (is its function complete in itself?): nothing was written").not } { "said: " ++ ~radSaid[0] }
-		{ ~radSaid[1].contains("The unit file radtestunit.scd did not read back as written: the file as it was is put back").not } { "said: " ++ ~radSaid[1] }
+		{ ~radWriteKeptAfter != ~radUnitText } { "the unit file changed after writing: " ++ ~radWriteKeptAfter.cs }
+		{ ~radWriteAfter.collect(_[0]).any{|name| name.endsWith(".tmp") } } { "a .tmp file is left: " ++ ~radWriteAfter.collect(_[0]).cs }
+		{ ~radSaid.size != expect.size or: { expect.any{|words, n| ~radSaid[n].contains(words).not } } } { "said: " ++ ~radSaid.cs }
 		{ true }
 	},
 	teardown: ~radUnitLibClean,

@@ -33,7 +33,7 @@
 );
 
 // Writing your own blocks (to UserLib), then removing them again, and
-// UserLib compared and put back as it was (RadTest.scd).
+// UserLib compared with its listing from the start (RadTest.scd).
 ~radTest.("own-block",
 	setup: ["start 2"],
 	code: {
@@ -48,7 +48,7 @@
 		3.wait;
 	},
 	// after the code (and the document's check of it): remove the block
-	// (window: false, as a window would wait for an answer), put UserLib back
+	// (window: false, as a window would wait for an answer), compare UserLib
 	check: {
 		SynthDefFile.remove('block', 'radtest_myblock', window: false);
 		~radUserLibSame.()
@@ -76,7 +76,7 @@
 		1.wait;
 	},
 	// after the code (and the document's check of it): remove the block
-	// (window: false, as a window would wait for an answer), put UserLib back
+	// (window: false, as a window would wait for an answer), compare UserLib
 	check: {
 		SynthDefFile.remove('block', 'radtest_myblock2', window: false);
 		~radUserLibSame.()

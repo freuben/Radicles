@@ -160,57 +160,55 @@
 	f = File(path, "w"); f.write(str); f.close;
 };
 
-// ---- UserLib kept while a test writes to it ----
-// A test that writes its own unit to RadiclesLibs' UserLib (the handout's
-// own effect and blocks) keeps a copy of UserLib/Files on disk first, in a
-// temporary folder outside RadiclesLibs, and compares and puts it back at
-// the end. A copy left by a run that stopped half way is put back when the
-// next test starts (child.scd), so UserLib is always left as it was in git.
+// ---- UserLib while a test writes to it ----
+// The handout's own effect and blocks are written to RadiclesLibs' UserLib
+// and removed again: a write only adds the unit's own file. Test code only
+// ever deletes those files (and a Files/Filter or Files/Block folder left
+// empty): nothing else in UserLib is deleted or written. A listing of
+// UserLib/Files (each file's name, size and a hash of its text), held in
+// the test, is compared at the end: any other difference fails the test,
+// naming the files, and repairs nothing.
 ~radUserLibRoot = { Radicles.libPath +/+ "UserLib/Files" };
-~radUserLibCopy = { Platform.defaultTempDir +/+ "radtest-UserLib-Files" };
-// a folder's files or folders, as paths inside it, in order
-~radFolderList = {|root, type = "f"|
+~radUserLibOwn = ["Filter/radtest_myfx.scd", "Block/radtest_myblock.scd", "Block/radtest_myblock2.scd"];
+// a folder's files, as paths inside it, in order
+~radFolderList = {|root|
 	if(File.exists(root).not, { [] }, {
-		("find " ++ root.shellQuote ++ " -mindepth 1 -type " ++ type).unixCmdGetStdOut
+		("find " ++ root.shellQuote ++ " -mindepth 1 -type f").unixCmdGetStdOut
 		.split($\n).reject(_.isEmpty).sort.collect{|path| path.copyToEnd(root.size + 1) }
 	})
 };
 // [[path inside it, text], ...]
 ~radFolderFiles = {|root| ~radFolderList.(root).collect{|name| [name, File.readAllString(root +/+ name)] } };
-~radUserLibKeep = {
-	~radUserLibPutBack.();
-	File.mkdir(~radUserLibCopy.().dirname);
-	("cp -R " ++ ~radUserLibRoot.().shellQuote ++ " " ++ ~radUserLibCopy.().shellQuote).systemCmd;
+// [[path inside it, size, hash], ...]
+~radUserLibListing = {
+	~radFolderFiles.(~radUserLibRoot.()).collect{|item| [item[0], item[1].size, item[1].hash] }
 };
-// UserLib/Files as the copy has it, then the copy removed: files that were
-// not there go, those that changed or went are written back, folders that
-// were not there go
+~radUserLibKeep = { ~radUserLibBefore = ~radUserLibListing.() };
+// the tests' own unit files go, then their folders if left empty
 ~radUserLibPutBack = {
-	var root = ~radUserLibRoot.(), copy = ~radUserLibCopy.(), kept;
-	if(Radicles.libPath.notNil and: { File.exists(copy) }, {
-		kept = ~radFolderList.(copy);
-		~radFolderList.(root).do{|name| if(kept.includesEqual(name).not, { File.delete(root +/+ name) }) };
-		kept.do{|name|
-			var text = File.readAllString(copy +/+ name);
-			if(File.exists(root +/+ name).not or: { File.readAllString(root +/+ name) != text }, {
-				~radTestWriteFile.(root +/+ name, text) });
+	var root;
+	if(Radicles.libPath.notNil, {
+		root = ~radUserLibRoot.();
+		~radUserLibOwn.do{|name| if(File.exists(root +/+ name), { File.delete(root +/+ name) }) };
+		["Filter", "Block"].do{|folder|
+			var dir = root +/+ folder;
+			if(File.exists(dir) and: { ~radFolderList.(dir).isEmpty }
+				and: { ("find " ++ dir.shellQuote ++ " -mindepth 1").unixCmdGetStdOut.isEmpty }, {
+					File.deleteAll(dir) });
 		};
-		kept = ~radFolderList.(copy, "d");
-		~radFolderList.(root, "d").reverse.do{|name|
-			if(kept.includesEqual(name).not, { File.deleteAll(root +/+ name) }) };
-		File.deleteAll(copy);
 	});
 };
-// true if UserLib/Files is as it was kept, or what changed; then put back
+// the tests' own files removed, then true if UserLib/Files is as it was
+// listed at the start, or the files that differ
 ~radUserLibSame = {
-	var now = ~radFolderFiles.(~radUserLibRoot.()), was = ~radFolderFiles.(~radUserLibCopy.()), result;
-	result = if(now.cs == was.cs, { true }, {
-		"UserLib changed: " ++ (now.collect(_[0]).asSet -- was.collect(_[0]).asSet).asArray.cs
-		++ " added, " ++ (was.collect(_[0]).asSet -- now.collect(_[0]).asSet).asArray.cs ++ " gone, "
-		++ now.select{|item| was.any{|old| old[0] == item[0] and: { old[1] != item[1] } } }.collect(_[0]).cs
-		++ " changed" });
+	var now, was = ~radUserLibBefore ? [], names;
 	~radUserLibPutBack.();
-	result
+	now = ~radUserLibListing.();
+	if(now == was, { true }, {
+		names = (now ++ was).collect(_[0]).asSet.asArray.sort.select{|name|
+			now.detect{|item| item[0] == name } != was.detect{|item| item[0] == name } };
+		"UserLib differs from the start of the test (nothing was repaired): " ++ names.cs
+	})
 };
 
 // ---- Is there sound? (for check: and code:, which run inside a Routine) ----

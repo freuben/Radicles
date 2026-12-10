@@ -50,7 +50,7 @@
 	known: "doc opens an IDE Document; the tests' own sclang runs without the IDE");
 
 // Making your own effect: write it to UserLib, import, use, remove. UserLib
-// is kept first and compared and put back at the end (RadTest.scd).
+// is listed first and compared at the end (RadTest.scd).
 ~radTest.("own-effect",
 	setup: ["start 2"],
 	code: {
@@ -65,7 +65,7 @@
 		3.wait;
 	},
 	// after the code (and the document's check of it): remove the effect
-	// (window: false, as a window would wait for an answer), put UserLib back
+	// (window: false, as a window would wait for an answer), compare UserLib
 	check: {
 		var inserted = Radicles.aZ.filters.notNil and: { Radicles.aZ.filters.flop[1].includes('radtest_myfx') };
 		SynthDefFile.remove('filter', 'radtest_myfx', window: false);
