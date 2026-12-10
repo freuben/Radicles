@@ -263,6 +263,120 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 		^result
 	}
 
+	// ---- writing and removing unit files (piece 3) ----
+	// SynthDefFile.write writes one unit file, Files/<Type>/<name>.scd, and
+	// no copies; SynthDefFile.remove deletes it. The old library files are
+	// never changed (decided 10 Dec 2026: they stay until the library is
+	// converted, piece 4): a unit file beside an old entry of its name wins
+	// in the readers. Main is not written to (it is converted in piece 6).
+
+	// the types a unit can be (Files/<Type>/)
+	*unitTypes { ^[\block, \filter, \space] }
+
+	// what is wrong with writing or removing this unit, or nil: the type,
+	// the name (it is a file name: no folders, hidden files or wildcards)
+	*prUnitProblem {arg class, key;
+		var name = key.asString;
+		case
+		{ ModFile.unitTypes.includes(class.asString.toLower.asSymbol).not } {
+			^("There is no unit type " ++ class.asString ++ ": it is one of "
+				++ ModFile.unitTypes.join(", ")) }
+		{ name.isEmpty or: { name.includes($/) } or: { name.first == $. }
+			or: { name.any{|char| "*?[]{}".includes(char) } } } {
+			^("The name " ++ name.cs ++ " cannot be a unit's file name: no /, no . at the"
+				++ " start, none of * ? [ ] { }") };
+		^nil
+	}
+
+	// the library to write to: [name, folder], or nil (said). nil is
+	// UserLib; a number counts Main as 0, then RadiclesLibs' folders (as
+	// before); a name is a folder of RadiclesLibs. Main is refused.
+	*prLibrary {arg lib;
+		var names = Radicles.libraries, name;
+		lib = lib ? "UserLib";
+		name = if(lib.isNumber, { names[lib] }, { names.detect{|item| item == lib.asString } });
+		if(name.isNil, { ("There is no library " ++ lib.asString).radwarn; ^nil });
+		if(name == "Main", {
+			"Main's units are not written or removed here: write them to another library".radwarn;
+			^nil
+		});
+		^[name, libPath +/+ name]
+	}
+
+	*prUnitPath {arg root, class, key;
+		^root +/+ "Files" +/+ class.asString.firstToUpper +/+ (key.asString ++ ".scd")
+	}
+
+	// the names of a library's unit files of one type, as the files are named
+	*prUnitNames {arg root, class;
+		^(root +/+ "Files" +/+ class.asString.firstToUpper +/+ "*.scd").pathMatch.collect{|path|
+			path.basename.splitext[0] }
+	}
+
+	// the entries of a library's old definitions file of one type, or nil
+	*prOldEntries {arg root, class;
+		var path = root +/+ "Files" +/+ "SynthDefFiles" +/+ (class.asString.firstToUpper ++ ".scd");
+		^if(File.exists(path), { ModFile.loadFile(path) }, { nil })
+	}
+
+	*prHasOld {arg root, class, key;
+		^(ModFile.prOldEntries(root, class) ? []).any{|item| item[0] == key }
+	}
+
+	// another unit of the type whose name differs from key only by capitals
+	// (macOS keeps one file for both), or nil
+	*prCapitalsClash {arg root, class, key;
+		var name = key.asString;
+		^(ModFile.prUnitNames(root, class)
+			++ (ModFile.prOldEntries(root, class) ? []).collect{|item| item[0].asString })
+		.detect{|other| other != name and: { other.toLower == name.toLower } }
+	}
+
+	// the text of a unit file; desc and specs left out when there are none
+	*unitText {arg def, desc, specs;
+		^"(\n" ++ (desc !? { "desc: " ++ desc.cs ++ ",\n" } ? "")
+		++ "def: " ++ def.cs
+		++ (if(specs.notNil and: { specs.notEmpty }, { ",\nspecs: " ++ specs.cs }, { "" }))
+		++ "\n)\n"
+	}
+
+	// a unit file's text as loadUnit gives it, or nil: compiled, then run
+	// in a routine of its own (as loadUnit), so an error in it is caught
+	*prUnitFromText {arg text;
+		var func = text.compile, result;
+		if(func.isNil, { ^nil });
+		Routine { result = try { func.value } { nil }; nil }.next;
+		^if(result.isKindOf(Dictionary) and: { result[\def].isKindOf(Function) }, { result }, { nil })
+	}
+
+	// does a loaded unit give this definition, these specs and this
+	// description
+	*prUnitGives {arg unit, def, specs, desc;
+		^unit.notNil
+		and: { ModFile.unitValue(unit, \synthdef).cs == def.cs }
+		and: { ModFile.unitValue(unit, \spec).cs == specs.cs }
+		and: { ModFile.unitValue(unit, \description).cs == desc.cs }
+	}
+
+	// write a unit file, then read it back from the disk: true, or false
+	// when it did not give the unit (the file as it was before is put back)
+	*prWriteUnit {arg path, text, def, specs, desc;
+		var before, ok;
+		before = if(File.exists(path), { File.readAllString(path) }, { nil });
+		File.mkdir(path.dirname);
+		File.use(path, "w", {|file| file.write(text) });
+		failedFiles !? { failedFiles.remove(path.asSymbol) };
+		ok = ModFile.prUnitGives(ModFile.loadUnit(path), def, specs, desc);
+		if(ok.not, {
+			if(before.isNil, { File.delete(path) }, {
+				File.use(path, "w", {|file| file.write(before) }) });
+			failedFiles !? { failedFiles.remove(path.asSymbol) };
+			("The unit file " ++ path.basename ++ " did not read back as written: "
+				++ if(before.isNil, { "it was removed" }, { "the file as it was is put back" })).radwarn;
+		});
+		^ok
+	}
+
 	// the text of a library file: one unit per line, each as its own piece of
 	// code ({ ... }.value). SuperCollider allows about 256 functions in one
 	// piece of code, and written as one array a library's specs reached that
@@ -704,39 +818,96 @@ SynthDefFile {
 		^string;
 	}
 
-	* write {arg class=\filter, key, dataArr, desc, path, post=true, extraArgs;
-		var synthFile, arguments;
-		synthFile = ModFile.new(\synthdef, class);
-		if(dataArr.specArr.notNil, {
-			if(extraArgs.notNil, {arguments =  dataArr.specArr ++ extraArgs},
-				arguments =  dataArr.specArr;
-			);
-			^synthFile.write(key, dataArr, true, {
-				SynthFile.write(class, key, dataArr.specFunc, false, path, false);
-				SpecFile.write(class, key, arguments, false, path, false);
-				if(desc.notNil, {
-					DescriptionFile.write(class, key, desc, false, path, false);
-				});
-			}, path: path, post: post);
-		}, {
-			"You need to provide at least one argument and spec".radwarn;
+	// one unit file, Files/<Type>/<key>.scd, in the library given (a name,
+	// "RAVE", or a number as before; UserLib when not given; not Main). The
+	// library's old files are not changed: the unit file wins over an old
+	// entry of the same name. extraArgs: specs of controls that are not
+	// arguments (specs: in the file). A unit already in the library is
+	// replaced after a question in a window; window: false replaces it
+	// without asking. A name that is in another library only is not
+	// written. The file is checked before it is written and read back
+	// after. Answers the file's path when it was written now, else nil.
+	* write {arg class=\filter, key, dataArr, desc, path, post=true, extraArgs, window=true;
+		var lib, root, unitPath, clash, done, act, problem, specs, text;
+		if(dataArr.isKindOf(Function).not, {
+			("The definition of " ++ key.asString ++ " is not a function").radwarn;
+			^nil
 		});
+		if(dataArr.specArr.isNil, {
+			"You need to provide at least one argument and spec".radwarn;
+			^nil
+		});
+		problem = ModFile.prUnitProblem(class, key);
+		if(problem.notNil, { problem.radwarn; ^nil });
+		class = class.asString.toLower.asSymbol;
+		lib = ModFile.prLibrary(path) ?? { ^nil };
+		root = lib[1];
+		key = key.asSymbol;
+		desc = desc !? { desc.asString };
+		clash = ModFile.prCapitalsClash(root, class, key);
+		if(clash.notNil, {
+			("The name " ++ key ++ " differs from " ++ clash
+				++ " only in capitals: give it another name").radwarn;
+			^nil
+		});
+		// the file's text, and what it must give when it is read
+		specs = dataArr.specArr ++ (extraArgs ? []);
+		text = ModFile.unitText(dataArr, desc, extraArgs);
+		if(ModFile.prUnitGives(ModFile.prUnitFromText(text), dataArr, specs, desc).not, {
+			("The unit " ++ key ++ " would not read back as written (is its function"
+				++ " complete in itself?): nothing was written").radwarn;
+			^nil
+		});
+		unitPath = ModFile.prUnitPath(root, class, key);
+		act = {
+			if(ModFile.prWriteUnit(unitPath, text, dataArr, specs, desc), {
+				if(post, { "Updated file".postln });
+				done = unitPath;
+			});
+		};
+		if(ModFile.prUnitNames(root, class).includesEqual(key.asString)
+			or: { ModFile.prHasOld(root, class, key) }, {
+				if(window, {
+					Window.warnQuestion(("This key already exists: " ++
+						"Are you sure you want to replace it?"), act);
+				}, act);
+			}, {
+				if((ModFile.new(\synthdef, class).keys ? []).includes(key), {
+					"This fx name already exists in another library".radwarn;
+				}, act);
+		});
+		^done
 	}
 
-	* remove {arg class=\filter, key, exclude, path;
-		var synthFile;
-		Window.warnQuestion(("Are you sure you want to remove this key?"), {
-		SynthFile.remove(class, key, false, exclude, path, false);
-		SpecFile.remove(class, key, false, exclude, path, false);
-		DescriptionFile.remove(class, key, false, exclude, path, false);
-			synthFile = ModFile.new(\synthdef, class, exclude);
-		 /*path ?? {path = synthFile.filePath};*/
-			path ?? {path = Radicles.getLib("UserLib")};
-		 if(path.isNumber, {
-		 	path = ([synthFile.filePath] ++ synthFile.libArr)[path];
-		 });
-			 synthFile.remove(key, false, exclude, path);
+	// deletes the unit's file from the library given (as write; not Main),
+	// after a question in a window unless window: false. A unit that also
+	// has an entry in the library's old files is not removed (it would come
+	// back from them): the old files stay until the library is converted.
+	// exclude is not used (kept for the order of the arguments).
+	* remove {arg class=\filter, key, exclude, path, window=true;
+		var lib, root, act, problem, unitPath, hasFile;
+		problem = ModFile.prUnitProblem(class, key);
+		if(problem.notNil, { problem.radwarn; ^nil });
+		class = class.asString.toLower.asSymbol;
+		lib = ModFile.prLibrary(path) ?? { ^nil };
+		root = lib[1];
+		key = key.asSymbol;
+		hasFile = ModFile.prUnitNames(root, class).includesEqual(key.asString);
+		if(ModFile.prHasOld(root, class, key), {
+			("The unit " ++ key ++ " is also in " ++ lib[0] ++ "'s old library files, which"
+				++ " stay until the library is converted: nothing was removed").radwarn;
+			^nil
 		});
+		if(hasFile.not, { "Key not found".radwarn; ^nil });
+		unitPath = ModFile.prUnitPath(root, class, key);
+		act = {
+			File.delete(unitPath);
+			ModFile.failedFiles !? {|failed| failed.remove(unitPath.asSymbol) };
+			"Updated file".postln;
+		};
+		if(window, {
+			Window.warnQuestion(("Are you sure you want to remove this key?"), act);
+		}, act);
 	}
 
 	* string {arg class=\filter, key, exclude;
