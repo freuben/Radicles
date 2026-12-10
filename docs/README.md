@@ -23,6 +23,7 @@ drafted there and copied here; their links still point to claude.ai.)
 | [decisions.md](decisions.md) | One line per decision, newest first, with where it is written up |
 | [design-principles.md](design-principles.md) | The 14 principles every change must keep, the command conventions, and the development checklist |
 | [working-as-a-team.md](working-as-a-team.md) | How we work: the team, the working day, the lines of work, merging, models (9 Dec 2026) |
+| [templates/brief.md](templates/brief.md), [templates/evening-report.md](templates/evening-report.md) | The brief every session starts from, and the evening report (kept in `daily/`) |
 | [terms-of-reference.md](terms-of-reference.md) | Who decides what, and how Federico and Claude work together |
 | [implementation-plan.md](implementation-plan.md) | The Document Model plan, steps 1–8, with risks and "done when" for each |
 | [design/step1-effects-as-units.md](design/step1-effects-as-units.md) | Step 1: the document, units, effect presets, `fxmorph`, bypass |
