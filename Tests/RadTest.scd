@@ -160,6 +160,59 @@
 	f = File(path, "w"); f.write(str); f.close;
 };
 
+// ---- UserLib kept while a test writes to it ----
+// A test that writes its own unit to RadiclesLibs' UserLib (the handout's
+// own effect and blocks) keeps a copy of UserLib/Files on disk first, in a
+// temporary folder outside RadiclesLibs, and compares and puts it back at
+// the end. A copy left by a run that stopped half way is put back when the
+// next test starts (child.scd), so UserLib is always left as it was in git.
+~radUserLibRoot = { Radicles.libPath +/+ "UserLib/Files" };
+~radUserLibCopy = { Platform.defaultTempDir +/+ "radtest-UserLib-Files" };
+// a folder's files or folders, as paths inside it, in order
+~radFolderList = {|root, type = "f"|
+	if(File.exists(root).not, { [] }, {
+		("find " ++ root.shellQuote ++ " -mindepth 1 -type " ++ type).unixCmdGetStdOut
+		.split($\n).reject(_.isEmpty).sort.collect{|path| path.copyToEnd(root.size + 1) }
+	})
+};
+// [[path inside it, text], ...]
+~radFolderFiles = {|root| ~radFolderList.(root).collect{|name| [name, File.readAllString(root +/+ name)] } };
+~radUserLibKeep = {
+	~radUserLibPutBack.();
+	File.mkdir(~radUserLibCopy.().dirname);
+	("cp -R " ++ ~radUserLibRoot.().shellQuote ++ " " ++ ~radUserLibCopy.().shellQuote).systemCmd;
+};
+// UserLib/Files as the copy has it, then the copy removed: files that were
+// not there go, those that changed or went are written back, folders that
+// were not there go
+~radUserLibPutBack = {
+	var root = ~radUserLibRoot.(), copy = ~radUserLibCopy.(), kept;
+	if(Radicles.libPath.notNil and: { File.exists(copy) }, {
+		kept = ~radFolderList.(copy);
+		~radFolderList.(root).do{|name| if(kept.includesEqual(name).not, { File.delete(root +/+ name) }) };
+		kept.do{|name|
+			var text = File.readAllString(copy +/+ name);
+			if(File.exists(root +/+ name).not or: { File.readAllString(root +/+ name) != text }, {
+				~radTestWriteFile.(root +/+ name, text) });
+		};
+		kept = ~radFolderList.(copy, "d");
+		~radFolderList.(root, "d").reverse.do{|name|
+			if(kept.includesEqual(name).not, { File.deleteAll(root +/+ name) }) };
+		File.deleteAll(copy);
+	});
+};
+// true if UserLib/Files is as it was kept, or what changed; then put back
+~radUserLibSame = {
+	var now = ~radFolderFiles.(~radUserLibRoot.()), was = ~radFolderFiles.(~radUserLibCopy.()), result;
+	result = if(now.cs == was.cs, { true }, {
+		"UserLib changed: " ++ (now.collect(_[0]).asSet -- was.collect(_[0]).asSet).asArray.cs
+		++ " added, " ++ (was.collect(_[0]).asSet -- now.collect(_[0]).asSet).asArray.cs ++ " gone, "
+		++ now.select{|item| was.any{|old| old[0] == item[0] and: { old[1] != item[1] } } }.collect(_[0]).cs
+		++ " changed" });
+	~radUserLibPutBack.();
+	result
+};
+
 // ---- Is there sound? (for check: and code:, which run inside a Routine) ----
 // A snapshot compares the code a command posts, so a test passes even if the
 // result is silence. These read the level of an Ndef's output on the server.
