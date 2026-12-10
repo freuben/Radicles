@@ -1,17 +1,20 @@
-ModFile : Radicles {var <filePath, <libArr;
+ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 	classvar <>failedFiles;
 
 	* new {arg file=\synth, class=\filter, exclude;
 		^super.new.initFile(file, class, exclude);
 	}
 
+	// libRoots: the folder of each library read, Main first (nil when Main is
+	// excluded), in step with [filePath] ++ libArr
 	initFile {arg file, class, exclude;
-		if(exclude.isNil, {
+		fileKind = file;
+		unitType = class.asString.firstToUpper;
+		if(exclude.isNil or: { exclude.indexOfEqual("Main").isNil }, {
 			filePath =  this.whichFile(file, class);
+			libRoots = [mainPath];
 		}, {
-			if(exclude.indexOfEqual("Main").notNil.not, {
-				filePath =  this.whichFile(file, class);
-			});
+			libRoots = [nil];
 		});
 		libArr = this.loadLibs(file, class, exclude);
 	}
@@ -35,12 +38,110 @@ ModFile : Radicles {var <filePath, <libArr;
 			existFiles = existFiles.add(item.fileNameWithoutDoubleExtension.asSymbol);
 		};
 		classString = class.asString.firstToUpper;
-		if(existFiles.includes(classString.asSymbol), {
+		if(existFiles.notNil and: { existFiles.includes(classString.asSymbol) }, {
 			fileName = (class.asString.firstToUpper ++ ".scd");
 			^(dir ++ fileName);
 		}, {
+			// a library in the new layout keeps this type's units as unit
+			// files (Files/<Type>/), or has no old files of units at all
+			if(ModFile.unitKind(file) and: {
+				File.exists(thisPath +/+ "Files" +/+ classString)
+				or: { File.exists(thisPath +/+ "Files" +/+ "SynthDefFiles").not } }, {
+				^nil
+			});
 			"Class not found".radwarn;
 		});
+	}
+
+	// ---- unit files (design note docs/design/library-files.md) ----
+	// A unit can be one file, Files/<Type>/<name>.scd, holding
+	// (desc: "...", def: {... -> specs ...}, specs: [...]): desc and specs may
+	// be left out. The four readers answer from it as from the old files: the
+	// definition (SynthDefFile), the plain function and the specs worked out
+	// from it (SynthFile, SpecFile; specs: added after those of the
+	// arguments), the description (DescriptionFile). Worked out when the unit
+	// is read; nothing is kept. In one library a unit file wins over an old
+	// entry of the same name; Main first, then the libraries, as before.
+
+	// the kinds of file a unit file stands for
+	*unitKind {arg file;
+		^[\synth, \spec, \description, \synthdef].includes(file)
+	}
+
+	// a unit file as an Event, or nil when it does not load or is not a unit
+	// file: then said, once for each file until it loads again (as loadFile)
+	*loadUnit {arg path;
+		var result, shown;
+		result = path.loadPath;
+		failedFiles = failedFiles ?? { Set.new };
+		if(result.isKindOf(Dictionary) and: { result[\def].isKindOf(Function) }
+			and: { result[\desc].isNil or: { result[\desc].isString } }
+			and: { result[\specs].isNil or: { result[\specs].isKindOf(Array) } }, {
+				failedFiles.remove(path.asSymbol);
+				^result
+		});
+		if(File.exists(path) and: { failedFiles.includes(path.asSymbol).not }, {
+			failedFiles.add(path.asSymbol);
+			shown = path.asString.split(Platform.pathSeparator).reject(_.isEmpty).keep(-4).join("/");
+			Radicles.problem("the library file " ++ shown
+				++ " did not load: what it holds is missing until it is put right");
+		});
+		^nil
+	}
+
+	// what a loaded unit file gives for one kind of file, or nil (no specs,
+	// no description)
+	*unitValue {arg unit, file;
+		var def = unit[\def], specs;
+		^case
+		{ file == \synthdef } { def }
+		{ file == \synth } { def.specFunc }
+		{ file == \spec } {
+			specs = def.specArr;
+			if(specs.isNil and: { unit[\specs].isNil }, { nil }, { (specs ? []) ++ (unit[\specs] ? []) })
+		}
+		{ file == \description } { unit[\desc] }
+		{ nil };
+	}
+
+	// the unit files of one library for this type: [[name, path], ...] by
+	// name (the file name kept as it is: a key is the file's name exactly)
+	prUnitFiles {arg root;
+		var dir;
+		if(root.isNil or: { ModFile.unitKind(fileKind).not }, { ^[] });
+		dir = root +/+ "Files" +/+ unitType;
+		if(File.exists(dir).not, { ^[] });
+		^(dir +/+ "*.scd").pathMatch.sort.collect{|path|
+			[path.basename.splitext[0].asSymbol, path] };
+	}
+
+	// one library's entries, [[name, value], ...]: the old file's, a unit
+	// file's in place of an old entry of its name, then the other unit files.
+	// A unit file that does not load is left out (the old entry, if any,
+	// stays); one that loads but has nothing for this kind of file (no
+	// description) takes the old entry's place with nothing.
+	prLibEntries {arg path, root;
+		var old, units, loaded, result;
+		old = ModFile.loadFile(path);
+		units = this.prUnitFiles(root);
+		if(units.isEmpty, { ^old });
+		loaded = IdentityDictionary.new;
+		units.do{|item| ModFile.loadUnit(item[1]) !? {|unit| loaded[item[0]] = unit } };
+		result = [];
+		old.do{|entry|
+			if(loaded[entry[0]].isNil, { result = result.add(entry) }, {
+				ModFile.unitValue(loaded[entry[0]], fileKind) !? {|value|
+					result = result.add([entry[0], value]) };
+				loaded.removeAt(entry[0]);
+			});
+		};
+		units.do{|item|
+			loaded[item[0]] !? {|unit|
+				ModFile.unitValue(unit, fileKind) !? {|value| result = result.add([item[0], value]) };
+			};
+		};
+		if(old.isNil and: { result.isEmpty }, { ^nil });
+		^result
 	}
 
 	writeArray {arg path;
@@ -67,12 +168,12 @@ ModFile : Radicles {var <filePath, <libArr;
 	}
 
 	array {var resultArr, mainLib;
-		mainLib = ModFile.loadFile(filePath);
+		mainLib = this.prLibEntries(filePath, libRoots[0]);
 		resultArr = mainLib;
 		if(libArr.notNil, {
 			if(libArr.notEmpty, {
-				libArr.do{|item|
-					resultArr = resultArr ++ ModFile.loadFile(item);
+				libArr.do{|item, index|
+					resultArr = resultArr ++ this.prLibEntries(item, libRoots[index + 1]);
 				};
 				resultArr = resultArr.atAll(resultArr.flop[0].rejectSame.collect{|item|
 					resultArr.flop[0].indicesOfEqual(item)[0]}
@@ -94,6 +195,8 @@ ModFile : Radicles {var <filePath, <libArr;
 		if(key.isNil, {
 			result = this.keys;
 		}, {
+			// a unit asked by name: only its own unit file is read
+			if(ModFile.unitKind(fileKind), { ^this.prReadUnit(key, warn) });
 			arr = this.array;
 			if(arr.notNil, {
 				index = arr.flop[0].indexOf(key);
@@ -111,6 +214,35 @@ ModFile : Radicles {var <filePath, <libArr;
 
 	post {arg key;
 		this.read(key).cs.postln;
+	}
+
+	// read for one unit, as read gives it from array, reading no unit file
+	// but the one asked for: the old files are all loaded, as before (and
+	// said if they do not load); then, library by library, the unit file of
+	// that name, else the old entry.
+	prReadUnit {arg key, warn=true;
+		var files, olds, found = false, result, any = false;
+		files = [filePath] ++ (libArr ? []);
+		olds = files.collect{|path| ModFile.loadFile(path) };
+		files.do{|path, index|
+			var unitPath, unit, entry;
+			if(found.not, {
+				unitPath = this.prUnitFiles(libRoots[index]).detect{|item| item[0] === key } !? (_[1]);
+				if(unitPath.notNil or: { olds[index].notNil }, { any = true });
+				unit = unitPath !? { ModFile.loadUnit(unitPath) };
+				if(unit.notNil, {
+					//(a unit file with nothing for this kind, no description:
+					//the next library, as array has it)
+					result = ModFile.unitValue(unit, fileKind);
+					found = result.notNil;
+				}, {
+					entry = olds[index] !? {|old| old.detect{|item| item[0] === key } };
+					if(entry.notNil, { result = entry[1]; found = true });
+				});
+			});
+		};
+		if(found.not and: { any } and: { warn }, { "Key not found".radwarn });
+		^result
 	}
 
 	// the text of a library file: one unit per line, each as its own piece of
@@ -215,6 +347,7 @@ ModFile : Radicles {var <filePath, <libArr;
 				libsFiles = libsFolder.collect{|item|
 					libFolderPath  = item.pathOnly;
 					libFolderPath = libFolderPath.copyFromStart(libFolderPath.size-2);
+					libRoots = libRoots.add(libFolderPath);
 					this.whichFile(file, class, libFolderPath;);
 				};
 			}, {
@@ -222,6 +355,7 @@ ModFile : Radicles {var <filePath, <libArr;
 					if(exclude.indexOfEqual(item.folderName).notNil.not, {
 						libFolderPath  = item.pathOnly;
 						libFolderPath = libFolderPath.copyFromStart(libFolderPath.size-2);
+						libRoots = libRoots.add(libFolderPath);
 						libsFiles = libsFiles.add(this.whichFile(file, class, libFolderPath;););
 					});
 				}
