@@ -37,11 +37,13 @@
 	(mute: az.muteStates, solo: az.soloStates, rec: az.recStates,
 		off: Ndef(\master).get(\off), inMaster: Ndef(\inMaster).source.cs)
 };
-// what the window shows (nil where there is no button)
+// what the window shows (nil where there is no button, or it is closed:
+// after nomix the old buttons are still listed)
 ~radStripShown = {
 	var az = Radicles.aZ;
 	[\mute, \solo, \rec].collect{|key|
-		az.mixTrackNames.collect{|name| ~radStripButton.(name, key) !? {|b| b.value } } }
+		az.mixTrackNames.collect{|name|
+			~radStripButton.(name, key) !? {|b| if(b.isClosed, { nil }, { b.value }) } } }
 };
 // run each action (a function), wait until nothing more is posted; what it
 // posted (code and source) and the strips' state after it
@@ -148,6 +150,94 @@
 	check: {
 		((~radShownOn == 1) and: { ~radShownOff == 0 })
 		or: { "the button showed " ++ ~radShownOn.cs ++ " after mute 1, " ++ ~radShownOff.cs ++ " after mute 0" }
+	},
+	snapshot: false,
+	gui: true
+);
+
+// the master's M and R buttons: the master is found by its name (it has no
+// number), and building the window posts nothing (it presses no button)
+~radTest.("gui-master-buttons-clicked",
+	setup: ["start 2"],
+	code: {
+		var click = {|key, value| { ~radStripButton.(\master, key).valueAction = value } };
+		~radMaster = ~radStripRun.([{ Radicles.cW.callFunc("mix") }, click.(\mute, 1),
+			click.(\rec, 0), click.(\rec, 1), click.(\mute, 0)]);
+	},
+	check: {
+		var r = ~radMaster, said = (~radSaid ? []).select{|str| str.contains("not found") };
+		case
+		{ ~radStripButton.(\master, \mute).isNil } { "no mute button for the master" }
+		{ r[0][\posted].notEmpty } { "building the window posted " ++ r[0][\posted].cs }
+		{ r[1][\posted] != [["Ndef('master').set('mute', 1);", \button]] } { "M posted " ++ r[1][\posted].cs }
+		{ r[1][\state][\mute].last != 1 } { "the master is not muted: " ++ r[1][\state].cs }
+		{ r[2][\posted].notEmpty or: { r[3][\posted].notEmpty } } { "R posted " ++ (r[2][\posted] ++ r[3][\posted]).cs }
+		{ r[2][\state][\rec].last != 0 or: { r[3][\state][\rec].last != 1 } } {
+			"the master's rec: " ++ r[2][\state][\rec].cs ++ " then " ++ r[3][\state][\rec].cs }
+		{ r[4][\posted] != [["Ndef('master').set('mute', 0);", \button]] } { "M again posted " ++ r[4][\posted].cs }
+		{ said.notEmpty } { "said: " ++ said.first }
+		{ r.detect{|x| ~radStripShowsState.(x).not }.notNil } {
+			"the window shows " ++ r.detect{|x| ~radStripShowsState.(x).not }[\shown].cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);
+
+// the window rebuilt (a track added, then mix again): the new window's buttons
+// follow, each line is posted once, one listener only, none after nomix
+~radTest.("gui-strip-after-rebuild",
+	setup: ["start 2 1", "mix"],
+	code: {
+		var type = {|cmd| { Radicles.cW.callFunc(cmd) } };
+		1.wait;
+		~radRebuilt = ~radStripRun.(["t add", "mix", "mute t 3", "solo t 1", "recen t 2"].collect(type));
+		~radListeners = Radicles.aZ.dependants.size;
+		~radClosed = ~radStripRun.(["nomix", "mute t 1"].collect(type));
+		~radListenersAfter = (Radicles.aZ.dependants ? []).size;
+	},
+	check: {
+		var r = ~radRebuilt, solo = r[3][\posted].collect(_[0]);
+		case
+		{ ~radStripButton.(\track3, \mute).isNil } { "no mute button for track3" }
+		{ r[2][\posted] != [["Ndef('track3').set('mute', 1);", \typed]] } { "mute t 3 posted " ++ r[2][\posted].cs }
+		{ solo.isEmpty or: { solo.asSet.size != solo.size } } { "solo t 1 posted " ++ solo.cs }
+		{ r[4][\posted].notEmpty } { "recen t 2 posted " ++ r[4][\posted].cs }
+		{ r[2..4].detect{|x| ~radStripShowsState.(x).not }.notNil } {
+			"the window shows " ++ r[2..4].detect{|x| ~radStripShowsState.(x).not }[\shown].cs
+			++ ", the engine has " ++ r[2..4].detect{|x| ~radStripShowsState.(x).not }[\state].cs }
+		{ ~radListeners != 1 } { "listeners after two rebuilds: " ++ ~radListeners }
+		{ ~radListenersAfter != 0 } { "listeners after nomix: " ++ ~radListenersAfter }
+		{ ~radClosed[1][\posted] != [["Ndef('track1').set('mute', 1);", \typed]] } {
+			"mute t 1 after nomix posted " ++ ~radClosed[1][\posted].cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);
+
+// a click on track 2's M button after `t rm 1` is typed and before the window
+// is rebuilt: the button calls the engine by the strip's name, so track 2 is
+// muted (by place it would be track 3, now second). Whenever the click lands,
+// track 2 is still there: no timing in it.
+~radTest.("gui-click-while-a-track-is-removed",
+	setup: ["start 3", "mix"],
+	code: {
+		var button;
+		1.wait;
+		button = ~radStripButton.(\track2, \mute);
+		~radRemoved = ~radStripRun.([{ Radicles.cW.callFunc("t rm 1"); button !? { button.valueAction = 1 } }]);
+	},
+	check: {
+		var muteLines = ~radRemoved[0][\posted].select{|p| p[0].contains("set('mute'") };
+		case
+		{ Radicles.aZ.mixTrackNames.includes(\track1) } { "track 1 was not removed" }
+		{ Ndef(\track2).get(\mute) != 1 } { "track 2 is not muted" }
+		{ Ndef(\track3).get(\mute) == 1 } { "track 3 was muted" }
+		{ muteLines != [["Ndef('track2').set('mute', 1);", \button]] } { "posted " ++ muteLines.cs }
+		{ ~radStripShowsState.(~radRemoved[0]).not } { "the window shows " ++ ~radRemoved[0][\shown].cs
+			++ ", the engine has " ++ ~radRemoved[0][\state].cs }
+		{ true }
 	},
 	snapshot: false,
 	gui: true

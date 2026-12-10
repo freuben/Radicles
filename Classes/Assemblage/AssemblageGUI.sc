@@ -68,22 +68,25 @@
 
 		//the meters follow the solos (the master's are always shown)
 		soloButtonFunc = {var mastChans, solos = this.soloStates;
-			if(solos.includes(1), {
-				levelSoloStates = sysChans.collect({|item, index|
-					if(solos[index].isNil, {
-						1!item;
-					}, {
-						solos[index]!item;
-					});
-				}).flat;
-			}, {
-				levelSoloStates = sysChans.collect({|item, index| 1!item }).flat;
-			});
+			//(none while the mixer is cleared: the listener runs deferred)
+			if(solos.notNil, {
+				if(solos.includes(1), {
+					levelSoloStates = sysChans.collect({|item, index|
+						if(solos[index].isNil, {
+							1!item;
+						}, {
+							solos[index]!item;
+						});
+					}).flat;
+				}, {
+					levelSoloStates = sysChans.collect({|item, index| 1!item }).flat;
+				});
 
-			mastChans = Ndef(\master).numChannels;
-			levelSoloStates = levelSoloStates.copyRange(0,
-				(levelSoloStates.size-1) - mastChans)
-			++ (1!mastChans);
+				mastChans = Ndef(\master).numChannels;
+				levelSoloStates = levelSoloStates.copyRange(0,
+					(levelSoloStates.size-1) - mastChans)
+				++ (1!mastChans);
+			});
 		};
 
 		numBuses = trackNames.select{|item| item.asString.find("bus").notNil }.size+1;
@@ -1059,6 +1062,8 @@
 				numRMSSampsRecip = 1 / numRMSSamps;
 				dBLow = -80;
 				{
+					//the strips' mute, read from their Ndefs once per reading (5b)
+					var mutes = this.muteStates ? [];
 					try {
 						peakArr = [];
 						msg.copyToEnd(3).pairsDo({|val, peak, i|
@@ -1080,8 +1085,6 @@
 						if(peakArr.notNil and: { levelTextArr.notNil } and: { peakMax.notNil }
 							and: { levelArr.notNil } and: { peakArr.size == levelArr.flat.size }
 							and: { levelTextArr.size >= levelArr.size } and: { peakMax.size >= levelArr.size }, {
-							//the strips' mute, read from their Ndefs once per reading (5b)
-							var mutes = this.muteStates ? [];
 							peakArr = peakArr.reshapeLike(levelArr);
 							peakArr.do{|item, index|
 								var peakDb;
@@ -1113,7 +1116,7 @@
 							};
 						});
 						//a mute set straight on an Ndef tells nobody: compare (5b)
-						this.prShowMutes;
+						this.prShowMutes(mutes);
 					} { |error|
 						if(error.isKindOf(PrimitiveFailedError).not) { error.throw }
 					};
@@ -1178,9 +1181,14 @@
 		});
 	}
 
-	// the mute buttons follow their Ndefs (a mute set on an Ndef from the IDE)
-	prShowMutes {
-		stripViews !? { stripViews.keysDo{|name| this.prShowStrip(name, \mute) } };
+	// the mute buttons follow their Ndefs (a mute set on an Ndef from the IDE):
+	// `mutes` as the meters read them, in mixer order (muteStates)
+	prShowMutes {arg mutes;
+		(mixTrackNames ? []).do{|name, index|
+			var button = stripViews !? { stripViews[name.asSymbol] } !? {|views| views[\mute] };
+			if(button.notNil and: { button.isClosed.not } and: { mutes[index].notNil }
+				and: { button.value != mutes[index] }, { button.value = mutes[index] });
+		};
 	}
 
 	refreshMixGUI {
