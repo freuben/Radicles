@@ -14,7 +14,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		^super.new.initRadicles;
 	}
 
-	initRadicles {var dash;
+	initRadicles {var dash, folders;
 		dash = "/";
 		Platform.case(
 			\windows,   {dash = "\\"; }
@@ -23,12 +23,28 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		// is two levels down), not Quark("Radicles"), which always answers
 		// downloaded-quarks/Radicles: a checkout elsewhere uses its own files
 		mainPath = Radicles.filenameSymbol.asString.dirname.dirname.dirname;
-		libPath = Quark("RadiclesLibs").localPath;
-		/*		mainPath = (Platform.userExtensionDir ++ dash ++ "Radicles");
-		libPath = (Platform.userExtensionDir ++ dash ++ "RadiclesLibs");*/
-		filesPath = (Platform.userExtensionDir ++ dash ++ "RadiclesFiles");
+		folders = Radicles.foldersFor(mainPath);
+		libPath = folders[\libPath];
+		filesPath = folders[\filesPath];
 		soundFilePath = (filesPath ++ dash ++ "SoundFiles");
 		server = Server.default;
+	}
+
+	// the libraries and the performer's files for the Radicles in folder
+	// (design note "One Mac, two versions"): the RadiclesLibs and
+	// RadiclesFiles folders beside it, when they are there; otherwise the
+	// RadiclesLibs Quark and Extensions/RadiclesFiles. Answers
+	// (libPath: ..., filesPath: ...).
+	*foldersFor {arg folder;
+		var beside = {|name|
+			var path = folder.asString.dirname +/+ name;
+			// a folder, or a link to one
+			(File.exists(path) and: { File.type(File.realpath(path)) == \directory }).if({ path })
+		};
+		^(
+			libPath: beside.("RadiclesLibs") ?? { Quark("RadiclesLibs").localPath },
+			filesPath: beside.("RadiclesFiles") ?? { Platform.userExtensionDir +/+ "RadiclesFiles" }
+		)
 	}
 
 	*start {

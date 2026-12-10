@@ -73,6 +73,21 @@
 	teardown: { ~radFoldersClean.() }
 );
 
+// a link to a folder counts as the folder (the link keeps its own name)
+~radTest.("folders-links-beside",
+	code: {
+		var folder = ~radFoldersMake.(["real_libs", "real_files"]);
+		[["real_libs", "RadiclesLibs"], ["real_files", "RadiclesFiles"]].do{|pair|
+			("ln -s " ++ (~radFoldersParent +/+ pair[0]).shellQuote ++ " "
+				++ (~radFoldersParent +/+ pair[1]).shellQuote).systemCmd;
+		};
+		~radFoldersGot = Radicles.foldersFor(folder);
+	},
+	check: { ~radFoldersCompare.(~radFoldersGot,
+		~radFoldersParent +/+ "RadiclesLibs", ~radFoldersParent +/+ "RadiclesFiles") },
+	teardown: { ~radFoldersClean.() }
+);
+
 // the running Radicles uses the rule for the folder it was compiled from
 ~radTest.("folders-running-radicles",
 	check: {
