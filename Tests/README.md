@@ -28,15 +28,15 @@ Tests/ci/run-headless.sh check track-presets     # one case
 Tests/ci/run-headless.sh update track-presets track-save-file   # rewrite one snapshot
 ```
 
-Run it from the Radicles folder that SuperCollider compiles (`Quark("Radicles").localPath`, usually `~/Library/Application Support/SuperCollider/downloaded-quarks/Radicles`): the tests use the classes SuperCollider's configuration points at, not the folder the script is in. GUI tests run here and briefly open windows. Mac-only runs happen overnight.
+The tests use the classes of the folder the script is in: the script writes a temporary copy of your `sclang_conf.yaml` with its Radicles include path replaced by its own folder (every other path kept) and gives it to sclang; `RADTEST_CONF=/path/to/conf.yaml` uses that file instead. It refuses to run from a folder under `RadiclesStable` (the stable version). `Tests/ci/test-run-headless.sh` checks both, without sclang. GUI tests run here and briefly open windows. Mac-only runs happen overnight.
 
 Two runs can go at the same time if they are in different checkouts (worktrees) and use different ports: the test server's port is `RADTEST_PORT` (default 57150), and each run stops only its own port's server.
 
 ```
-RADTEST_PORT=57160 RADTEST_CONF=/path/to/worktree-conf.yaml /path/to/worktree/Tests/ci/run-headless.sh check track-presets
+RADTEST_PORT=57160 /path/to/worktree/Tests/ci/run-headless.sh check track-presets
 ```
 
-Results go to `Tests/results/` in the folder sclang compiled (the worktree, with its `RADTEST_CONF`), so each checkout has its own. Never run two at once in the same checkout: that folder is deleted at the start of every run.
+To test a branch without switching the checkout, make a worktree of it outside the Radicles folder and run the worktree's own script like this. Results go to `Tests/results/` in the folder the script is in, so each checkout has its own. Never run two at once in the same checkout: that folder is deleted at the start of every run.
 
 ## Run the tests in the cloud workspace (Linux, no sound card)
 
