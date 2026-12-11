@@ -1,0 +1,15 @@
+>> <code>
+== radpost ==
+// missing: 5 files that presets need are not on this Mac
+//   SoundFiles/IR/hall2.wav     chain preset wide, track preset vox
+//   SoundFiles/IR/oldhall.wav   older Filter preset revTest1
+//   SoundFiles/Play/0/drums9    block preset loop cold, track preset vox
+//   SoundFiles/Play/1/libdrum   block preset loop libwarm (LibA)
+//   SoundFiles/Play/3/gone      block preset vosc multi
+// missing: 1 file is in no Play folder on this Mac (older presets keep a sound file's name, not its folder)
+//   SoundFiles/Play/*/lost1     older Radicles preset gig1
+// missing: 1 preset file could not be read, so the files it names are not checked
+//   RadiclesFiles/Settings/Presets/Store.scd
+== radpostcont ==
+(none)
+
