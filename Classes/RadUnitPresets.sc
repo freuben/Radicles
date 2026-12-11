@@ -34,13 +34,13 @@
 		.reject{|folder| folder.folderName.beginsWith(".") }.collect(_.folderName)
 	}
 
-	// the library a definition comes from: "Main", a library's name, or nil
+	// the library a definition comes from: "Main", a library's name, or nil.
+	// Asks ModFile, so a unit kept as a unit file (Files/<Type>/) is found
+	// as well as one in the old library files
 	*libraryOf {|kind, def|
-		var file = kind.asString.firstToUpper ++ ".scd", has;
-		has = {|path| File.exists(path) and: {
-			(try { path.load } { nil }) !? {|arr| arr.any{|pair| pair.isArray and: { pair[0] == def.asSymbol } } } ? false } };
-		if(Radicles.mainPath.notNil and: { has.(Radicles.mainPath +/+ "Files" +/+ "SynthFiles" +/+ file) }, { ^"Main" });
-		^this.libraries.detect{|lib| has.(Radicles.libPath +/+ lib +/+ "Files" +/+ "SynthFiles" +/+ file) }
+		var has = {|root| ModFile.libUnitNames(root, kind).includes(def.asSymbol) };
+		if(Radicles.mainPath.notNil and: { has.(Radicles.mainPath) }, { ^"Main" });
+		^this.libraries.detect{|lib| has.(Radicles.libPath +/+ lib) }
 	}
 
 	*libraryPresetRoot {|lib| ^Radicles.libPath +/+ lib +/+ "Settings" +/+ "Presets" +/+ "units" }

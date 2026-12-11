@@ -9,7 +9,8 @@ Space : Radicles {
 
 		panArr ?? {panArr = Array.panDis(ndefArr.size)};
 
-		objectFile = (mainPath ++ "Files/SynthFiles/Space.scd").loadPath;
+		//Main's space units, asked of ModFile (unit files and old file alike)
+		objectFile = ModFile(\synth, \space, Radicles.allLibs.reject{|lib| lib == "Main" }).array;
 
 		numChannels = chanNum;
 		thisIndex = objectFile.flop[0].indexOf(system);
