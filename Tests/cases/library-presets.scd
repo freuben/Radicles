@@ -162,3 +162,90 @@
 	},
 	gui: true
 );
+
+// ---- the same with a library in the new layout (library files, piece 5) ----
+// RadTestLib holds its effect only as a unit file, Files/Filter/<name>.scd
+// (its old files are EmptyLib's, empty): the library is still found, and
+// its presets with it.
+~radMakeUnitLib = {
+	var path = ~radTestLibPath.() +/+ "Files/Filter/radtestunitgain.scd";
+	("rm -rf " ++ ~radTestLibPath.().shellQuote ++ "; cp -R " ++
+		(Radicles.libPath +/+ "EmptyLib").shellQuote ++ " " ++ ~radTestLibPath.().shellQuote).systemCmd;
+	File.mkdir(path.dirname);
+	File.use(path, "w", {|f|
+		f.write("(\ndesc: \"radtest unit gain\",\ndef: {arg gain = 1 -> [0, 2]; \\in * gain }\n)\n") });
+	Radicles.selLibs(["Main", "RadTestLib"]);
+};
+~radUnitLibPreset = {|name| ~radTestLibPath.() +/+ "Settings/Presets/units/filter/radtestunitgain" +/+ name ++ ".scd" };
+~radWriteUnitLibPreset = {|name, gain|
+	var path = ~radUnitLibPreset.(name);
+	File.mkdir(path.dirname);
+	RadDoc((format: 1, type: \unit, unit: (kind: \filter, def: \radtestunitgain, args: (gain: gain))))
+	.write(path, "unit preset · filter radtestunitgain");
+};
+
+~radTest.("library-of-unit-file",
+	setup: ["start 2"],
+	code: { ~radMakeUnitLib.() },
+	check: {
+		case
+		{ RadUnit.libraryOf(\filter, \radtestunitgain) != "RadTestLib" } { "radtestunitgain: " ++ RadUnit.libraryOf(\filter, \radtestunitgain).cs }
+		{ RadUnit.libraryOf(\filter, \pch) != "Main" } { "pch: " ++ RadUnit.libraryOf(\filter, \pch).cs }
+		{ RadUnit.libraryOf(\filter, \nosucheffect).notNil } { "an unknown effect has a library" }
+		{ true }
+	},
+	teardown: ~radLibClean
+);
+
+// a library's preset of a unit-file effect loads like your own, and is listed
+~radTest.("library-preset-loads-unit-file",
+	setup: ["start 2"],
+	code: {
+		~radMakeUnitLib.();
+		~radWriteUnitLibPreset.("radtest_lib", 0.25);
+		Radicles.cW.callFunc("fx t 1 radtestunitgain"); 2.wait;
+		Radicles.cW.callFunc("fxload t 1 1 radtest_lib"); 2.wait;
+	},
+	check: {
+		case
+		{ ~radGain.() != 0.25 } { "gain " ++ ~radGain.() }
+		{ RadUnit.presetSource(\filter, \radtestunitgain, \radtest_lib) != "RadTestLib" } { "source: " ++ RadUnit.presetSource(\filter, \radtestunitgain, \radtest_lib).cs }
+		{ RadUnit.presetNames(\filter, \radtestunitgain).includes(\radtest_lib).not } { "not in presetNames" }
+		{ true }
+	},
+	teardown: ~radLibClean
+);
+
+// fxsave <effect> <preset> <library> copies your preset of a unit-file effect
+~radTest.("library-publish-unit-file",
+	setup: ["start 2"],
+	code: {
+		~radMakeUnitLib.();
+		Radicles.cW.callFunc("fx t 1 radtestunitgain"); 2.wait;
+		Radicles.cW.callFunc("fxset t 1 1 gain 0.5"); 0.5.wait;
+		Radicles.cW.callFunc("fxsave t 1 1 radtest_share"); 0.5.wait;
+		Radicles.cW.callFunc("fxsave radtestunitgain radtest_share RadTestLib"); 0.5.wait;
+	},
+	check: {
+		var own = RadUnit.presetPath(\filter, \radtestunitgain, \radtest_share), lib = ~radUnitLibPreset.("radtest_share");
+		case
+		{ File.exists(lib).not } { "not in the library" }
+		{ File.readAllString(lib) != File.readAllString(own) } { "the library's copy differs" }
+		{ true }
+	},
+	teardown: ~radLibClean
+);
+
+// Space takes its units from Main only (asked of ModFile since piece 5):
+// what it holds for pan2 is Main's pan2, as before
+~radTest.("space-unit-from-main",
+	code: { ~radSpace = Space.basicNew.initSpace([], \pan2, [], 2, false) },
+	check: {
+		case
+		{ ~radSpace.object.cs != SynthFile.read(\space, \pan2).cs } { "pan2: " ++ ~radSpace.object.cs }
+		{ ~radSpace.objectFile.flop[0] != SynthFile.read(\space, exclude: Radicles.allLibs.reject{|lib| lib == "Main" }) } {
+			"names: " ++ ~radSpace.objectFile.flop[0].cs }
+		{ true }
+	},
+	snapshot: false
+);
