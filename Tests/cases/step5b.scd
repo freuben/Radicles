@@ -129,8 +129,7 @@
 		{ mod[\args].isNil or: { mod[\args][\freq] != 3 } } { "the modulator's settings: " ++ mod.cs }
 		{ true }
 	},
-	snapshot: false,
-	known: "5b piece 4: the modulator is kept by its old slot (2), so slot 1 finds none"
+	snapshot: false
 );
 
 // clearing that send clears its modulator too
@@ -145,8 +144,105 @@
 			"bus 2's input is still modulated: " ++ (ModMap.modNodes ? []).select{|m| m[1] == Ndef('busIn2') }.collect{|m| m[0..2] }.cs }
 		{ true }
 	},
-	snapshot: false,
-	known: "5b piece 4: the send is cleared but its modulator, kept by its old slot, is left running"
+	snapshot: false
+);
+
+// ---- Piece 4: sends are in the strip's record, by bus ----
+// track1: (solo: 0, rec: 0, output: \master, sends: (bus1: (mod: nil), bus2: (mod: aModulator)))
+// The lists the mixer kept before (busArr: one place per bus number, each
+// with the bus's input and its senders in order; modSendArr: the send
+// modulators by slot) are worked out from the records for what still reads
+// them, in the form they had.
+~radTest.("sends-are-in-the-strip-record",
+	setup: ["start 2 2", "snd t 1 1 1 -6", "snd t 2 1 1 -9", "snd t 1 2 2 -3", "sndset t 1 2 sin"],
+	check: {
+		var az = Radicles.aZ, one = az.stripAt(\track1, \sends), two = az.stripAt(\track2, \sends);
+		var mod = one !? { one[\bus2] } !? {|send| send[\mod] };
+		case
+		{ one.isNil or: { one.keys.asArray.sort != [\bus1, \bus2] } } { "track1's record: " ++ az.strips[\track1].cs }
+		{ two.isNil or: { two.keys.asArray != [\bus1] } } { "track2's record: " ++ az.strips[\track2].cs }
+		{ az.stripAt(\bus1, \sends).notNil or: { az.stripAt(\master, \sends).notNil } } {
+			"bus1 and the master send nowhere: " ++ az.strips[\bus1].cs ++ ", " ++ az.strips[\master].cs }
+		{ one[\bus1][\mod].notNil or: { mod.isKindOf(NodeProxy).not } } { "the sends' modulators: " ++ one.cs }
+		{ az.busArr != [[\busIn1, [Ndef(\track1), Ndef(\track2)]], [\busIn2, [Ndef(\track1)]]] } { "busArr: " ++ az.busArr.cs }
+		{ az.modSendArr != [[\track, 1, 2, mod]] } { "modSendArr: " ++ az.modSendArr.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// a send cleared leaves the record, and the senders after it keep their order
+~radTest.("sends-leave-the-strip-record",
+	setup: ["start 3 2", "snd t 1 1 1 -6", "snd t 2 1 1 -9", "snd t 3 1 1 -12", "snd t 2 2 2 -3"],
+	code: {
+		var az = Radicles.aZ;
+		Radicles.cW.callFunc("snd t 1 1 0"); ~rad5bQuiet.(1);
+		~rad5bAfterOne = (busArr: az.busArr.deepCopy,
+			sends: [\track1, \track2, \track3].collect{|name| az.stripAt(name, \sends) !? {|sends| sends.keys.asArray.sort } });
+		Radicles.cW.callFunc("snd t 2 2 0"); ~rad5bQuiet.(1);
+		Radicles.cW.callFunc("b rm 1"); ~rad5bQuiet.(2);
+	},
+	check: {
+		var az = Radicles.aZ, sends = [\track1, \track2, \track3].collect{|name| az.stripAt(name, \sends) };
+		case
+		{ ~rad5bAfterOne[\sends] != [nil, [\bus1, \bus2], [\bus1]] } { "after snd t 1 1 0 the records' sends: " ++ ~rad5bAfterOne[\sends].cs }
+		{ ~rad5bAfterOne[\busArr] != [[\busIn1, [Ndef(\track2), Ndef(\track3)]], [\busIn2, [Ndef(\track2)]]] } {
+			"after snd t 1 1 0 busArr: " ++ ~rad5bAfterOne[\busArr].cs }
+		{ sends.any(_.notNil) } { "the tracks still send: " ++ sends.cs }
+		{ az.busArr.flat.any(_.notNil) } { "busArr: " ++ az.busArr.cs }
+		{ az.mixTrackNames != [\track1, \track2, \track3, \bus2, \master] } { "strips: " ++ az.mixTrackNames.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// ---- modsndset on a send with no modulator (Federico, 11 Dec 2026) ----
+// It says so and does nothing else (it was an error).
+~radTest.("modsndset-without-a-modulator-says-so",
+	setup: ["start 2 1", "snd t 1 1 1 -6"],
+	code: {
+		~rad5bSaidBefore = ~radSaid.size;
+		["modsndset t 1 1 [freq, 3]", "modsndset 1 1 [freq, 3]", "modsndset t 1 [freq, 3]", "modsndset t 2 1 [freq, 3]"].do{|cmd|
+			Radicles.cW.callFunc(cmd); 0.5.wait };
+	},
+	check: {
+		var said = ~radSaid.drop(~rad5bSaidBefore);
+		case
+		{ said.size != 4 or: { said.any{|line| line.contains("No modulator on this send").not } } } { "said: " ++ said.cs }
+		{ Ndef(\busIn1).get(\vol1) != -6 } { "the send's level: " ++ Ndef(\busIn1).get(\vol1) }
+		{ true }
+	},
+	snapshot: false
+);
+
+// ---- A load tells what it changed (Federico, 11 Dec 2026) ----
+// A preset or session load sets solo and record arm on the strips' records;
+// it tells its dependants as the commands do (changed(\strip, name, key)),
+// so the mixer window shows it without being rebuilt (mixer-window.scd).
+~radTest.("a-load-tells-solo-and-rec",
+	setup: ["start 2 1", "solo t 1", "recen t 2"],
+	code: {
+		var az = Radicles.aZ, told = List.new, listener = {|obj, what ...args| told.add([what] ++ args) };
+		az.writeTracksPreset('radtest_5b4'); 1.wait;
+		["unsolo t 1", "recdis t 2", "solo b 1"].do{|cmd| Radicles.cW.callFunc(cmd); 1.wait };
+		az.addDependant(listener);
+		az.loadTracksPreset('radtest_5b4');
+		6.wait;
+		az.removeDependant(listener);
+		~rad5bTold = told.asArray;
+	},
+	check: {
+		var az = Radicles.aZ, told = ~rad5bTold.select{|item| item[0] == \strip }.collect(_.drop(1));
+		var expected = [[\track1, \solo], [\bus1, \solo], [\track2, \rec]];
+		case
+		{ az.soloStates != [1, 0, 0, 0] or: { az.recStates != [0, 1, 0, 1] } } {
+			"after the load: solo " ++ az.soloStates.cs ++ ", rec " ++ az.recStates.cs }
+		// each strip whose solo or rec the load changed, once; no other
+		{ expected.any{|item| told.count{|t| t == item } != 1 } or: { told.size != expected.size } } { "told: " ++ ~rad5bTold.cs }
+		{ true }
+	},
+	teardown: { try { PresetFile.remove(\tracks, 'radtest_5b4', false, path: 0, post: false) } },
+	snapshot: false
 );
 
 // ---- Fault 3: Block.play holds a block's place across its waits ----
