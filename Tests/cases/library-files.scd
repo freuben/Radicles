@@ -668,29 +668,100 @@
 	snapshot: false
 );
 
-// Main is not converted here, by name or by number (piece 6 converts it), and
-// a library that is not there is said: nothing is written, Main's files do
-// not change
+// Main is not converted here, by name or by number (piece 6 converts it); a
+// library must be named (UserLib is not taken when none is given: it is read
+// here, never written); a library that is not there is said; a library with
+// no units says so. Nothing is written, Main's and UserLib's files do not
+// change.
 ~radTest.("convert-refuses-main",
 	code: {
 		~radConvertBefore = ~radFolderFiles.(Radicles.mainPath +/+ "Files");
+		~radConvertUserBefore = ~radFolderFiles.(Radicles.libPath +/+ "UserLib");
+		~radUnitLibMake.((), true);
 		~radConvertGot = [
 			SynthDefFile.convert("Main", window: false),
 			SynthDefFile.convert(0, window: false),
-			SynthDefFile.convert("RadTestNoSuchLib", window: false)
+			SynthDefFile.convert("RadTestNoSuchLib", window: false),
+			SynthDefFile.convert(window: false)
 		];
+		~radConvertEmpty = SynthDefFile.convert("RadTestLib", window: false);
 		~radConvertAfter = ~radFolderFiles.(Radicles.mainPath +/+ "Files");
+		~radConvertUserAfter = ~radFolderFiles.(Radicles.libPath +/+ "UserLib");
+		~radConvertFiles = ~radLibFiles.();
 	},
 	check: {
 		var expect = ["Main's units are not converted here: Main is converted on its own",
 			"Main's units are not converted here: Main is converted on its own",
-			"There is no library RadTestNoSuchLib"];
+			"There is no library RadTestNoSuchLib",
+			"Say which library: SynthDefFile.convert(\"MarkLib\")"];
 		case
 		{ ~radConvertGot.any(_.notNil) } { "answered " ++ ~radConvertGot.cs }
 		{ ~radConvertAfter.cs != ~radConvertBefore.cs } { "Main's files changed" }
+		{ ~radConvertUserAfter.cs != ~radConvertUserBefore.cs } { "UserLib's files changed" }
 		{ ~radSaid.size != expect.size or: { expect.any{|words, i| ~radSaid[i].contains(words).not } } } { "said: " ++ ~radSaid.cs }
-		{ ~radNotes.notEmpty } { "notes: " ++ ~radNotes.cs }
+		{ ~radConvertEmpty != [] } { "an empty library answered " ++ ~radConvertEmpty.cs }
+		{ ~radConvertFiles.any{|item| item[0].beginsWith("Filter/") or: { item[0].beginsWith("Block/") } } } { "written: " ++ ~radConvertFiles.collect(_[0]).cs }
+		{ ~radNotes != ["RadTestLib: nothing to convert"] } { "notes: " ++ ~radNotes.cs }
 		{ true }
 	},
+	teardown: ~radUnitLibClean,
+	snapshot: false
+);
+
+// an old file that is there and does not load (here the descriptions of
+// effects) gave nothing, which is not the same as empty: every unit of that
+// type is left (written without it, its unit file would hide what the file
+// holds for good); the other types are converted
+~radTest.("convert-old-file-does-not-load",
+	code: {
+		~radConvertLibMake.();
+		~radUnitWrite.(~radUnitLibPath.() +/+ "Files/DescriptionFiles/Filter.scd", "[\n{ [ 'radtestunit', \"radtest unit\" ] }.value,\n");
+		~radConvertGot = SynthDefFile.convert("RadTestLib", window: false);
+		~radConvertFiles = ~radConvertUnitFiles.();
+	},
+	check: {
+		var why = "its DescriptionFiles file did not load";
+		var expect = ['radtestunit', 'radtestnodesc', 'radtestdiffer', 'radtestsynthdiffer', 'radtestlag',
+			'radtestcaps', 'radtestCaps', 'radtestnodef'].collect{|name| [\filter, name, why] };
+		var said = ~radSaid.select{|line| line.contains("RadTestLib/Files/DescriptionFiles/Filter.scd did not load") };
+		case
+		{ ~radConvertFiles.collect(_[0]) != ["Block/radtestblock.scd"] } { "unit files: " ++ ~radConvertFiles.collect(_[0]).cs }
+		{ ~radConvertGot.cs != expect.cs } { "answered " ++ ~radConvertGot.cs }
+		{ said.size != 1 } { "said: " ++ ~radSaid.cs }
+		{ ~radNotes.last != "RadTestLib: 1 units written as unit files, 8 left as they were (listed above); the old files are kept" }
+		{ "notes: " ++ ~radNotes.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
+	errors: true,
+	snapshot: false
+);
+
+// a definition that is an open function (it uses a variable from outside
+// it) has no text of its own to write; a unit with no plain function in
+// SynthFiles is said to miss it (not to differ). Both are left alone.
+~radTest.("convert-open-function-and-missing-copy",
+	code: {
+		~radUnitLibOld.((
+			SynthDefFiles: "[\n{ var k = 2; [ 'radtestopen', {arg amp = 1 -> [0, 1]; \\in * amp * k } ] }.value,\n{ [ 'radtestnosynth', {arg amp = 1 -> [0, 1]; \\in * amp } ] }.value\n]\n",
+			SynthFiles: "[\n{ var k = 2; [ 'radtestopen', {arg amp = 1 ; \\in * amp * k } ] }.value\n]\n",
+			SpecFiles: "[\n{ [ 'radtestopen', [ [ 'amp', [ 0, 1 ] ] ] ] }.value,\n{ [ 'radtestnosynth', [ [ 'amp', [ 0, 1 ] ] ] ] }.value\n]\n",
+			DescriptionFiles: "[\n{ [ 'radtestopen', \"open\" ] }.value\n]\n"
+		));
+		~radConvertGot = SynthDefFile.convert("RadTestLib", window: false);
+		~radConvertFiles = ~radConvertUnitFiles.();
+	},
+	check: {
+		var expect = [[\filter, 'radtestopen', "its definition cannot be written as text"],
+			[\filter, 'radtestnosynth', "its plain function is missing from SynthFiles"]];
+		case
+		{ ~radConvertFiles.notEmpty } { "unit files: " ++ ~radConvertFiles.collect(_[0]).cs }
+		{ ~radConvertGot.cs != expect.cs } { "answered " ++ ~radConvertGot.cs }
+		{ ~radNotes.last != "RadTestLib: 0 units written as unit files, 2 left as they were (listed above); the old files are kept" }
+		{ "notes: " ++ ~radNotes.cs }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.cs }
+		{ true }
+	},
+	teardown: ~radUnitLibClean,
 	snapshot: false
 );
