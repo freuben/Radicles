@@ -1,65 +1,25 @@
+// GPlane (prototype): a plane from a generator, set from the language on the
+// Radicles clock. gpl 1 rand: val (0-1), a new random value rate times a
+// beat; gpl 1 rand weights1: chosen by weight from a plane data file
+// (desc:, values: [...], weights: [...]).
+
 GPlane : Plane {
 
-	* add {arg type, settings;
-		var voice, gplane;
-
-		case
-		{type == \chain} { voice = \mono; gplane = "a chain" }
-		{type == \network} { voice = \poly; gplane = "a network" };
-
-		this.new(\gplane, type, voice, settings);
-		planes = planes.add(gplane);
-		^gplane;
-	}
-
-	*gplanes {var resultArr, planeArr;
-		planeArr = super.indexArr;
-		planeArr.do{|item, index|
-			if((item[1][0] == \gplane), {
-				resultArr = resultArr.add(item);
-			});
-		}
-		^resultArr;
-	}
-
-	*indexArr {var arr, result, aplaneArr;
-		arr = this.gplanes;
-		if(arr.notNil, {
-			aplaneArr = this.gplanes.flop[1];
-			result = ([Array.series(aplaneArr.size)] ++ [aplaneArr]).flop;
-		});
-		^result;
-	}
-
-	*info {var arr;
-		arr = this.indexArr;
-		if(arr.notNil, {
-			arr.postin(\ide, \doln);
+	// gpl N rand [data] [rate]
+	*rand {arg num, data, rate = 1;
+		var key = this.keyOf(\gpl, num), choose, file;
+		if(rate.isNumber.not or: { rate <= 0 }, { ("the rate is values a beat, more than 0 (not " ++ rate ++ ")").radwarn; ^nil });
+		if(data.isNil, {
+			choose = "1.0.rand";
 		}, {
-			"No active GPlanes".radwarn;
+			file = this.readFile(data, "plane data file") ?? { ^nil };
+			if(file[\values].isNil or: { file[\values].isEmpty }, { ("no values in " ++ data).radwarn; ^nil });
+			choose = file[\values].cs ++ ".wchoose(" ++ (file[\weights] ?? { 1 ! file[\values].size })
+			.normalizeSum.collect{|w| w.round(0.0001) }.cs ++ ")";
 		});
+		this.register(\gpl, num, \rand, (data ? "").asString);
+		("Ndef(" ++ key.cs ++ ", {|val=0| val }).wakeUp;").radcode;
+		("Tdef(" ++ key.cs ++ ", { loop { Ndef(" ++ key.cs ++ ").set('val', " ++ choose ++ "); "
+			++ (1 / rate).round(0.0001).cs ++ ".wait } }).play(Plane.clock);").radcode;
 	}
-
-	*planeIndeces {var arr, resultArr;
-		arr = this.gplanes;
-		if(arr.notNil, {
-			resultArr = arr.flop[0];
-		});
-		^resultArr;
-	}
-
-	*removeAt {arg index;
-		var arr;
-		arr = this.planeIndeces;
-		if(arr.notNil, {
-			if((index > (arr.size-1)).or(index.isNegative), {
-				"Index out of bounds".radwarn;
-			}, {
-				super.removeAt(arr[index]);
-			});
-		}, {
-			"No active GPlanes".radwarn;
-		});
-	}
-
 }
