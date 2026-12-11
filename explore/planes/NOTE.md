@@ -107,7 +107,7 @@ The glide works as the brief hoped. `dur` becomes the lag time of the mapping (`
 
 **The window (`plwin`):** one row per plane, a slider and a number per value, read from the buses 15 times a second. The sliders do not take the mouse. It rebuilds itself when a plane is added. It has not been seen yet: it needs the Mac.
 
-**What was hard:** nothing in the code. The decisions were the hard part: chords, rests, tempo, what `\lag` means in a mapping, and pre- or post-fader analysis. They are listed below. Nothing needed a change to the mixer, the blocks or the document.
+**What was hard:** nothing in the code. The decisions were the hard part: chords, rests, tempo, what `\lag` means in a mapping, and pre- or post-fader analysis. They are listed below. Nothing needed a change to the mixer, the blocks or the document. One loose end showed in the tests: a DPlane or GPlane still playing when the server quits keeps setting its Ndef, and the server answers `FAILURE IN SERVER /n_set Node ... not found`. That is harmless, but a real version should stop the planes' `Tdef`s when the server quits (`ServerQuit`) or on Cmd-period.
 
 ## What it suggests for the draft's open questions
 

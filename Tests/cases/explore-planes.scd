@@ -6,9 +6,10 @@
 ~radPlVals = {|key, n| Ndef(key).bus !? {|bus| bus.getnSynchronous(n) } };
 // a block's argument: what its node map holds
 ~radPlArg = {|key, param| Ndef(key).nodeMap.at(param) };
-// a playing plane's Tdef would go on setting its Ndef after the test's
-// server has quit ("/n_set Node not found"): stop them after each test
-~radPlStop = { Tdef(\dpl1).stop; Tdef(\gpl1).stop };
+// a playing plane's Tdef would go on setting its Ndef while the test's
+// server quits ("/n_set Node not found"): stop them after each test, and
+// wait for a set already sent (it is timed a server latency ahead)
+~radPlStop = { Tdef(\dpl1).stop; Tdef(\gpl1).stop; if(thisThread.isKindOf(Routine), { 0.5.wait }) };
 
 // DPlane: the tune plays on the clock; its values are a note of the tune
 ~radTest.("dpl-midi",
