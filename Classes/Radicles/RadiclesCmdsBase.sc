@@ -8,6 +8,7 @@
 		this.prNetCmds;
 		this.prColorCmds;
 		this.prSystemCmds;
+		this.loadPlaneCmds;
 		this.prSharedCmds;
 	}
 
