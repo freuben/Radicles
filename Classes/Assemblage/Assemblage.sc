@@ -1116,9 +1116,15 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				this.input(Ndef(busTag), \bus, busNum);
 			});
 			//the sender joins the bus's senders, after those already there
-			added = this.prSendAdd(trackKey, busName);
-			senders = this.prSenders(busName).collect{|name| Ndef(name) };
-			//(the strip was removed during the waits above: nothing to send)
+			//(not if the bus was removed during the wait above: no send is
+			//kept to a bus that is gone)
+			if((strips ? ()).at(busName).notNil, {
+				added = this.prSendAdd(trackKey, busName);
+				senders = this.prSenders(busName).collect{|name| Ndef(name) };
+			}, {
+				senders = [];
+			});
+			//(the strip or the bus was removed during the waits above: nothing to send)
 			if(senders.includes(Ndef(trackKey)).not, {
 				if(senders.isEmpty, { this.prStripPut(busName, \sendIn, nil) });
 			}, {

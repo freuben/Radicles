@@ -1755,8 +1755,8 @@
 		cW.add(\modsndset, [\str, \str, \num], {|str1, str2, num1|
 			if(aZ.notNil, {
 				case
-				{str2 == 't'} {aZ.getSndMod(\track, num1, 1).radpostwarn;}
-				{str2 == 'b'} {aZ.getSndMod(\bus, num1, 1).radpostwarn;}
+				{str2 == 't'} {aZ.getSndMod(\track, num1, 1) !? {|values| values.radpostwarn };}
+				{str2 == 'b'} {aZ.getSndMod(\bus, num1, 1) !? {|values| values.radpostwarn };}
 				;
 			}, {
 				"could not find assemblage".radwarn;
@@ -1769,7 +1769,7 @@
 				trackArr = aZ.mixTrackNames.collect{|item| item.asString.divNumStr};
 				if(num1 < (trackArr.size-1), {
 					thisArr = trackArr[num1-1];
-					aZ.getSndMod(thisArr[0].asSymbol, thisArr[1], 1).radpostwarn;
+					aZ.getSndMod(thisArr[0].asSymbol, thisArr[1], 1) !? {|values| values.radpostwarn };
 				}, {
 					"track not found".radwarn;
 				});
@@ -1781,8 +1781,8 @@
 		cW.add(\modsndset, [\str, \str, \num, \num], {|str1, str2, num1, num2|
 			if(aZ.notNil, {
 				case
-				{str2 == 't'} {aZ.getSndMod(\track, num1, num2).radpostwarn;}
-				{str2 == 'b'} {aZ.getSndMod(\bus, num1, num2).radpostwarn;}
+				{str2 == 't'} {aZ.getSndMod(\track, num1, num2) !? {|values| values.radpostwarn };}
+				{str2 == 'b'} {aZ.getSndMod(\bus, num1, num2) !? {|values| values.radpostwarn };}
 				;
 			}, {
 				"could not find assemblage".radwarn;
@@ -1795,7 +1795,7 @@
 				trackArr = aZ.mixTrackNames.collect{|item| item.asString.divNumStr};
 				if(num1 < (trackArr.size-1), {
 					thisArr = trackArr[num1-1];
-					aZ.getSndMod(thisArr[0].asSymbol, thisArr[1], num2).radpostwarn;
+					aZ.getSndMod(thisArr[0].asSymbol, thisArr[1], num2) !? {|values| values.radpostwarn };
 				}, {
 					"track not found".radwarn;
 				});
