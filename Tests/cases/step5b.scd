@@ -216,6 +216,92 @@
 	snapshot: false
 );
 
+// the same for the forms that read a modulator's settings
+~radTest.("modsndset-read-without-a-modulator-says-so",
+	setup: ["start 2 1", "snd t 1 1 1 -6"],
+	code: {
+		var posted = List.new, before = Radicles.postCapture;
+		~rad5bSaidBefore = ~radSaid.size;
+		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
+		// a send with no modulator (four forms), then a slot with no send
+		["modsndset t 1 1", "modsndset t 1", "modsndset 1 1", "modsndset 1", "modsndset t 2 1"].do{|cmd|
+			Radicles.cW.callFunc(cmd); 0.5.wait };
+		Radicles.postCapture = before;
+		~rad5bPosted = posted.asArray;
+	},
+	check: {
+		var said = ~radSaid.drop(~rad5bSaidBefore);
+		case
+		{ said.size != 5 or: { said.any{|line| line.contains("No modulator on this send").not } } } { "said: " ++ said.cs }
+		{ ~rad5bPosted.notEmpty } { "posted: " ++ ~rad5bPosted.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// ---- The modulators of a removed strip's sends are cleared as before ----
+// in the order they were made (not slot order): the posted code does not change
+~radTest.("strip-removed-clears-send-mods-in-the-order-made",
+	setup: ["start 1 2", "snd t 1 1 1 -6", "snd t 1 2 2 -6", "sndset t 1 2 sin", "sndset t 1 1 sin"],
+	code: {
+		var az = Radicles.aZ, posted = List.new, before = Radicles.postCapture;
+		~rad5bMods = [az.findSndModNdef(\track, 1, 2), az.findSndModNdef(\track, 1, 1)].collect(_.cs);
+		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
+		Radicles.cW.callFunc("t rm 1"); ~rad5bQuiet.(2);
+		Radicles.postCapture = before;
+		~rad5bPosted = posted.asArray;
+	},
+	check: {
+		var clears = ~rad5bPosted.select{|line| ~rad5bMods.any{|mod| line.beginsWith(mod ++ ".clear(") } };
+		case
+		{ ~rad5bMods.includesEqual("nil") or: { ~rad5bMods[0] == ~rad5bMods[1] } } { "the modulators: " ++ ~rad5bMods.cs }
+		{ clears.size != 2 or: { clears[0].beginsWith(~rad5bMods[0]).not } or: { clears[1].beginsWith(~rad5bMods[1]).not } } {
+			"cleared " ++ clears.cs ++ ", the modulators in the order made: " ++ ~rad5bMods.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// a modulated send taken off by another way than `snd ... 0` (the window's
+// send menu, the old load): its modulator is still cleared with the strip
+~radTest.("strip-removed-clears-the-mod-of-a-send-taken-off-elsewhere",
+	setup: ["start 2 1", "snd t 1 1 1 -6", "sndset t 1 1 sin"],
+	code: {
+		var az = Radicles.aZ, posted = List.new, before = Radicles.postCapture;
+		~rad5bMods = [az.findSndModNdef(\track, 1, 1).cs];
+		az.removeBus(1, 1, \track); 1.wait;  // as the send menu does
+		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
+		Radicles.cW.callFunc("t rm 1"); ~rad5bQuiet.(2);
+		Radicles.postCapture = before;
+		~rad5bPosted = posted.asArray;
+	},
+	check: {
+		var clears = ~rad5bPosted.select{|line| line.beginsWith(~rad5bMods[0] ++ ".clear(") };
+		case
+		{ ~rad5bMods[0] == "nil" } { "no modulator was made" }
+		{ clears.size != 1 } { "the modulator's clear lines: " ++ clears.cs ++ " in " ++ ~rad5bPosted.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// ---- Possibly an older fault: a modulated send cleared, another sender moves up ----
+// Track 1 (vol1, modulated) and track 2 (vol2) send to bus 1. `snd t 1 1 0`
+// takes the modulator off in a routine of its own, after the send is gone
+// and track 2's level has moved to vol1: the late unmap may set vol1.
+~radTest.("send-level-kept-when-a-modulated-send-before-it-is-cleared",
+	setup: ["start 2 1", "snd t 1 1 1 -6", "snd t 2 1 1 -9", "sndset t 1 1 sin"],
+	cmds: [["snd t 1 1 0", 3]],
+	check: {
+		var level = Ndef('busIn1').get('vol1'), mods = (ModMap.modNodes ? []).select{|m| m[1] == Ndef('busIn1') };
+		case
+		{ level != -9 } { "track 2's send level (vol1): " ++ level.cs }
+		{ mods.notEmpty } { "bus 1's input is still modulated: " ++ mods.collect{|m| m[0..2] }.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
 // ---- A load tells what it changed (Federico, 11 Dec 2026) ----
 // A preset or session load sets solo and record arm on the strips' records;
 // it tells its dependants as the commands do (changed(\strip, name, key)),
