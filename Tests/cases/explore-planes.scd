@@ -77,7 +77,7 @@
 	code: { ~radPlSeen = 10.collect{ var v = ~radPlVals.(\gpl1, 1); 0.13.wait; v[0] } },
 	check: {
 		case
-		{ ~radPlSeen.any{|v| [0, 0.25, 0.5, 0.75, 1].includes(v).not } } { "values not in weights1: " ++ ~radPlSeen.cs }
+		{ ~radPlSeen.any{|v| [0, 0.25, 0.5, 0.75, 1].any{|w| w == v }.not } } { "values not in weights1: " ++ ~radPlSeen.cs }
 		{ true }
 	},
 	noWarnings: true
@@ -143,7 +143,7 @@
 		{ vals.isNil } { "Ndef('apl1') has no bus" }
 		{ vals[1] <= 0.001 } { "no amplitude: " ++ vals.cs }
 		{ vals[0] < 50 or: { vals[0] > 2000 } } { "freq out of range: " ++ vals.cs }
-		{ [0, 1].includes(vals[2]).not } { "found is not 0 or 1: " ++ vals.cs }
+		{ (vals[2] == 0 or: { vals[2] == 1 }).not } { "found is not 0 or 1: " ++ vals.cs }
 		{ true }
 	},
 	noWarnings: true

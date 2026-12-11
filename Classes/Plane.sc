@@ -93,7 +93,9 @@ Plane : Radicles {
 		var size = this.at(planeKey)[\values].size, value;
 		value = if(convert.isNil, { "p[" ++ index ++ "]" }, { convert.cs ++ ".(p[" ++ index ++ "])" });
 		if(glide.notNil, { value = value ++ ".lag(" ++ glide ++ ")" });
-		^"Ndef(" ++ mapKey.cs ++ ", { var p = Ndef(" ++ planeKey.cs ++ ").kr(" ++ size ++ "); "
+		//(one channel is one OutputProxy, not a list: asArray)
+		^"Ndef(" ++ mapKey.cs ++ ", { var p = Ndef(" ++ planeKey.cs ++ ").kr(" ++ size ++ ")"
+		++ if(size == 1, { ".asArray" }, { "" }) ++ "; "
 		++ value ++ " });";
 	}
 
@@ -231,13 +233,13 @@ Plane : Radicles {
 			content = View();
 			content.layout = VLayout(*(keys.collect{|key|
 				var plane = all[key], row;
-				row = [StaticText().string_(key.asString ++ " " ++ plane[\type] ++ " " ++ plane[\source]).fixedWidth_(150)];
+				row = [StaticText().string_(key.asString ++ " " ++ plane[\type].asString ++ " " ++ plane[\source].asString).fixedWidth_(150)];
 				plane[\values].do{|value, index|
 					var slider = Slider().orientation_(\horizontal).acceptsMouse_(false).fixedWidth_(90);
 					var number = StaticText().fixedWidth_(60);
 					sliders[(key ++ index).asSymbol] = slider;
 					numbers[(key ++ index).asSymbol] = number;
-					row = row ++ [StaticText().string_(value).fixedWidth_(40), slider, number];
+					row = row ++ [StaticText().string_(value.asString).fixedWidth_(40), slider, number];
 				};
 				HLayout(*(row ++ [nil]))
 			} ++ [if(keys.isEmpty, { StaticText().string_("no planes") }), nil].reject(_.isNil)));
