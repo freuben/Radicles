@@ -474,7 +474,8 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 			synths = ModFile.prOldTable(root, "SynthFiles", class);
 			specs = ModFile.prOldTable(root, "SpecFiles", class);
 			descs = ModFile.prOldTable(root, "DescriptionFiles", class);
-			names = defs[1];
+			// a copy: add may change the array it is given (defs[1] is used below)
+			names = defs[1].copy;
 			[synths, specs, descs].do{|table|
 				table[1].do{|name| if(names.includes(name).not, { names = names.add(name) }) } };
 			units = ModFile.prUnitNames(root, class);
