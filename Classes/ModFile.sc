@@ -406,6 +406,116 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 		^ok
 	}
 
+	// ---- the converter (piece 4) ----
+	// SynthDefFile.convert writes a unit file for each unit of a library's
+	// old files, beside them, and removes nothing (decided 10 Dec 2026: the
+	// old files stay until a release carries the reader). Every unit's text
+	// is made and checked first; only units that read back as the old files
+	// give them are written.
+
+	// one old file of a library (folder: SynthDefFiles, SynthFiles,
+	// SpecFiles or DescriptionFiles) as [table, names, failed]: name -> value
+	// (the first entry of a name, as the readers take it), the names in
+	// order, and true when the file is there and did not load as a list (said
+	// by loadFile): then it gave nothing, which is not the same as empty
+	*prOldTable {arg root, folder, class;
+		var path = root +/+ "Files" +/+ folder +/+ (class.asString.firstToUpper ++ ".scd");
+		var table = IdentityDictionary.new, names = [], entries, failed = false;
+		if(File.exists(path), {
+			entries = ModFile.loadFile(path);
+			failed = entries.isKindOf(Array).not;
+		});
+		entries.do{|item|
+			var name;
+			if(item.isKindOf(Array) and: { item.size >= 2 }, {
+				name = item[0].asSymbol;
+				if(names.includes(name).not, { names = names.add(name); table[name] = item[1] });
+			});
+		};
+		^[table, names, failed]
+	}
+
+	// one unit to convert: [path, text, def, specs, desc] when its unit
+	// file gives what the old files give (the definition, the plain function,
+	// the specs, the description), else why not, as words. Specs of controls
+	// that are not arguments go into specs:. It runs in a routine of its own
+	// (a definition that cannot be read throws), as loadUnit does. hasSynth:
+	// SynthFiles has an entry of this name.
+	*prConvertUnit {arg root, class, key, def, synth, specs, desc, hasSynth = true;
+		var result;
+		Routine {
+			result = try {
+				var argNames, extras, own, text, unit;
+				if(def.isKindOf(Function).not, { "its definition is not a function" }, {
+					argNames = def.argNames ? [];
+					extras = (specs ? []).reject{|item|
+						item.isKindOf(Array) and: { item.notEmpty } and: { argNames.includes(item[0].asSymbol) } };
+					// the specs the unit file gives, as unitValue works them out
+					own = if(def.specArr.isNil and: { extras.isEmpty }, { nil }, { (def.specArr ? []) ++ extras });
+					case
+					// an open function (it uses a variable from outside it)
+					// has no text of its own to write
+					{ def.def.sourceCode.isNil or: { def.cs.contains("open Function") } }
+					{ "its definition cannot be written as text" }
+					{ hasSynth.not } { "its plain function is missing from SynthFiles" }
+					{ def.specFunc.cs != synth.cs } { "its plain function in SynthFiles differs from its definition" }
+					{ own.cs != specs.cs } { "its specs in SpecFiles differ from its definition's" }
+					{
+						text = ModFile.unitText(def, desc, if(extras.isEmpty, { nil }, { extras }));
+						unit = ModFile.prUnitFromText(text);
+						ModFile.prUnitGives(unit, def, specs, desc).not
+						or: { ModFile.unitValue(unit, \synth).cs != synth.cs }
+					} { "its unit file would not read back the same" }
+					{ [ModFile.prUnitPath(root, class, key), text, def, specs, desc] };
+				});
+			} { "its definition could not be read" };
+			nil
+		}.next;
+		^result
+	}
+
+	// what converting a library (its folder) would do: [write, left]; write
+	// [[class, key, path, text, def, specs, desc], ...], left [[class, key,
+	// why], ...]. Every name in any of the four old files of a unit type is
+	// looked at, by type, in the order of the files. When one of a type's
+	// four old files is there and does not load, every unit of the type is
+	// left (what it would have given is not known); with no name to list,
+	// the type is listed with the name *.
+	*prConvertPlan {arg root;
+		var write = [], left = [];
+		ModFile.unitTypes.do{|class|
+			var defs, synths, specs, descs, names, units, broken;
+			defs = ModFile.prOldTable(root, "SynthDefFiles", class);
+			synths = ModFile.prOldTable(root, "SynthFiles", class);
+			specs = ModFile.prOldTable(root, "SpecFiles", class);
+			descs = ModFile.prOldTable(root, "DescriptionFiles", class);
+			// a copy: add may change the array it is given (defs[1] is used below)
+			names = defs[1].copy;
+			[synths, specs, descs].do{|table|
+				table[1].do{|name| if(names.includes(name).not, { names = names.add(name) }) } };
+			broken = [["SynthDefFiles", defs], ["SynthFiles", synths], ["SpecFiles", specs],
+				["DescriptionFiles", descs]].detect{|item| item[1][2] } !? {|item|
+					"its " ++ item[0] ++ " file did not load" };
+			if(broken.notNil and: { names.isEmpty }, { names = ['*'] });
+			units = ModFile.prUnitNames(root, class);
+			names.do{|key|
+				var clash, got;
+				clash = if(broken.isNil, { ModFile.prCapitalsClash(root, class, key) });
+				got = case
+				{ broken.notNil } { broken }
+				{ units.includesEqual(key.asString) } { "it already has a unit file" }
+				{ defs[1].includes(key).not } { "it has no definition in SynthDefFiles" }
+				{ ModFile.prUnitProblem(class, key).notNil } { "its name cannot be a unit's file name" }
+				{ clash.notNil } { "its name differs from " ++ clash ++ " only in capitals" }
+				{ ModFile.prConvertUnit(root, class, key, defs[0][key], synths[0][key],
+					specs[0][key], descs[0][key], synths[1].includes(key)) };
+				if(got.isString, { left = left.add([class, key, got]) }, {
+					write = write.add([class, key] ++ got) });
+			};
+		};
+		^[write, left]
+	}
+
 	// the text of a library file: one unit per line, each as its own piece of
 	// code ({ ... }.value). SuperCollider allows about 256 functions in one
 	// piece of code, and written as one array a library's specs reached that
@@ -936,6 +1046,76 @@ SynthDefFile {
 		if(window, {
 			Window.warnQuestion(("Are you sure you want to remove this key?"), act);
 		}, act);
+	}
+
+	// writes a unit file, Files/<Type>/<name>.scd, for every unit of the
+	// library's old files (a name, "MarkLib", or a number, as write; it must
+	// be given; not Main), beside them: the old files are kept as they are.
+	// Each unit's file is made from its definition, its description and its
+	// specs (those of controls that are not arguments go into specs:) and
+	// checked before anything is written: it must give the same definition,
+	// plain function, specs and description as the old files. A unit that
+	// already has a unit file, has no definition, whose copies differ from
+	// or miss its definition, whose definition has no text of its own (an
+	// open function), whose name differs from another's only in capitals, or
+	// whose type has an old file that does not load, is listed and left
+	// alone. Each file is read back after writing (prWriteUnit); one that
+	// cannot be written is said and the others go on. Asks first in a window,
+	// unless window: false. Answers what was left, [[type, name, why], ...]
+	// (a unit whose file fails when it is written is said then, not in the
+	// answer), or nil when the library is refused.
+	* convert {arg library, window=true;
+		var names = Radicles.libraries, name, lib, plan, write, left, act, listed;
+		if(library.isNil, {
+			"Say which library: SynthDefFile.convert(\"MarkLib\")".radwarn;
+			^nil
+		});
+		name = if(library.isNumber, { names[library] }, { names.detect{|item| item == library.asString } });
+		if(name == "Main", {
+			"Main's units are not converted here: Main is converted on its own".radwarn;
+			^nil
+		});
+		lib = ModFile.prLibrary(library) ?? { ^nil };
+		plan = ModFile.prConvertPlan(lib[1]);
+		write = plan[0];
+		left = plan[1];
+		if(write.isEmpty and: { left.isEmpty }, {
+			Radicles.say(lib[0] ++ ": nothing to convert");
+			^left
+		});
+		listed = {|item, why|
+			Radicles.say(lib[0] ++ ": " ++ item[0] ++ " " ++ item[1] ++ " left as it was: " ++ why) };
+		left.do{|item| listed.(item, item[2]) };
+		act = {
+			var done = 0, notDone = left.size;
+			write.do{|item|
+				var ok = false, error;
+				if(File.exists(item[2]), {
+					// written since the plan was made: left as it is
+					listed.(item, "it already has a unit file");
+				}, {
+					// in a routine of its own, so a failure (a folder that
+					// cannot be written to) is caught and the others go on
+					Routine {
+						ok = try { ModFile.prWriteUnit(item[2], item[3], item[4], item[5], item[6]) }
+						{|err| error = err; false };
+						nil
+					}.next;
+					error !? { ("The unit file " ++ item[2].basename ++ " could not be written: "
+						++ Radicles.errorWords(error)).radwarn };
+				});
+				if(ok == true, { done = done + 1 }, { notDone = notDone + 1 });
+			};
+			Radicles.say(lib[0] ++ ": " ++ done ++ " units written as unit files, " ++ notDone
+				++ " left as they were" ++ (if(notDone > 0, { " (listed above)" }, { "" }))
+				++ "; the old files are kept");
+		};
+		if(window and: { write.notEmpty }, {
+			Window.warnQuestion(("Write " ++ write.size ++ " units of " ++ lib[0]
+				++ " as unit files? Its old files are kept"), act,
+				{ Radicles.say(lib[0] ++ ": nothing written") });
+		}, act);
+		^left
 	}
 
 	* string {arg class=\filter, key, exclude;
