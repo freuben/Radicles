@@ -6,6 +6,15 @@ index, so a decision can be found without reading a conversation.
 
 | Date | Decision | Where |
 | --- | --- | --- |
+| 11 Dec 2026 | Release v0.7.0 on 12 Dec from that day's `dev` (5b pieces 1–3, library files 1–5, one-Mac 1–3 and the startup line); rehearse on it 13–15 Dec with v0.6.0 as the fallback; freeze from 16 Dec for the gig on 19 Dec; two Macs until after the gig. | evening report 11 Dec |
+| 11 Dec 2026 | While Fable is unavailable (until 14 Dec), work that needs Fable (5b pieces 4–7 and every review) waits; nothing merges on another model's review. | evening report 11 Dec |
+| 11 Dec 2026 | `refresh` and `update` do nothing in the stable version except say so. | `design/one-mac-two-versions.md` |
+| 11 Dec 2026 | The startup line as the note words it; the call window's title says `Radicles v0.x.y` or `Radicles dev`. The travel check is called `missing`. | `design/one-mac-two-versions.md`, #175 |
+| 11 Dec 2026 | The converter is `SynthDefFile.convert("<Library>")` (a library must be named); old library files keep loading; converting deletes nothing. | `design/library-files.md`, #176 |
+| 11 Dec 2026 | 5b: `modsndset` says "No modulator on this send" or "No send in this slot"; loads tell the mixer window; the master's record arm is kept in the document; a repeated command posts again; `setSpace` does nothing. | `design/step5b-structure-by-name.md` |
+| 11 Dec 2026 | `sinekey` and `sinekey2`: each slider gets its own range (`lag` `[0, 0.1]`, `inv3` from its definition), when Main is converted. | `design/library-files.md` |
+| 11 Dec 2026 | Documents-only pull requests skip the test suite. | `working-as-a-team.md` |
+| 11 Dec 2026 | The GUI clients prototype has answered its question; the GUI waits for step 8, after sessions, and starts from its note (feed first). Next prototype: planes (DPlane from a MIDI file, APlane pitch and amplitude, GPlane random), heard through blocks following them. | `explore/gui-clients`, `explore/planes` |
 | 10 Dec 2026 | Library files: one file per unit at `Files/<Type>/<name>.scd` holding `(desc:, def:, specs:)`; a write adds a unit file beside the old library files and deletes nothing until a release carries the reader. | `design/library-files.md`, #160 and piece 3 |
 | 10 Dec 2026 | One Mac, two versions: the stable version lives in `RadiclesStable`; each Radicles finds its libraries and files beside itself; tests never run from the stable folder. | `design/one-mac-two-versions.md`, #161, #168, #171 |
 | 10 Dec 2026 | Step 5b: strips by name; send controls named by their sender (`volTrack2`) as the last piece; send slots as today. | `design/step5b-structure-by-name.md`, #159 |
