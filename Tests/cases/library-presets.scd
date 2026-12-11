@@ -239,7 +239,7 @@
 // Space takes its units from Main only (asked of ModFile since piece 5):
 // what it holds for pan2 is Main's pan2, as before
 ~radTest.("space-unit-from-main",
-	code: { ~radSpace = Space.basicNew.initSpace([], \pan2, [], 2, false) },
+	code: { ~radSpace = Space.new([], \pan2, [], 2, false) },
 	check: {
 		case
 		{ ~radSpace.object.cs != SynthFile.read(\space, \pan2).cs } { "pan2: " ++ ~radSpace.object.cs }
