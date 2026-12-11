@@ -1,8 +1,8 @@
 # Step 6. Sessions
 
-**Draft, 10 Dec 2026, written ahead of step 5b; for Federico's answers.
-Model: Fable.** Nothing is built from this note until 5b is done and the
-questions at the end are answered.
+**Decided 11 Dec 2026** (written 10 Dec, ahead of step 5b; Federico's
+answers are at the end and are worked into the text). **Model: Fable.**
+Nothing is built from this note until 5b is done.
 
 Row G of the plan: a whole session saved and brought back with every
 setting, checked after loading; autosave and rebuild after a crash (moved
@@ -16,7 +16,8 @@ findings C8 and P3.
   sends, buses, master, modulators, tempo, libraries, controllers.
 - **`load` works over a running session** (today it silently does nothing
   unless Radicles was just started): the sound fades out, the session is
-  cleared and the new one is built and fades in.
+  cleared and the new one is built and fades in. `load gig2 gig1` first
+  saves what is playing as `gig1`.
 - **While it loads** the code of each stage is posted as today, and
   SuperCollider's post window (not projected) says where it is:
 
@@ -35,11 +36,12 @@ findings C8 and P3.
   see or hear it.
 - **After a crash of the sound server** Radicles says so, starts the
   server again and rebuilds the session as it was at the moment of the
-  crash. Sound files start from their beginning. After a crash of
-  SuperCollider itself, or of the Mac, one typed command brings back the
+  crash. Sound files start from their beginning; loops recorded live come
+  back, because each recording is written to disk when it ends. After a
+  crash of SuperCollider itself, or of the Mac, `recover` brings back the
   last autosave.
-- New words that need your decision: `autosave`, `recover`, and `nosrc`
-  after `load` (questions 2, 4, 5).
+- New words: `autosave`, `recover`, `nosrc` after `load`, and a second
+  name after `load` (questions 2 to 5).
 
 ## What exists today
 
@@ -178,8 +180,12 @@ drops them. A value command (`vol`, `fxset`, a fader) acts at once and
 wins for its parameter; the check then lists it as a difference, which is
 true.
 
-**4. Loading over a running session.** Autosave the running session
-first; fade the master out; stop the loads and glides that are running;
+**4. Loading over a running session.** No question is asked. With a second
+name (`load gig2 gig1`) the running session is first saved under it, as
+`save gig1` would. Without one, nothing is saved by name, but a copy is kept
+in `autosave/` (not in the Sessions folder, not a named session; a few
+thousandths of a second), so a load typed by mistake can be undone with
+`recover`. Then: fade the master out (2 seconds; `load gig2 0` at once); stop the loads and glides that are running;
 clear everything (strips, blocks, modulators, controllers, buffers, the
 document) **without recompiling**; then the order above. This "clear" is
 new as one tested thing (today the parts exist separately, and `kill`
@@ -199,6 +205,19 @@ its users instead of being freed after a fixed wait. A new buffer takes a
 number that is free, never one in use. The posted code keeps its form
 (`~buffer3 = Buffer.read(…)`).
 
+**6a. Recordings written to disk** (question 6). When a live recording
+ends (`sr`, `lr`, `@`), the server writes it to `SoundFiles/Record` in its
+own disk thread, never the audio thread (about 11 MB for 30 seconds of
+stereo). The session names that file, so a rebuild after a crash brings the
+loop back. The files do not pile up:
+
+- when the buffer is freed, its file is deleted, unless the whole session
+  is being recorded with its history;
+- a clean end deletes those that are left;
+- at start, those that no unclosed autosave names are deleted;
+- `keep` still writes to `SoundFiles/Play/recordings`, and those are never
+  deleted.
+
 **7. Autosave.**
 
 - **When:** at the end of every turn (something was built or removed),
@@ -213,6 +232,12 @@ number that is free, never one in use. The posted code keeps its form
   moment is late by that much. A test fails if it takes more than 20 ms
   for 8 tracks and 10 effects. It writes no sound.
 - A clean end (`kill`, quitting) marks the autosave as closed.
+- **On by default** (question 4): it is only needed after a crash nobody
+  planned for. The rebuild after a server crash does not use it (8); it is
+  for a crash of SuperCollider or the Mac. `autosave off`, `autosave on`,
+  `autosave 10` (seconds), `autosave` says its state.
+- It also keeps which buses and buffer numbers were in use, for the
+  prototype below (8).
 
 **8. Rebuild after a crash.**
 
@@ -228,12 +253,19 @@ number that is free, never one in use. The posted code keeps its form
 - **SuperCollider or the Mac dies.** At the next start Radicles finds an
   autosave that was not closed and says one line: `an autosaved session
   from 21:14 was not closed: recover loads it`. Nothing loads by itself.
+- **The language dies, the server keeps playing** (Federico, 11 Dec): can
+  `recover` bring the session back without stopping the sound? A new
+  language cannot take over the old nodes as they are, but it can keep
+  clear of the buses and buffers the autosave says were in use, build the
+  session beside the old sound, crossfade, and free the old. **A prototype
+  after piece 9**, not part of step 6.
 
 ## In and out
 
 **In:** the global parts in the document; the folder and file; `save` and
 `load` on them; loading over a running session; the check; the five known
-gaps and the one read from the code; buffers after a restart; autosave;
+gaps and the one read from the code; buffers after a restart; recordings
+written to disk; autosave;
 rebuild after a crash; old sessions still loading; the help text.
 
 **Out,** and why:
@@ -250,6 +282,8 @@ rebuild after a crash; old sessions still loading; the help text.
   and model number: named in "One Mac, two versions" as its own piece. A
   session keeps what presets keep.
 - Send slots that stay put (5b, question 2); points as sources (step 8).
+- Taking over a server that kept playing after the language died: a
+  prototype after piece 9 (see 8).
 
 ## One Mac, two versions
 
@@ -287,6 +321,7 @@ gets a fresh Fable reviewer.
 | 5 | `load` on a fresh start: the ordered build, the stage lines | Fable | the session tests that pass today still pass in the new format; `blockmod`, `buffers`, `tempo`, `libs` and piece 1's pairs leave known one by one |
 | 6 | The check after load, and what is named as missing | Opus | a file changed by hand gives exactly that difference; a missing sound file, library, controller |
 | 7 | Clear without recompiling; `load` over a running session | Fable | `over` leaves known; after the clear the server holds no node or buffer of the old session; a load typed during a load |
+| 7a | Recordings written to disk when they end; deleted when their buffer is freed, at a clean end and at start (6a) | Opus; Fable reviews | a recorded loop is named in the session and plays after load; its file goes when the buffer is freed; `keep` files stay; no file is written while recording |
 | 8 | Autosave | Opus; Fable reviews | a pair: build, wait, end without saving; fresh start, `recover`, compare; the 20 ms limit; nothing written when nothing changed |
 | 9 | Rebuild after a server crash | Fable | piece 1's killed-server test passes; a second crash does not loop |
 | 10 | Old sessions still load; the converter framework with a sample old file; help text; the plan and `CLAUDE.md` brought up to date | Opus | a sample old session loads and is said to be old |
@@ -312,11 +347,28 @@ need none of the answers below.
 | A large model takes longer than the time limit | as in 5a: said as not finished while it loads; `Radicles.waitLimit` |
 | The posted code of a load is hundreds of projected lines | as today's `load` and `tload`; grouping it under one heading is with step 7's scenes |
 
-## Open questions for Federico
+## Answers (Federico, 11 Dec 2026)
 
-Pieces 1 to 3 can start without any of these. **Question 1 blocks piece 4,
-question 2 piece 5;** then 3 (piece 7), 4 and 6 (piece 8), 5 (piece 9),
-7 (piece 5's source stage, and can follow it).
+1. The session folder: **yes**, as recommended.
+2. `load name` brings everything back: **agreed**, with `run` and `nosrc`
+   as recommended.
+3. Loading over a running session: no question window. **The old session
+   is not saved by name unless asked:** `load gig2 gig1` saves it as `gig1`
+   first. A copy is still kept in `autosave/` so a mistaken load can be
+   undone (the lead's suggestion, said to him 11 Dec). Fade 2 seconds each
+   way; `load gig2 0` at once.
+4. Autosave: **yes, on by default** (he asked why: it matters only after a
+   crash nobody planned for, and costs a few thousandths of a second).
+5. Rebuild after a server crash: **by itself, once.** The typed command is
+   **`recover`** (he weighed `reboot` and kept `recover`). Getting a session
+   back from a server that kept playing after the language died: **a
+   prototype after piece 9.**
+6. Live recordings: **written to disk when they end, and deleted when their
+   buffer is freed** (his rule), unless the whole session is recorded with
+   its history (6a, piece 7a).
+7. An Ndef of his own: **yes**, as recommended.
+
+The questions as they were asked:
 
 1. **The session folder.** `Settings/Sessions/<name>/session.scd`, in the
    form above; sound files named, never copied; a recording a block plays
