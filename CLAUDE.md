@@ -57,8 +57,9 @@ session, builder sessions, reviewer sessions. He is in touch twice a day.
 - **Prototypes:** on `explore/<idea>` branches, on topics he chooses or
   approves. Never a pull request, never merged; each ends in a short note
   and something to hear or see. A kept idea is rebuilt from `dev` with its
-  note and tests. First: points (prototyping is not building: step 8 still
-  comes after sessions).
+  note and tests. So far: GUI clients over OSC (10 Dec, kept for step 8),
+  planes (11 Dec). Prototyping is not building: step 8 still comes after
+  sessions.
 - At most three sessions build at once (one per line), plus the lead and
   short reviewer sessions.
 
@@ -134,9 +135,12 @@ request. The rule: the cheapest model whose result can be checked.
 - **RadiclesFiles is not synced** between the Macs. It lives in
   `~/Library/Application Support/SuperCollider/Extensions/RadiclesFiles`; if a
   test fails because a file is missing, name the file.
-- **Mac-only tests run overnight,** after the evening report, with the Mac
-  kept awake; results go in the morning list. The morning says so if the
-  time differs.
+- **Mac-only tests** run in the time he names: the morning asks which Mac
+  he is on, when it is free, and whether tests may run overnight (always
+  with his yes). Overnight runs start after the evening report, with the Mac
+  kept awake; results go in the morning list. While he is using the Mac
+  (trying something, rehearsing), no team test runs on it, even on a day
+  he called free.
 
 Dev Mac setup checklist:
 
@@ -169,13 +173,14 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
 ```
 
 - Tests use the classes, cases and snapshots of the folder sclang compiles
-  (`Radicles.mainPath`, the folder `Radicles.sc` was compiled from). By default
-  that is the checkout in `downloaded-quarks/Radicles`.
+  (`Radicles.mainPath`, the folder `Radicles.sc` was compiled from). On the
+  Mac that is the folder the test script is in.
 - To test a branch without switching that checkout: make a worktree outside
-  the Radicles folder, copy `sclang_conf.yaml` with the Radicles include path
-  replaced by the worktree's, and run the worktree's own
-  `Tests/ci/run-headless.sh` with `RADTEST_CONF` pointing at the copy. Its
-  results go to the worktree's `Tests/results/`.
+  the Radicles folder and run the worktree's own `Tests/ci/run-headless.sh`
+  with its own `RADTEST_PORT` (the script writes a configuration for the
+  folder it is in; `RADTEST_CONF` overrides it). Its results go to the
+  worktree's `Tests/results/`. The script refuses to run under
+  `RadiclesStable`.
 - **Two runs at once on the Mac** only from different checkouts with
   different ports (`RADTEST_PORT=57160` for the second); never two in the
   same checkout (its results folder is deleted at the start of a run).
@@ -249,4 +254,6 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
   expression (`left = left ++ this.method`): the caller then fails in
   unrelated ways. Use `Radicles.guard` only as the whole body of a forked
   routine; run code that may fail with `radrun` (its own routine); clean
-  up with `protect`.
+  up with `protect`. A `try` that is a whole statement does not help either
+  when the error is rethrown inside it (`loadPath` of a broken file): run
+  such code in a routine of its own, as `ModFile.loadUnit` does.

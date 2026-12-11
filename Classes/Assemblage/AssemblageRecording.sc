@@ -10,8 +10,8 @@
 			\windows,   {dash = "\\"; }
 		);
 		recPath = Radicles.soundFilePath ++ dash ++  "Record" ++ dash;
-		if(recStates.isNil, { recStates = 0!(mixTrackNames.size-1) ++ [1] });
-		recStates.do({|item, index|
+		//(the record arms, worked out from the strips' records: 5b)
+		this.recStates.do({|item, index|
 			if(item == 1, {
 				recTracks = recTracks.add(("space" ++
 					mixTrackNames[index].asString.capitalise).asSymbol);
@@ -45,7 +45,7 @@
 	}
 
 	startRecording {var recTracks;
-		recStates.do({|item, index|
+		this.recStates.do({|item, index|
 			if(item == 1, {
 				recTracks = recTracks.add(("space" ++
 					mixTrackNames[index].asString.capitalise).asSymbol);

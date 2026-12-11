@@ -49,10 +49,12 @@
 ~radTest.("show-generated-code", setup: ["start 2"], cmds: ["doc"], gui: true,
 	known: "doc opens an IDE Document; the tests' own sclang runs without the IDE");
 
-// Making your own effect: write it to UserLib, import, use, remove.
+// Making your own effect: write it to UserLib, import, use, remove. UserLib
+// is listed first and compared at the end (RadTest.scd).
 ~radTest.("own-effect",
 	setup: ["start 2"],
 	code: {
+		~radUserLibKeep.();
 		SynthDefFile.write('filter', 'radtest_myfx', {arg volume = 0 -> [-20, 20];
 			\in * volume.dbamp;
 		}, "radtest effect");
@@ -62,19 +64,16 @@
 		Radicles.cW.callFunc("fx 1 radtest_myfx");
 		3.wait;
 	},
+	// after the code (and the document's check of it): remove the effect
+	// (window: false, as a window would wait for an answer), compare UserLib
 	check: {
-		(Radicles.aZ.filters.notNil and: { Radicles.aZ.filters.flop[1].includes('radtest_myfx') })
-			or: { "own effect not inserted: " ++ Radicles.aZ.filters.cs }
+		var inserted = Radicles.aZ.filters.notNil and: { Radicles.aZ.filters.flop[1].includes('radtest_myfx') };
+		SynthDefFile.remove('filter', 'radtest_myfx', window: false);
+		case
+		{ inserted.not } { "own effect not inserted: " ++ Radicles.aZ.filters.cs }
+		{ ~radUserLibSame.() }
 	},
-	// SynthDefFile.remove asks for confirmation in a window, so remove the four
-	// entries directly (same steps, no dialog).
-	teardown: {
-		var lib = Radicles.getLib("UserLib");
-		SynthFile.remove(\filter, 'radtest_myfx', false, nil, lib, false);
-		SpecFile.remove(\filter, 'radtest_myfx', false, nil, lib, false);
-		DescriptionFile.remove(\filter, 'radtest_myfx', false, nil, lib, false);
-		ModFile.new(\synthdef, \filter).remove('radtest_myfx', false, nil, lib, false);
-	}
+	teardown: { ~radUserLibPutBack.() }
 );
 
 // A library file holds more spec functions than SuperCollider allows in one

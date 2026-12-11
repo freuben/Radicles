@@ -16,7 +16,7 @@
 		var one = ~radStripValues.(\track1), two = ~radStripValues.(\track2);
 		case
 		{ one != (kind: \strip, channels: 1, space: \pan2, trim: 0, volume: -6, mute: 0,
-			pan: (pan: -0.3), solo: 0, output: \master, input: [\block1]) } { "track1: " ++ one.cs }
+			pan: (pan: -0.3), solo: 0, rec: 0, output: \master, input: [\block1]) } { "track1: " ++ one.cs }
 		{ [two[\trim], two[\mute], two[\volume]] != [3, 1, 0] } { "track2: " ++ two.cs }
 		{ true }
 	}
@@ -58,6 +58,18 @@
 			[~radStripValues.(name)[\solo], ~radStripValues.(name)[\output]] };
 		(got == [[0, \master], [1, \master], [0, \none]]) or: { "solo, output: " ++ got.cs }
 	}
+);
+
+// every strip's record arm (rec), the master's too, follows recen and
+// recdis (5b piece 2); the master is armed from the start
+~radTest.("strip-rec",
+	setup: ["start 2 1"],
+	cmds: ["recen t 2", "recen b 1", "recdis m 1"],
+	check: {
+		var got = [\track1, \track2, \bus1, \master].collect{|name| ~radStripValues.(name)[\rec] };
+		(got == [0, 1, 1, 0]) or: { "rec: " ++ got.cs }
+	},
+	snapshot: false
 );
 
 // vollag and trimlag set the strip's own time for typed values (lagTime on
