@@ -6,6 +6,9 @@ index, so a decision can be found without reading a conversation.
 
 | Date | Decision | Where |
 | --- | --- | --- |
+| 10 Dec 2026 | Library files: one file per unit at `Files/<Type>/<name>.scd` holding `(desc:, def:, specs:)`; a write adds a unit file beside the old library files and deletes nothing until a release carries the reader. | `design/library-files.md`, #160 and piece 3 |
+| 10 Dec 2026 | One Mac, two versions: the stable version lives in `RadiclesStable`; each Radicles finds its libraries and files beside itself; tests never run from the stable folder. | `design/one-mac-two-versions.md`, #161, #168, #171 |
+| 10 Dec 2026 | Step 5b: strips by name; send controls named by their sender (`volTrack2`) as the last piece; send slots as today. | `design/step5b-structure-by-name.md`, #159 |
 | 9 Dec 2026 | Working as a team, for a two-week trial from 10 Dec (review 24 Dec): two contacts a day (the morning list is the go-ahead; one evening report with one "Try this", also in `docs/daily/`); no interruptions in between; the team merges into `dev` after the whole suite and an independent review; `master` stays Federico's. Replaces the 18 Nov lines on merging and models. | `working-as-a-team.md`; `CLAUDE.md` |
 | 9 Dec 2026 | Three lines of work: the main line (5b, then sessions), side lines in other files (first: library files, one file per unit), prototypes never merged (first: points). At most three sessions build at once. Only the main line waits for the release answer. | same |
 | 9 Dec 2026 | Opus builds by default; Fable leads, designs, reviews and builds the hardest engine pieces; a smaller model for chores. | same |

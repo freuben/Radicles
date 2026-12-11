@@ -1,5 +1,5 @@
 class:: SynthDefFile
-summary:: Write define synth, spec and description objects into File
+summary:: Write and remove a library's units, one file per unit
 related:: Classes/Space, Classes/Filter
 categories:: Libraries>Radicles
 
@@ -21,16 +21,51 @@ Key to identify synth object.
 
 method::write
 
-Write synth object for spcecific class into file.
+Write a unit (an effect, a block or a space) into a library: one file, teletype::Files/<Type>/<key>.scd::, holding its description, its definition with the code::->:: specs and, if there are any, the specs of controls that are not arguments:
 
-argument::
-Specify Radicles Class.
-argument::
-Key to identify synth object.
-argument::
-Object to write into file.
-argument::
-Description of synth
+code::
+(
+desc: "what it does",
+def: {arg volume = 0 -> [-20, 20]; \in * volume.dbamp },
+specs: [['sig1', [0, 1]]]
+)
+::
+
+Nothing else is written: SynthFile, SpecFile and DescriptionFile read the plain function, the specs and the description from this file. A library's old files (teletype::SynthDefFiles::, teletype::SynthFiles::, teletype::SpecFiles::, teletype::DescriptionFiles::) are not changed; a unit file wins over an old entry of the same name. Main is not written to. The file is checked before it is written and read back after; when it does not give the unit, nothing is changed and it is said.
+
+argument::class
+The type of unit: code::\filter::, code::\block:: or code::\space::.
+argument::key
+The unit's name; it is also the file's name (no teletype::/::, no teletype::.:: at the start, none of teletype::* ? [ ] { }::).
+argument::dataArr
+The definition: a function with at least one argument with a code::->:: spec.
+argument::desc
+Its description (optional).
+argument::path
+The library: its name (code::"RAVE"::) or its number (code::Radicles.getLib("RAVE")::). UserLib when not given.
+argument::post
+Post "Updated file" when written.
+argument::extraArgs
+Specs of controls that are not arguments: code::[['sig1', [0, 1]], ...]::.
+argument::window
+A unit already in the library is replaced after a question in a window; code::false:: replaces it without asking. A name that is only in another library is not written.
+returns::
+The path of the file when it was written now, else nil.
+
+method::remove
+
+Delete a unit's file from a library (as write: by name or number, UserLib when not given, not Main). A unit that is also in the library's old files is not removed: they stay until the library is converted.
+
+argument::class
+The type of unit.
+argument::key
+The unit's name.
+argument::exclude
+Not used.
+argument::path
+The library.
+argument::window
+code::false:: removes it without the question window.
 
 Examples::
 
@@ -46,11 +81,14 @@ SynthFile.post(\block, \test1);
 
 SynthDefFile.post(\block, \test2);
 
-SynthDefFile.remove(\block, \test1);
+SynthDefFile.remove(\block, \test1, path: "UserLib");
 
 SynthDefFile.write(\block, \test1, {arg freq = 400 -> [200.0,1000, \exp, {|val| val.round}], amp = 0.4 -> [0,1], mul = 0.4 -> [0,0.5], harm = 3-> [1,10, {|val| val.round;}];
 SinOsc.ar(freq, 0, amp);
-}, "a test synth");
+}, "a test synth", "UserLib");
+
+// without the question window, if test1 is there already
+SynthDefFile.write(\block, \test1, {arg freq = 400 -> [200, 1000, \exp]; SinOsc.ar(freq, 0, 0.1) }, "a test synth", window: false);
 
 SynthDefFile.post(\block, \test1);
 SynthFile.post(\block, \test1);

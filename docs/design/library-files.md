@@ -145,7 +145,10 @@ first.
 
 **6. Writing.** `SynthDefFile.write` and `SynthDefFile.remove` write and
 delete one unit file. Written to a library that still has old files, they
-convert that library first and say so in one line. **(new)** The library
+leave the old files as they are: the unit file is added beside them and
+wins; `remove` refuses a name that is also in the old files (decided
+10 Dec: libraries are converted only by the converter, after a release
+carries the reader). Main is not written here. **(new)** The library
 can be given by name (`"RAVE"`); numbers work as before; the default is
 still UserLib. **(new)** The question window before replacing stays, with
 an argument to skip it, so it can be run without the IDE.
@@ -205,9 +208,10 @@ Each is one PR. Opus builds; a fresh Fable session reviews 2, 3 and 6
    with both kinds. All fail without the change (the unit is not found).
    Timing of `fx` and `fxs` in the PR. Opus.
 3. **Writing and removing.** Tests: `SynthDefFile.write` leaves one file
-   and no copies; `remove` deletes it; a write converts an old library
-   first; the two existing tests that write to UserLib pass and leave it
-   as it was. Opus.
+   and no copies; `remove` deletes it; a write beside old files leaves
+   them byte for byte; `remove` refuses a name in the old files; Main is
+   refused; the existing tests that write to UserLib pass and leave it as
+   it was. Opus.
 4. **The converter.** Tests: a temporary old library gives the same
    function text, specs and description for every unit after converting;
    a unit whose copy differs is listed and left alone. Opus.
@@ -269,7 +273,16 @@ Each is one PR. Opus builds; a fresh Fable session reviews 2, 3 and 6
    `SpecFiles` and `DescriptionFiles` go from a converted library.
 2. **The unit file: `(desc: "…", def: {…})` with an optional `specs:`.**
 
-Questions 3 to 8 are still open. None of them stops pieces 1 to 5; until
+5. **Writing keeps the old files until the release** (asked in the
+   evening). A `SynthDefFile.write` adds or replaces one unit file beside
+   the old library files and never changes or deletes them; the unit file
+   wins in the readers. `remove` deletes only a unit file, and refuses when
+   the name is also in the old files. Libraries are converted only by the
+   converter (piece 4), once a release carries the reader, so a Radicles
+   that cannot read unit files (the performance Mac's `master`) keeps every
+   unit. Main is never written here (piece 6 converts it).
+
+Questions 3, 4 and 6 to 8 are still open. None of them stops pieces 1 to 5; until
 they are answered the pieces follow the recommended answers (the
 converter's name, old files still read), and each can be changed before
 piece 6. Piece 6 (Main converted) waits for question 6, which gets its
