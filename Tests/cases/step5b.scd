@@ -299,7 +299,8 @@
 		{ mods.notEmpty } { "bus 1's input is still modulated: " ++ mods.collect{|m| m[0..2] }.cs }
 		{ true }
 	},
-	snapshot: false
+	snapshot: false,
+	known: "found in the review of 5b piece 4 (11 Dec 2026): the late unmap sets vol1, now track 2's, to -inf; not fixed there"
 );
 
 // ---- A load tells what it changed (Federico, 11 Dec 2026) ----
