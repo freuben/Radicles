@@ -319,6 +319,27 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 			path.basename.splitext[0] }
 	}
 
+	// the names of one library's units of a type (root: the library's
+	// folder), as Symbols: those of its old SynthFiles/<Type>.scd, then its
+	// unit files (Files/<Type>/) not already named. For finding which
+	// library holds a unit (RadUnit.libraryOf, RadUnit.prLibraryNames,
+	// piece 5): the old file is read as those methods read it, silently;
+	// no unit file is loaded, so a name is there even if its file has a
+	// mistake (fx then says so).
+	*libUnitNames {arg root, class;
+		var type = class.asString.firstToUpper, path, names = [];
+		if(root.isNil, { ^names });
+		path = root +/+ "Files" +/+ "SynthFiles" +/+ (type ++ ".scd");
+		if(File.exists(path), {
+			(try { path.load } { nil }) !? {|arr|
+				if(arr.isArray, { arr.do{|pair|
+					if(pair.isArray and: { pair.notEmpty }, { names = names.add(pair[0].asSymbol) }) } }) };
+		});
+		ModFile.prUnitNames(root, class).do{|name|
+			if(names.includes(name.asSymbol).not, { names = names.add(name.asSymbol) }) };
+		^names
+	}
+
 	// the entries of a library's old definitions file of one type, or nil
 	*prOldEntries {arg root, class;
 		var path = root +/+ "Files" +/+ "SynthDefFiles" +/+ (class.asString.firstToUpper ++ ".scd");
