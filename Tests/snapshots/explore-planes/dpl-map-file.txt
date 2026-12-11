@@ -1,0 +1,8 @@
+>> plmap dpl1 block1 miditofreq
+== radpost ==
+Ndef('dpl1_block1_freq', { var p = Ndef('dpl1').kr(3); {|v| v.midicps}.(p[0]).lag({|v| v.min(1)}.(p[2])) });
+Ndef('dpl1_block1_mul', { var p = Ndef('dpl1').kr(3); {|v| v / 127 * 0.4}.(p[1]).lag({|v| v.min(1)}.(p[2])) });
+Ndef('block1').set('freq', Ndef('dpl1_block1_freq'), 'mul', Ndef('dpl1_block1_mul'));
+== radpostcont ==
+(none)
+

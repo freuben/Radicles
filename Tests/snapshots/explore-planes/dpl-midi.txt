@@ -1,0 +1,7 @@
+>> dpl 1 midi tune
+== radpost ==
+Ndef('dpl1', {|pitch=60, vel=0, dur=1| [pitch, vel, dur] }).wakeUp;
+Tdef('dpl1', { var notes = DPlane.notes("tune"); loop { notes.do{|n| Ndef('dpl1').set('pitch', n[0], 'vel', n[1], 'dur', n[2] / thisThread.clock.tempo); n[3].wait } } }).play(Plane.clock);
+== radpostcont ==
+(none)
+

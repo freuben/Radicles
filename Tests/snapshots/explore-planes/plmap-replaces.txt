@@ -1,0 +1,8 @@
+>> plmap gpl1 block1 randtofreq
+== radpost ==
+Ndef('dpl1_block1_freq').clear;
+Ndef('gpl1_block1_freq', { var p = Ndef('gpl1').kr(1).asArray; {|v| v.linexp(0, 1, 200, 800)}.(p[0]).lag(0.02) });
+Ndef('block1').set('freq', Ndef('gpl1_block1_freq'));
+== radpostcont ==
+(none)
+

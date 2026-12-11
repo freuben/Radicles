@@ -1,0 +1,30 @@
+>> plmap gpl9 block1 val freq
+== radpost ==
+// !! no plane called gpl9
+== radpostcont ==
+(none)
+
+>> plmap gpl1 block1 pitch freq
+== radpost ==
+// !! gpl1 has no value called pitch (it has val)
+== radpostcont ==
+(none)
+
+>> plmap gpl1 block1 val amp
+== radpost ==
+// !! block1 has no argument called amp (it has freq, phase, mul)
+== radpostcont ==
+(none)
+
+>> plmap gpl1 block7 val freq
+== radpost ==
+// !! block7 not found
+== radpostcont ==
+(none)
+
+>> plunmap gpl1 block1
+== radpost ==
+// !! block1 does not follow gpl1
+== radpostcont ==
+(none)
+

@@ -1,0 +1,7 @@
+>> plunmap gpl1 block1
+== radpost ==
+Ndef('block1').set('mul', 0.5);
+Ndef('gpl1_block1_mul').clear;
+== radpostcont ==
+(none)
+

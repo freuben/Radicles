@@ -1,0 +1,20 @@
+>> plmap apl1 block1 pitchtofreq
+== radpost ==
+Ndef('apl1_block1_freq', { var p = Ndef('apl1').kr(3); {|v| v}.(p[0]).lag(0.05) });
+Ndef('apl1_block1_mul', { var p = Ndef('apl1').kr(3); {|v| (v * 2).min(0.5)}.(p[1]).lag(0.05) });
+Ndef('block1').set('freq', Ndef('apl1_block1_freq'), 'mul', Ndef('apl1_block1_mul'));
+== radpostcont ==
+(none)
+
+>> apl 1 stop
+== radpost ==
+Ndef('apl1').pause;
+== radpostcont ==
+(none)
+
+>> <code>
+== radpost ==
+(none)
+== radpostcont ==
+(none)
+

@@ -1,0 +1,6 @@
+>> apl 1 pch track2
+== radpost ==
+Ndef('apl1', { var in = Mix(Ndef('track2').ar), freq, found, amp; # freq, found = Pitch.kr(in, minFreq: 60, maxFreq: 2000, median: 7); amp = Amplitude.kr(in, 0.01, 0.1).min(1); [Gate.kr(freq, found), amp, found] }).wakeUp;
+== radpostcont ==
+(none)
+

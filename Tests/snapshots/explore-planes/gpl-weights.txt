@@ -1,0 +1,13 @@
+>> gpl 1 rand weights1 8
+== radpost ==
+Ndef('gpl1', {|val=0| val }).wakeUp;
+Tdef('gpl1', { loop { Ndef('gpl1').set('val', [0, 0.25, 0.5, 0.75, 1].wchoose([0.1, 0.2, 0.4, 0.2, 0.1])); 0.125.wait } }).play(Plane.clock);
+== radpostcont ==
+(none)
+
+>> <code>
+== radpost ==
+(none)
+== radpostcont ==
+(none)
+

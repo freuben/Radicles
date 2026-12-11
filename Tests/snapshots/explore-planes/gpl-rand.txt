@@ -1,0 +1,13 @@
+>> gpl 1 rand 8
+== radpost ==
+Ndef('gpl1', {|val=0| val }).wakeUp;
+Tdef('gpl1', { loop { Ndef('gpl1').set('val', 1.0.rand); 0.125.wait } }).play(Plane.clock);
+== radpostcont ==
+(none)
+
+>> <code>
+== radpost ==
+(none)
+== radpostcont ==
+(none)
+

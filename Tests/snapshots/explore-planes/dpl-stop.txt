@@ -1,0 +1,12 @@
+>> dpl 1 stop
+== radpost ==
+Tdef('dpl1').stop;
+== radpostcont ==
+(none)
+
+>> <code>
+== radpost ==
+(none)
+== radpostcont ==
+(none)
+

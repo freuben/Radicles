@@ -1,0 +1,7 @@
+>> plmap gpl1 block1 val mul
+== radpost ==
+Ndef('gpl1_block1_mul', { var p = Ndef('gpl1').kr(1).asArray; p[0] });
+Ndef('block1').set('mul', Ndef('gpl1_block1_mul'));
+== radpostcont ==
+(none)
+

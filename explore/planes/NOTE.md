@@ -16,7 +16,79 @@ One DPlane, one APlane and one GPlane, heard through a block that follows them. 
 
 ## The commands and the code they post
 
-POSTED_CODE
+Taken from the cloud test snapshots (`Tests/snapshots/explore-planes/`). Each line is run as it is posted.
+
+`dpl 1 midi tune`
+```
+Ndef('dpl1', {|pitch=60, vel=0, dur=1| [pitch, vel, dur] }).wakeUp;
+Tdef('dpl1', { var notes = DPlane.notes("tune"); loop { notes.do{|n| Ndef('dpl1').set('pitch', n[0], 'vel', n[1], 'dur', n[2] / thisThread.clock.tempo); n[3].wait } } }).play(Plane.clock);
+```
+
+`plmap dpl1 block1 miditofreq`
+```
+Ndef('dpl1_block1_freq', { var p = Ndef('dpl1').kr(3); {|v| v.midicps}.(p[0]).lag({|v| v.min(1)}.(p[2])) });
+Ndef('dpl1_block1_mul', { var p = Ndef('dpl1').kr(3); {|v| v / 127 * 0.4}.(p[1]).lag({|v| v.min(1)}.(p[2])) });
+Ndef('block1').set('freq', Ndef('dpl1_block1_freq'), 'mul', Ndef('dpl1_block1_mul'));
+```
+
+`apl 1 pch track2` (`apl 1 pch in1` has `SoundIn.ar(0)` as its `in`)
+```
+Ndef('apl1', { var in = Mix(Ndef('track2').ar), freq, found, amp; # freq, found = Pitch.kr(in, minFreq: 60, maxFreq: 2000, median: 7); amp = Amplitude.kr(in, 0.01, 0.1).min(1); [Gate.kr(freq, found), amp, found] }).wakeUp;
+```
+
+`plmap apl1 block1 pitchtofreq`
+```
+Ndef('apl1_block1_freq', { var p = Ndef('apl1').kr(3); {|v| v}.(p[0]).lag(0.05) });
+Ndef('apl1_block1_mul', { var p = Ndef('apl1').kr(3); {|v| (v * 2).min(0.5)}.(p[1]).lag(0.05) });
+Ndef('block1').set('freq', Ndef('apl1_block1_freq'), 'mul', Ndef('apl1_block1_mul'));
+```
+
+`gpl 1 rand` (with a rate: `gpl 1 rand 8` waits `0.125`)
+```
+Ndef('gpl1', {|val=0| val }).wakeUp;
+Tdef('gpl1', { loop { Ndef('gpl1').set('val', 1.0.rand); 1.wait } }).play(Plane.clock);
+```
+
+`gpl 1 rand weights1 8`
+```
+Ndef('gpl1', {|val=0| val }).wakeUp;
+Tdef('gpl1', { loop { Ndef('gpl1').set('val', [0, 0.25, 0.5, 0.75, 1].wchoose([0.1, 0.2, 0.4, 0.2, 0.1])); 0.125.wait } }).play(Plane.clock);
+```
+
+`plmap gpl1 block1 val mul` (the quick form, unscaled)
+```
+Ndef('gpl1_block1_mul', { var p = Ndef('gpl1').kr(1).asArray; p[0] });
+Ndef('block1').set('mul', Ndef('gpl1_block1_mul'));
+```
+
+`plmap gpl1 block1 randtofreq` when `freq` already followed `dpl1`: the old mapping goes first
+```
+Ndef('dpl1_block1_freq').clear;
+Ndef('gpl1_block1_freq', { var p = Ndef('gpl1').kr(1).asArray; {|v| v.linexp(0, 1, 200, 800)}.(p[0]).lag(0.02) });
+Ndef('block1').set('freq', Ndef('gpl1_block1_freq'));
+```
+
+`plunmap gpl1 block1` (the value is the one the block was following at that moment)
+```
+Ndef('block1').set('mul', 0.5);
+Ndef('gpl1_block1_mul').clear;
+```
+
+`dpl 1 stop`, `gpl 1 stop`, `apl 1 stop`
+```
+Tdef('dpl1').stop;
+Tdef('gpl1').stop;
+Ndef('apl1').pause;
+```
+
+`plwin`
+```
+Plane.window;
+```
+
+What is wrong is said, in the same place: `// !! no plane called gpl9`, `// !! gpl1 has no value called pitch (it has val)`, `// !! block1 has no argument called amp (it has freq, phase, mul)`, `// !! block7 not found`, `// !! block1 does not follow gpl1`.
+
+Two helpers stay in the posted code: `DPlane.notes("tune")` (the file's notes as `[pitch, vel, dur, delta]`) and `Plane.clock` (the Radicles clock). Everything else is plain JITLib.
 
 ## What each plane showed
 
