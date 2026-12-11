@@ -212,7 +212,7 @@
 				modNdef = this.modFunc(thisBusIn, volArg, modType, extraArgs, func,
 					mul, add, min, val, warp, lag, thisSpec, modifier);
 				//kept with the send, by its bus (5b): the slot can change
-				this.prSendMod((trackType ++ trackNum).asSymbol, this.prBusOfIn(thisBusIn), modNdef);
+				this.prSendMod((trackType ++ trackNum).asSymbol, this.prBusOfIn(thisBusIn), modNdef, true);
 				Radicles.sync(server);
 				this.refreshFunc;
 			}.radturn(AppClock);

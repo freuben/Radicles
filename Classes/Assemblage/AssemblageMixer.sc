@@ -119,28 +119,35 @@
 	// the send leaves the record. A modulator it still has (the send was
 	// taken off by another way than `snd ... 0`, which takes the modulator
 	// off first: the window's send menu, the old load, a bus removed) stays
-	// on the strip's record in leftMods ([[since, modulator], ...]), so it
-	// is cleared with the strip, as before
+	// on the strip's record in leftMods ([[since, modulator, bus], ...]), so
+	// it is cleared with the strip, as before
 	prSendRemove {arg name, bus, record;
 		var send;
 		record = record ?? { (strips ? ()).at(name.asSymbol) };
 		record !? { record[\sends] } !? {|sends|
 			send = sends.removeAt(bus.asSymbol);
 			if(send.notNil and: { send[\mod].notNil }, {
-				record[\leftMods] = (record[\leftMods] ? []) ++ [[send[\modSince], send[\mod]]] });
+				record[\leftMods] = (record[\leftMods] ? []) ++ [[send[\modSince], send[\mod], bus.asSymbol]] });
 			if(sends.isEmpty, { record.removeAt(\sends) });
 		};
 	}
 
 	// a send's modulator (nil: it has none now), with a count of its own, so
-	// a strip's send modulators are known in the order they were made. One
-	// that is replaced by another stays in leftMods (cleared with the strip,
-	// as before). A send that is not there: nothing.
-	prSendMod {arg name, bus, modNdef;
+	// a strip's send modulators are known in the order they were made.
+	// keep (only when a command modulates a send that is modulated already,
+	// modSend): the one replaced stays in leftMods, cleared with the strip,
+	// as before. Otherwise (a modulator taken off; a preset's modulator)
+	// nothing is kept for this send: what leftMods has for its bus goes too.
+	// A send that is not there: only that.
+	prSendMod {arg name, bus, modNdef, keep=false;
 		var record = (strips ? ()).at(name.asSymbol), send = this.prSendAt(name, bus);
+		if(keep.not and: { record.notNil } and: { record[\leftMods].notNil }, {
+			record[\leftMods] = record[\leftMods].reject{|item| item[2] == bus.asSymbol };
+			if(record[\leftMods].isEmpty, { record.removeAt(\leftMods) });
+		});
 		if(send.notNil, {
-			if(modNdef.notNil and: { send[\mod].notNil } and: { send[\mod] !== modNdef }, {
-				record[\leftMods] = (record[\leftMods] ? []) ++ [[send[\modSince], send[\mod]]] });
+			if(keep and: { modNdef.notNil } and: { send[\mod].notNil } and: { send[\mod] !== modNdef }, {
+				record[\leftMods] = (record[\leftMods] ? []) ++ [[send[\modSince], send[\mod], bus.asSymbol]] });
 			send[\mod] = modNdef;
 			if(modNdef.isNil, { send.removeAt(\modSince) }, {
 				sendCount = sendCount + 1;
