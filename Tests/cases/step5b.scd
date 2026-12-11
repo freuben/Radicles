@@ -178,7 +178,7 @@
 	code: {
 		var az = Radicles.aZ;
 		Radicles.cW.callFunc("snd t 1 1 0"); ~rad5bQuiet.(1);
-		~rad5bAfterOne = (busArr: az.busArr.deepCopy,
+		~rad5bAfterOne = (busArr: az.busArr,
 			sends: [\track1, \track2, \track3].collect{|name| az.stripAt(name, \sends) !? {|sends| sends.keys.asArray.sort } });
 		Radicles.cW.callFunc("snd t 2 2 0"); ~rad5bQuiet.(1);
 		Radicles.cW.callFunc("b rm 1"); ~rad5bQuiet.(2);
