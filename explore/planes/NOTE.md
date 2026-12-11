@@ -214,3 +214,8 @@ The sine stays on its last pitch.
 - The planes window (`plwin`): the GUI test runs on the Mac overnight.
 - The APlane on the real `marilyn1` and on the microphone (`apl 1 pch in1`): thresholds, octave errors.
 - Whether the glide of `miditofreq` is too slow or too fast (`dur: [\lag, {|v| v.min(1)}]`).
+
+## Test runs (cloud)
+
+- Case `explore-planes`, all 11 cloud tests pass (`plwin` needs windows and is skipped in the cloud; it runs on the Mac overnight): https://github.com/freuben/Radicles/actions/runs/48795859438
+- The whole suite: https://github.com/freuben/Radicles/actions/runs/48789963800. Every other case passed (the known problems were listed as known). The only failure was `explore-planes/dpl-map-file`: the planes went on running while the test's server quit. The fix (stop the planes and wait half a second after each test) changes only the test file and is in the run above.
