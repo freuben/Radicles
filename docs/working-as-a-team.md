@@ -224,10 +224,14 @@ Also decided on 9 Dec, on the questions the proposal left open:
     once a week's usage has been seen.
 12. **The first side line is library files,** one file per unit, starting
     with its design note (from `design/draft-library-files.md`). **The
-    first prototype is points.**
+    first prototype is points.** *(Changed 10 Dec: he chose GUI clients
+    over OSC first, then planes on 11 Dec; points come after planes.)*
 13. **The dev Mac's time is overnight:** Mac-only tests run after the
     evening report, with the Mac kept awake; their results are in the
-    morning list. The morning says so only when it differs.
+    morning list. The morning says so only when it differs. *(Changed
+    10 Dec: the morning asks which Mac he is on, when it is free, and
+    whether tests may run overnight; Mac tests run only in the time he
+    names, and never while he is using the Mac.)*
 14. **The evening report is also kept as a file,** `docs/daily/<date>.md`,
     written knowing that the repository is public.
 15. **Days he is away:** the team carries on from the last approved list
