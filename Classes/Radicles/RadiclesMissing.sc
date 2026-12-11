@@ -127,7 +127,7 @@
 			// unit, chain and track presets: units/<kind>/<def>/<name>.scd,
 			// units/chain/<name>.scd, units/track/<name>.scd
 			this.prMissingFolders(dir +/+ "units").do{|kindDir|
-				var kind = PathName(kindDir).folderName;
+				var kind = kindDir.basename;
 				var each = {|path, words|
 					var data = read.(path, shownDir ++ "/units/" ++ path.drop(kindDir.size - kind.size));
 					var who = whoFor.(words);
@@ -138,7 +138,7 @@
 						each.(path, kind ++ " preset " ++ PathName(path).fileNameWithoutExtension) };
 				}, {
 					this.prMissingFolders(kindDir).do{|defDir|
-						var def = PathName(defDir).folderName;
+						var def = defDir.basename;
 						this.prMissingFiles(defDir).do{|path|
 							each.(path, if(kind == "filter", { "effect" }, { kind }) ++ " preset " ++ def
 								++ " " ++ PathName(path).fileNameWithoutExtension) };
