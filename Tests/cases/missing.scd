@@ -1,0 +1,155 @@
+// The travel check, missing (design note "One Mac, two versions", piece 4).
+// Radicles.missing reads every preset this Radicles can load (the
+// performer's own and the libraries') and says which sound files and
+// impulse responses they name are not on this Mac. It is said, not
+// generated code; it changes and copies nothing.
+//
+// These tests make a RadiclesFiles and a RadiclesLibs of their own in the
+// temporary folder (made-up presets, sound files and impulse responses) and
+// give them to Radicles.missing(files, libs); the real RadiclesFiles is
+// never written. What it says is put in the snapshot as "//" lines (said
+// lines are in no snapshot by themselves), and the checks make sure it was
+// said, that no code was posted and that nothing on disk changed.
+
+// a made-up parent folder holding RadiclesFiles and RadiclesLibs, with the
+// given files: [relative path, contents]; answers the parent
+~radMissMake = {|entries|
+	var parent = Platform.defaultTempDir +/+ ("radtest_missing_" ++ 1e8.rand.asInteger);
+	~radMissParent = parent;
+	entries.do{|entry|
+		var path = parent +/+ entry[0];
+		File.mkdir(path.dirname);
+		File.use(path, "w", {|f| f.write(entry[1] ? "") });
+	};
+	parent
+};
+
+~radMissClean = {
+	~radMissParent !? {|p|
+		if(p.contains("radtest_missing_"), { ("rm -rf " ++ p.shellQuote).systemCmd });
+	};
+	~radMissParent = nil;
+};
+
+// every file and folder under the parent, with its size and time: what must
+// not change
+~radMissState = {|parent|
+	("find " ++ parent.shellQuote ++ " -print").unixCmdGetStdOut.split($\n)
+	.reject(_.isEmpty).sort.collect{|path|
+		path.drop(parent.size) ++ " " ++ File.mtime(path) ++ " " ++ if(File.type(path) == \regular, { File.fileSize(path) }, { "dir" })
+	}
+};
+
+// runs Radicles.missing on the made-up folders; keeps what it answered, what
+// it said and what it posted; then puts the lines in the snapshot
+~radMissRun = {
+	var parent = ~radMissParent, posted = [], old = Radicles.postCapture, notesBefore = ~radNotes.size;
+	~radMissBefore = ~radMissState.(parent);
+	Radicles.postCapture = {|str, channel| posted = posted.add(str); old.(str, channel) };
+	~radMissLines = Radicles.missing(parent +/+ "RadiclesFiles", parent +/+ "RadiclesLibs");
+	Radicles.postCapture = old;
+	~radMissPosted = posted;
+	~radMissSaid = ~radNotes.drop(notesBefore);
+	~radMissAfter = ~radMissState.(parent);
+	(~radMissLines ? []).do{|line| old.("// " ++ line, \radpost) };
+};
+
+// answers true, or what is wrong
+~radMissCheck = {
+	case
+	{ ~radMissLines.isKindOf(Array).not or: { ~radMissLines.isEmpty } } { "missing answered " ++ ~radMissLines.cs }
+	{ ~radMissPosted.notEmpty } { "code was posted: " ++ ~radMissPosted.first }
+	{ ~radMissSaid != ~radMissLines } { "said " ++ ~radMissSaid.cs ++ ", answered " ++ ~radMissLines.cs }
+	{ ~radMissBefore != ~radMissAfter } { "something changed on disk" }
+	{ true }
+};
+
+~radMissUnit = {|kind, def, rest|
+	"// unit preset · made up for the tests\n(format: 1, type: 'unit', unit: (kind: '" ++ kind
+	++ "', def: '" ++ def ++ "', args: (amp: 0.5)" ++ rest ++ "))\n"
+};
+
+// sound files and impulse responses that are there, and presets naming them
+~radMissPresent = [
+	["RadiclesFiles/SoundFiles/Play/0/drums1.wav", "x"],
+	["RadiclesFiles/SoundFiles/Play/2/pad1.aiff", "x"],
+	["RadiclesFiles/SoundFiles/Play/recordings/rec_one.wav", "x"],
+	["RadiclesFiles/SoundFiles/IR/hall1.wav", "x"],
+	["RadiclesFiles/Models/RAVE/voice.ts", "x"],
+	["RadiclesFiles/Settings/Presets/units/block/loop/warm.scd",
+		~radMissUnit.("block", "loop", ", buffer: (play: 'drums1', folder: 0)")],
+	// a recording kept with a block preset
+	["RadiclesFiles/Settings/Presets/units/block/loop/kept.scd",
+		~radMissUnit.("block", "loop", ", buffer: (play: 'rec_one', folder: 'recordings')")],
+	["RadiclesFiles/Settings/Presets/units/filter/convrev1/hall.scd",
+		~radMissUnit.("filter", "convrev1", ", data: (ir: 'hall1', fftsize: 2048)")],
+	// an older preset keeps a sound file without its folder: found in any
+	["RadiclesFiles/Settings/Presets/Bstore.scd",
+		"[ [ 'test', [ [ 'play', 'audio', 'pad1' ], [ 'alloc', 'alloc0', [ 44100, 2 ] ] ] ] ]"]
+];
+
+~radTest.("missing-some",
+	code: {
+		~radMissMake.(~radMissPresent ++ [
+			// block presets: one file there, one not; several buffers, one in
+			// a Play folder this Mac does not have
+			["RadiclesFiles/Settings/Presets/units/block/loop/cold.scd",
+				~radMissUnit.("block", "loop", ", buffer: (play: 'drums9', folder: 0)")],
+			["RadiclesFiles/Settings/Presets/units/block/vosc/multi.scd",
+				~radMissUnit.("block", "vosc", ", buffer: [ (play: 'pad1', folder: 2), (cue: 'gone', folder: 3) ]")],
+			// a chain preset and a track preset (its chain and its source)
+			["RadiclesFiles/Settings/Presets/units/chain/wide.scd",
+				"(format: 1, type: 'chain', chain: (fx: (1: (kind: 'filter', def: 'convrev1', args: (), data: (ir: 'hall2', fftsize: 2048)))))"],
+			["RadiclesFiles/Settings/Presets/units/track/vox.scd",
+				"(format: 1, type: 'track', track: (from: 'track', volume: 0, chain: (fx: (2: (kind: 'filter', def: 'convrev1', args: (), data: (ir: 'hall2', fftsize: 2048))))," ++
+				" source: [ (kind: 'block', def: 'loop', args: (), buffer: (play: 'drums9', folder: 0)) ]))"],
+			// older presets: an impulse response, a sound file with no folder
+			["RadiclesFiles/Settings/Presets/Filter.scd",
+				"[ [ 'revTest1', [ 'convrev1', [ [ 'filterMaster_1_1', [ 'mix', 1.0 ], nil, [ 'convrev', 'oldhall', 2048 ] ] ], nil ] ] ]"],
+			["RadiclesFiles/Settings/Presets/Radicles.scd",
+				"[ [ 'gig1', [ [ [ 'block1', 'loop', [ 'play', 'audio', 'lost1' ] ] ] ] ] ]"],
+			// a file that is not plain data is not run, and is named
+			["RadiclesFiles/Settings/Presets/Store.scd", "[ Color(1, 0, 0) ]"],
+			// a library's preset; a hidden folder is not a library
+			["RadiclesLibs/LibA/Settings/Presets/units/block/loop/libwarm.scd",
+				~radMissUnit.("block", "loop", ", buffer: (play: 'libdrum', folder: 1)")],
+			["RadiclesLibs/.git/Settings/Presets/units/block/loop/hidden.scd",
+				~radMissUnit.("block", "loop", ", buffer: (play: 'hidden', folder: 1)")]
+		]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+~radTest.("missing-nothing",
+	code: {
+		~radMissMake.(~radMissPresent ++ [
+			["RadiclesLibs/LibA/Settings/Presets/units/chain/room.scd",
+				"(format: 1, type: 'chain', chain: (fx: (1: (kind: 'filter', def: 'convrev1', args: (), data: (ir: 'hall1')))))"]
+		]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+// no presets at all, and no libraries folder
+~radTest.("missing-no-presets",
+	code: {
+		~radMissMake.([["RadiclesFiles/SoundFiles/Play/0/drums1.wav", "x"]]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+// the command, on the folders in use: it says its answer and posts no code
+// (what it says depends on the Mac, so the snapshot holds none of it)
+~radTest.("missing-command",
+	cmds: ["missing"],
+	check: {
+		var said = ~radNotes.select{|line| line.beginsWith("missing: ") };
+		if(said.isEmpty, { "missing said nothing" }, { true })
+	}
+);
