@@ -500,8 +500,7 @@
 			(ndefString.cs ++ ".setn" ++ extraArgs.cs.replaceAt("(",0)
 				.replaceAt(")", extraArgs.cs.size-1)).radcode;
 		}, {
-			//(it was an error: Federico, 11 Dec 2026)
-			"No modulator on this send".radwarn;
+			this.prNoSndMod(trackType, trackNum, trackSlot);
 		});
 	}
 
@@ -511,9 +510,19 @@
 		if(ndefString.notNil, {
 			^ndefString.controlKeysValues;
 		}, {
-			//(as setSndMod: Federico, 11 Dec 2026; the command posts nothing more)
-			"No modulator on this send".radwarn;
+			//(the command posts nothing more)
+			this.prNoSndMod(trackType, trackNum, trackSlot);
 			^nil
+		});
+	}
+
+	// modsndset where there is no modulator says why (it was an error;
+	// Federico, 11 Dec 2026): the slot has no send, or its send has no modulator
+	prNoSndMod {arg trackType, trackNum, trackSlot;
+		if(this.prSlotBus((trackType ++ trackNum).asSymbol, trackSlot).isNil, {
+			"No send in this slot".radwarn;
+		}, {
+			"No modulator on this send".radwarn;
 		});
 	}
 

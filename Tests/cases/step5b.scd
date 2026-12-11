@@ -198,7 +198,8 @@
 );
 
 // ---- modsndset on a send with no modulator (Federico, 11 Dec 2026) ----
-// It says so and does nothing else (it was an error).
+// It says so and does nothing else (it was an error): "No modulator on this
+// send", or "No send in this slot" where the slot has no send at all.
 ~radTest.("modsndset-without-a-modulator-says-so",
 	setup: ["start 2 1", "snd t 1 1 1 -6"],
 	code: {
@@ -209,7 +210,9 @@
 	check: {
 		var said = ~radSaid.drop(~rad5bSaidBefore);
 		case
-		{ said.size != 4 or: { said.any{|line| line.contains("No modulator on this send").not } } } { "said: " ++ said.cs }
+		// a send with no modulator (three forms), then a slot with no send
+		{ said.size != 4 or: { said.keep(3).any{|line| line.contains("No modulator on this send").not } }
+			or: { said[3].contains("No send in this slot").not } } { "said: " ++ said.cs }
 		{ Ndef(\busIn1).get(\vol1) != -6 } { "the send's level: " ++ Ndef(\busIn1).get(\vol1) }
 		{ true }
 	},
@@ -232,7 +235,8 @@
 	check: {
 		var said = ~radSaid.drop(~rad5bSaidBefore);
 		case
-		{ said.size != 5 or: { said.any{|line| line.contains("No modulator on this send").not } } } { "said: " ++ said.cs }
+		{ said.size != 5 or: { said.keep(4).any{|line| line.contains("No modulator on this send").not } }
+			or: { said[4].contains("No send in this slot").not } } { "said: " ++ said.cs }
 		{ ~rad5bPosted.notEmpty } { "posted: " ++ ~rad5bPosted.cs }
 		{ true }
 	},
