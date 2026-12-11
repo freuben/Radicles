@@ -1,15 +1,15 @@
 Assemblage : Radicles {var <tracks, <specs, <inputs,
 	<trackCount=1, <busCount=1, <space, <masterNdefs, <>masterSynth,
-	<trackNames, <>masterInput, <busArr, <filters, <filterBuff , <>mixerWin,
+	<trackNames, <>masterInput, <filters, <filterBuff , <>mixerWin,
 	<setVolSlider, <mixTrackNames, <>systemChanNum, <mixTrackNdefs, <basicFont,
 	<sysChans, <sysPan, <setBusIns, <setKnobIns, <setPanKnob, <strips,
 	<filtersWindow, <scrollPoint, <winRefresh=false, <fxsNum,
 	recBStoreArr, <>mastOutArr, <screenBounds, <mastOutWin, <oiIns, <oiOuts,
 	<>recInputArr, <winDirRec, <muteButArr, <recButArr, <soloButArr, <spaceButArr,
-	<recordingButton, <recordingValBut, <setOutputMenu, <setInputMenu, <modSendArr,
+	<recordingButton, <recordingValBut, <setOutputMenu, <setInputMenu,
 	<trackDataArr, <trackBufferArr, <setInKnob, <>updateFreq=10,
 	<sourceWindows, srcWinTracks, srcButtonArr, srcMenuWindow, <bypassed, morphs,
-	stripViews, stripListener;
+	stripViews, stripListener, sendPlaces=0, sendCount=0;
 	classvar specPaths, <>specPathSteps = 30, unitTimesFound, <unitTouched;
 
 	*new {arg trackNum=1, busNum=0, chanNum=1, spaceType, memSize, action;
@@ -168,7 +168,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			{type == \bus} {
 				trackTag = (type.asString ++ busCount).asSymbol;
 				busCount = busCount + 1;
-				busArr = busArr.add(nil!2);
+				//busArr, worked out from the records, has a place more
+				sendPlaces = sendPlaces + 1;
 			}
 			{type == \master} {
 				trackTag = (type.asString).asSymbol;
@@ -322,7 +323,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	removeTrack {arg trackType=\track, trackNum=1, action={};
-		var trackString, inTrack, realTrack, spaceTrack, indArr, thisBusNums, indArrBusIn, cond;
+		var trackString, inTrack, realTrack, spaceTrack, record, cond;
 
 		//a track or bus that isn't there: say so and do nothing (it posted
 		//three clear lines for Ndefs that didn't exist, then failed)
@@ -365,35 +366,26 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				trackNames.remove(realTrack);
 				mixTrackNames.remove(realTrack);
 				mixTrackNdefs.remove(mixTrackNdefs.detect{|item| item == Ndef(realTrack)};);
-				strips.removeAt(realTrack);
+				//the record goes with the name (5b). Its sends are taken off
+				//below, from the record as it was
+				record = strips.removeAt(realTrack);
 				this.outputMasterFunc;
 
+				//a bus: the strips that send to it, in their order
 				if(trackType == \bus, {
-					if(busArr.flat.select({|item| item.notNil}).size != 0, {
-						indArrBusIn =
-						busArr.flop[0].indexOf( (trackType ++  "In" ++ trackNum).asSymbol );
-						//nil when nothing sends to this bus (other buses may have sends)
-						if(indArrBusIn.notNil, {
-							busArr.flop[1][indArrBusIn].collect{|item| item.key.asString.divNumStr}.do{|it|
-								this.removeBus(it[1], trackNum, it[0].asSymbol, true);
-								Radicles.sync(server);
-							};
-						});
-					});
-				});
-
-				indArr = [];
-
-				if(busArr.flat.select({|item| item.notNil}).size != 0, {
-					busArr.flop[1].select({|item| item.notNil }).do{|item, index|
-						if(item.includes(Ndef(realTrack)), {indArr = indArr.add(index)}); };
-					thisBusNums = busArr.flop[0].select({|item| item.notNil }).atAll(indArr).collect{|item|
-						item.asString.divNumStr[1].interpret };
-					thisBusNums.do{|item|
-						this.removeBus(trackNum, item, trackType);
+					this.prSenders(realTrack).collect{|name| name.asString.divNumStr }.do{|it|
+						this.removeBus(it[1], trackNum, it[0].asSymbol, true);
 						Radicles.sync(server);
 					};
 				});
+
+				//the buses the strip itself sends to, in bus order
+				this.prSendBuses(realTrack, record).do{|item|
+					this.removeBus(trackNum, item, trackType, false, record);
+					Radicles.sync(server);
+				};
+				//(no record keeps a send to a bus that is gone)
+				if(trackType == \bus, { this.prSendsForget(realTrack) });
 
 				if(trackType == \track, {
 					trackCount = this.updateTrackCount(trackType);
@@ -1090,17 +1082,32 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	bus {arg trackNum=1, busNum=1, mix=1, trackType=\track, action, setVal=true;
-		var numChan, busTag, ndefCS1, ndefCS2, levelCS, funcBus, thisBusArr,
-		busAdd, argIndex, thisBusLabel, added = false, rise = false;
+		var numChan, busTag, ndefCS1, ndefCS2, levelCS, funcBus, senders,
+		argIndex, thisBusLabel, added = false, rise = false, busName, trackKey;
+		//5b: the send is kept in the sender's record, by the bus's name
+		//(sends: (bus1: (mod:, since:))); the bus's record says that its
+		//send input (busIn1) has been made
+		busName = ("bus" ++ busNum).asSymbol;
+		trackKey = (trackType.asString ++ trackNum).asSymbol;
+		//a strip or a bus that is not there (the commands check before they
+		//call): say so and do nothing
+		if((strips ? ()).at(busName).isNil, {
+			("Bus " ++ busNum ++ " not found").radwarn;
+			action.();
+			^this
+		});
+		if((strips ? ()).at(trackKey).isNil, {
+			"Track not found".radwarn;
+			action.();
+			^this
+		});
 		{
 			thisBusLabel = ("inBus" ++ busNum).asSymbol;
 			/*"thisBusLabel ".post; thisBusLabel.postln;*/
 			numChan = Ndef(thisBusLabel).numChannels;
 			busTag = ("busIn" ++ busNum).asSymbol;
-			/*"busArr ".post; busArr.postln;
-			"busArr[busNum-1][0] ".post; busArr[busNum-1][0].postln;*/
-			if(busArr[busNum-1][0].isNil, {
-				busArr[busNum-1][0] = busTag;
+			if(this.stripAt(busName, \sendIn).isNil, {
+				this.prStripPut(busName, \sendIn, busTag);
 				ndefCS1 =	("Ndef.ar(" ++ busTag.cs ++ ", " ++ numChan ++ ");" );
 				ndefCS1.radcode;
 				ndefCS1 = ("Ndef(" ++ busTag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";");
@@ -1108,91 +1115,94 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				Radicles.sync(server);
 				this.input(Ndef(busTag), \bus, busNum);
 			});
-			busAdd = {added = true; busArr[busNum-1][1] = busArr[busNum-1][1].add(
-				this.getTrackOutput(trackType, trackNum));};
-			thisBusArr = busArr[busNum-1][1];
-			if(thisBusArr.notNil, {
-				if(thisBusArr.includes(this.getTrackOutput(trackType, trackNum)).not, {
-					busAdd.()
+			//the sender joins the bus's senders, after those already there
+			added = this.prSendAdd(trackKey, busName);
+			senders = this.prSenders(busName).collect{|name| Ndef(name) };
+			//(the strip was removed during the waits above: nothing to send)
+			if(senders.includes(Ndef(trackKey)).not, {
+				if(senders.isEmpty, { this.prStripPut(busName, \sendIn, nil) });
+			}, {
+				if(inputs.notNil, {
+					if(inputs.flop[0].includes(busTag), {
+						inputs.removeAt(inputs.flop[0].indexOf(busTag));
+					});
 				});
-			}, {
-				busAdd.();
-			});
-			if(inputs.notNil, {
-				if(inputs.flop[0].includes(busTag), {
-					inputs.removeAt(inputs.flop[0].indexOf(busTag));
+				if(senders.size == 1, {
+					inputs = inputs.add( [busTag, senders[0]]);
+				}, {
+					inputs = inputs.add( [busTag, senders]);
 				});
-			});
-			if(busArr[busNum-1][1].size == 1, {
-				inputs = inputs.add( [busTag, busArr[busNum-1][1][0]]);
-			}, {
-				inputs = inputs.add( [busTag, busArr[busNum-1][1]]);
-			});
-			funcBus = busArr[busNum-1][1].busFunc;
-			Radicles.sync(server);
-			//the send's time and level go into the Ndef before its function does,
-			//so the synth is made with them. Set afterwards, the level could
-			//reach the server before the synth existed and be lost: the send
-			//stayed silent while Radicles showed its level (seen in the cloud,
-			//27 Nov and 7 Dec 2026).
-			argIndex = busArr[busNum-1][1].indexOf(Ndef((trackType.asString ++ trackNum).asSymbol));
-			//a send made after mixlag N: its time for typed values starts at N
-			//(not when a preset or session makes it: its saved time follows),
-			//and it rises to its level over that time
-			rise = added and: { setVal } and: { argIndex.notNil }
-			and: { Radicles.mixLag != Assemblage.shortLag };
-			//a typed move: over the send's own time (sndlag), not the last move's
-			levelCS = { "Ndef(" ++ busTag.cs ++ ").set(" ++ this.rampArgs(Ndef(busTag),
-				("vol" ++ (argIndex+1)).asSymbol, mix,
-				this.stripControl(Ndef(busTag), ("lag" ++ (argIndex+1)).asSymbol),
-				("ramp" ++ (argIndex+1)).asSymbol) ++ ");" };
-			if(rise, {
-				("Ndef(" ++ busTag.cs ++ ").set(" ++ ("lag" ++ (argIndex+1)).asSymbol.cs ++ ", "
-					++ Radicles.mixLag ++ ", " ++ ("vol" ++ (argIndex+1)).asSymbol.cs
-					++ ", -inf);").radcode;
-			}, {
-				if(setVal, { levelCS.value.radcode });
-			});
-			//snd typed again for a sender that is already there: the function is
-			//the same, so only the level moves, over the send's time. Making the
-			//function again would start a new synth at the new level and
-			//crossfade to it: no glide.
-			if(added or: { Ndef(busTag).source.isNil }, {
-				//(worked out after the sets: it sets the Ndef's values again once
-				//the function is in, and must not put an older level back)
-				ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
-				ndefCS2.radcode;
-			});
-			Radicles.sync(server);
-			if(rise, {
-				//the rise is a move of a synth that must be there already.
-				//JITLib sends the synth from a routine of its own, after its own
-				//sync: wait for that routine to have gone before ours, then sync
-				//after it, so the move cannot arrive before the synth
-				(server.latency + 0.1).wait;
+				funcBus = senders.busFunc;
 				Radicles.sync(server);
-				levelCS.value.radcode;
+				//the send's time and level go into the Ndef before its function does,
+				//so the synth is made with them. Set afterwards, the level could
+				//reach the server before the synth existed and be lost: the send
+				//stayed silent while Radicles showed its level (seen in the cloud,
+				//27 Nov and 7 Dec 2026).
+				argIndex = senders.indexOf(Ndef(trackKey));
+				//a send made after mixlag N: its time for typed values starts at N
+				//(not when a preset or session makes it: its saved time follows),
+				//and it rises to its level over that time
+				rise = added and: { setVal } and: { argIndex.notNil }
+				and: { Radicles.mixLag != Assemblage.shortLag };
+				//a typed move: over the send's own time (sndlag), not the last move's
+				levelCS = { "Ndef(" ++ busTag.cs ++ ").set(" ++ this.rampArgs(Ndef(busTag),
+					("vol" ++ (argIndex+1)).asSymbol, mix,
+					this.stripControl(Ndef(busTag), ("lag" ++ (argIndex+1)).asSymbol),
+					("ramp" ++ (argIndex+1)).asSymbol) ++ ");" };
+				if(rise, {
+					("Ndef(" ++ busTag.cs ++ ").set(" ++ ("lag" ++ (argIndex+1)).asSymbol.cs ++ ", "
+						++ Radicles.mixLag ++ ", " ++ ("vol" ++ (argIndex+1)).asSymbol.cs
+						++ ", -inf);").radcode;
+				}, {
+					if(setVal, { levelCS.value.radcode });
+				});
+				//snd typed again for a sender that is already there: the function is
+				//the same, so only the level moves, over the send's time. Making the
+				//function again would start a new synth at the new level and
+				//crossfade to it: no glide.
+				if(added or: { Ndef(busTag).source.isNil }, {
+					//(worked out after the sets: it sets the Ndef's values again once
+					//the function is in, and must not put an older level back)
+					ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
+					ndefCS2.radcode;
+				});
+				Radicles.sync(server);
+				if(rise, {
+					//the rise is a move of a synth that must be there already.
+					//JITLib sends the synth from a routine of its own, after its own
+					//sync: wait for that routine to have gone before ours, then sync
+					//after it, so the move cannot arrive before the synth
+					(server.latency + 0.1).wait;
+					Radicles.sync(server);
+					levelCS.value.radcode;
+				});
 			});
 			action.();
 		}.radfork;
 	}
 
-	removeBus {arg trackNum= 1, busNum=1, trackType=\track, clearTrack=false;
-		var oldLabel, newBusInd, newLabelArr, spaceBusNum, spaceBusLabel,
-		spaceInNdef, spaceInSel, spaceInInd, thisBusIndLabel, trackKey, oldLabelArr;
+	// 5b: the send leaves the sender's record. `leaving` is the record of a
+	// strip that is being removed (removeTrack has taken it out of `strips`
+	// already): its send is read from there.
+	removeBus {arg trackNum= 1, busNum=1, trackType=\track, clearTrack=false, leaving;
+		var oldLabel, newLabelArr, spaceBusNum, spaceBusLabel,
+		spaceInNdef, spaceInSel, spaceInInd, thisBusIndLabel, trackKey, oldLabelArr, busName;
 		oldLabel = ("busIn" ++ busNum).asSymbol;
 		spaceBusLabel = ("inBus" ++ busNum).asSymbol;
 		spaceInInd = inputs.flop[0].indexOf(spaceBusLabel);
 		trackKey = (trackType.asString ++ trackNum).asSymbol;
+		busName = ("bus" ++ busNum).asSymbol;
 
 		if(spaceInInd.notNil, {
-			newBusInd = busArr.flop[0].indexOf(oldLabel);
-			newLabelArr = busArr.flop[1][newBusInd];
-			oldLabelArr = newLabelArr;
-			newLabelArr = newLabelArr.select({|item|
+			//the bus's senders in their order, with and without the one leaving
+			oldLabelArr = this.prSenders(busName, leaving !? { [trackKey, leaving] }).collect{|name| Ndef(name) };
+			//nothing sends to this bus: nothing to take off
+			if(oldLabelArr.isEmpty, { ^this });
+			newLabelArr = oldLabelArr.select({|item|
 				item.key != trackKey;
 			});
-			busArr[newBusInd][1] = newLabelArr;
+			this.prSendRemove(trackKey, busName, leaving);
 			thisBusIndLabel = inputs.flop[0].indexOf(oldLabel);
 			if(newLabelArr.isEmpty, {
 				if(clearTrack, {
@@ -1208,7 +1218,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 						});
 					};
 				});
-				busArr[newBusInd] = nil!2;
+				this.prStripPut(busName, \sendIn, nil);
 				inputs.removeAt(thisBusIndLabel);
 				spaceInInd = inputs.flop[0].indexOf(spaceBusLabel);
 				if(inputs.flop[1][spaceInInd].isArray.not, {
@@ -1327,7 +1337,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	getBusInLabels {var busLabelArr, sameTracks, result;
-		^this.getBusInArr(busArr);
+		^this.getBusInArr(this.busArr);
 	}
 
 	busMix {arg bus=1, slot=1, mix=0, lag;
@@ -1370,27 +1380,28 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	}
 
 	saveVars {
-		^[inputs, space, masterNdefs, masterSynth, trackNames, masterInput, busArr,
+		^[inputs, space, masterNdefs, masterSynth, trackNames, masterInput, this.busArr,
 			filters, filterBuff, mixerWin, setVolSlider, mixTrackNames, systemChanNum, mixTrackNdefs,
 			basicFont, sysChans, sysPan, setBusIns, setKnobIns, setPanKnob, 	this.outputSettings, filtersWindow,
 			scrollPoint, fxsNum, this.soloStates, this.muteStates, this.recStates, recBStoreArr, mastOutArr, screenBounds,
 			mastOutWin, oiIns, oiOuts, recInputArr, winDirRec, muteButArr, recButArr, soloButArr, spaceButArr,
-			recordingButton, recordingValBut, setOutputMenu, setInputMenu, modSendArr, trackDataArr,
+			recordingButton, recordingValBut, setOutputMenu, setInputMenu, trackDataArr,
 			trackBufferArr, trackCount, busCount, winRefresh];
 	}
 
 	resetVars {
 		tracks=nil; specs=nil; inputs=nil; space=nil; masterNdefs=nil; masterSynth=nil;
-		trackNames=nil; masterInput=nil; busArr=nil; filters=nil; filterBuff=nil; mixerWin=nil;
+		trackNames=nil; masterInput=nil; filters=nil; filterBuff=nil; mixerWin=nil;
 		setVolSlider=nil; mixTrackNames=nil; systemChanNum=nil; mixTrackNdefs=nil;
 		basicFont=nil; sysChans=nil; sysPan=nil; setBusIns=nil; setKnobIns=nil; setPanKnob=nil;
 		strips=nil; filtersWindow=nil; scrollPoint=nil; fxsNum=nil;
 		recBStoreArr=nil; mastOutArr=nil; screenBounds=nil;
 		mastOutWin=nil; oiIns=nil; oiOuts=nil; recInputArr=nil; winDirRec=nil; muteButArr=nil;
 		recButArr=nil; soloButArr=nil; spaceButArr=nil; recordingButton=nil; recordingValBut=nil;
-		setOutputMenu=nil; setInputMenu=nil; modSendArr=nil; trackDataArr=nil; trackBufferArr=nil;
+		setOutputMenu=nil; setInputMenu=nil; trackDataArr=nil; trackBufferArr=nil;
 		trackCount=1; busCount=1; winRefresh=false; bypassed=nil; morphs=nil;
 		stripListener !? { this.removeDependant(stripListener) }; stripListener=nil; stripViews=nil;
+		sendPlaces=0; sendCount=0;
 	}
 
 	clearNdefs {arg action;
@@ -1416,8 +1427,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 			//what about unmodding HIDs?
 			keys = masterNdefs.flat.collect({|item| item.key });
 			keys = keys ++ ['masterOut', 'AssemblageGUI'];
-			if(busArr.notNil, {
-				busArr.flop[0].do{|item|
+			if(this.busArr.notNil, {
+				this.busArr.flop[0].do{|item|
 					if(item.notNil, {
 						busNdefs = busNdefs.add(item);
 					});

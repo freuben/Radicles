@@ -179,27 +179,23 @@
 	sendSlotBus {arg trackType, trackNum, sendSlot;
 		//the bus number used by a track's send slot (slots follow bus order, as in the mixer)
 		var busIn;
-		if(busArr.isNil, {^nil});
 		busIn = this.prepareModSend(trackType, trackNum, sendSlot)[0];
 		^if(busIn.notNil, {busIn.asString.divNumStr[1]}, {nil});
 	}
 
+	// [the bus's send input, the sender's level control on it] for a strip's
+	// send slot, [nil, nil] when the slot is empty. Read from the strip's
+	// record (5b): the slot is the strip's Nth bus in bus order, the
+	// control's number the strip's place among that bus's senders.
 	prepareModSend {arg trackType, trackNum, sendSlot;
-		var trackKey, indArr, busInArr, slotArr, volArg, thisBusIn;
+		var trackKey, bus, place, volArg, thisBusIn;
 		trackKey = (trackType ++ trackNum).asSymbol;
-		busArr.flop[1].do{|item, index|
-			if(item.notNil, {
-				if(item.includes(Ndef(trackKey)), {
-					indArr = indArr.add(index);
-				});
-			});
-		};
-		if(indArr.notNil, {
-			busInArr = indArr.collect({|item| busArr.flop[0][item] });
-			thisBusIn = busInArr[sendSlot-1];
-			if(thisBusIn.notNil, {
-				slotArr = busArr.flop[1][busArr.flop[0].indexOf(thisBusIn)];
-				volArg = (\vol ++ (slotArr.indexOf(Ndef(trackKey) ) + 1)).asSymbol;
+		bus = this.prSlotBus(trackKey, sendSlot);
+		if(bus.notNil, {
+			place = this.prSenders(bus).indexOf(trackKey);
+			if(place.notNil, {
+				thisBusIn = ("busIn" ++ bus.asString.divNumStr[1]).asSymbol;
+				volArg = (\vol ++ (place + 1)).asSymbol;
 			});
 		});
 		^[thisBusIn, volArg];
@@ -215,7 +211,8 @@
 				volArg = busInArr[1];
 				modNdef = this.modFunc(thisBusIn, volArg, modType, extraArgs, func,
 					mul, add, min, val, warp, lag, thisSpec, modifier);
-				modSendArr = modSendArr.add([trackType, trackNum, sendSlot, modNdef]);
+				//kept with the send, by its bus (5b): the slot can change
+				this.prSendPut((trackType ++ trackNum).asSymbol, this.prBusOfIn(thisBusIn), \mod, modNdef);
 				Radicles.sync(server);
 				this.refreshFunc;
 			}.radturn(AppClock);
@@ -482,14 +479,18 @@
 		});
 	}
 
+	// the name of the bus of a send input: \busIn2 -> \bus2
+	prBusOfIn {arg busIn;
+		^("bus" ++ busIn.asString.divNumStr[1]).asSymbol
+	}
+
+	// the modulator of the send in a strip's slot, nil if the slot is empty
+	// or the send has none. The send is found by the bus the slot means now,
+	// and its modulator is kept with it (5b): it was kept by the slot number
+	// it was made on, and lost when an earlier send was cleared.
 	findSndModNdef {arg trackType, trackNum, trackSlot;
-		var arr, arr1, arr2, result;
-		arr = modSendArr;
-		arr1 = arr.collect({|item| (item[0] ++ "_" ++ item[1] ++ "_" ++ item[2]).asSymbol });
-		arr2 = arr.flop[3];
-		result = arr2[arr1.indexOfEqual((trackType ++ "_" ++ trackNum ++ "_"
-			++ trackSlot).asSymbol)];
-		^result;
+		var name = (trackType ++ trackNum).asSymbol, bus = this.prSlotBus(name, trackSlot);
+		^bus !? { this.prSendAt(name, bus) } !? {|send| send[\mod] }
 	}
 
 	setSndMod {arg trackType, trackNum, trackSlot, extraArgs;
@@ -498,6 +499,9 @@
 		if(ndefString.notNil, {
 			(ndefString.cs ++ ".setn" ++ extraArgs.cs.replaceAt("(",0)
 				.replaceAt(")", extraArgs.cs.size-1)).radcode;
+		}, {
+			//(it was an error: Federico, 11 Dec 2026)
+			"No modulator on this send".radwarn;
 		});
 	}
 
@@ -510,14 +514,14 @@
 	}
 
 	//a send's modulator made or taken off elsewhere (track presets, step 4):
-	//keep modSendArr, which removing a send reads, up to date
+	//keep the send's record, which clearing a send reads, up to date
 	prAddModSend {arg trackType, trackNum, sendSlot, modNdef;
-		this.prForgetModSend(trackType, trackNum, sendSlot);
-		modSendArr = modSendArr.add([trackType, trackNum, sendSlot, modNdef]);
+		var name = (trackType ++ trackNum).asSymbol;
+		this.prSlotBus(name, sendSlot) !? {|bus| this.prSendPut(name, bus, \mod, modNdef) };
 	}
 
 	prForgetModSend {arg trackType, trackNum, sendSlot;
-		modSendArr = modSendArr !? {|arr| arr.reject{|item| item.copyFromStart(2) == [trackType, trackNum, sendSlot] } };
+		this.prAddModSend(trackType, trackNum, sendSlot, nil);
 	}
 
 	unmodSend {arg trackType, trackNum, sendSlot, value;
@@ -546,9 +550,8 @@
 						};
 						HIDMap.unmap(Ndef(thisBusIn), volArg, value);
 					};
-					modSendArr.collect{|item| item.copyFromStart(2) }.collect{|it, ind|
-						if(it == [trackType, trackNum, sendSlot], {modSendArr.removeAt(ind);});
-					};
+					//(by the send's bus, 5b: the slot may mean another send by now)
+					this.prSendPut((trackType ++ trackNum).asSymbol, this.prBusOfIn(thisBusIn), \mod, nil);
 					Radicles.sync(server);
 					this.refreshFunc;
 				});
@@ -582,31 +585,22 @@
 		^result;
 	}
 
+	// the modulators of a strip's sends (their Ndefs), in slot order
 	prepModSendNdefs {arg trackType=\track, trackNum=1;
-		var newArr, result;
-		newArr = modSendArr.select({|item| (item[0] == trackType)
-			.and(item[1] == trackNum) });
-		if(newArr.notNil, {
-			result = newArr.flop[3];
-		});
-		^result;
+		var name = (trackType ++ trackNum).asSymbol;
+		^this.prSendBuses(name).collect{|num|
+			this.prSendAt(name, ("bus" ++ num).asSymbol)[\mod] }.reject(_.isNil)
 	}
 
 	clearModTrackNdefs {arg trackType=\track, trackNum=1;
-		var ndefArr, sendNdefs, indArr;
+		var ndefArr, sendNdefs, name = (trackType ++ trackNum).asSymbol;
 		sendNdefs = this.prepModSendNdefs(trackType, trackNum);
 		ndefArr = (this.prepModTrackNdefs(trackType, trackNum) ++
 			sendNdefs);
 		ndefArr.do{|item|
 			(item.cs ++ ".clear(" ++ fadeTime.cs ++ ");").radcode;
 		};
-		if(modSendArr.notNil, {
-			modSendArr.flop[3].do{|item, index|
-				if(sendNdefs.includes(item), {
-					indArr = indArr.add(index) });
-			};
-			modSendArr.removeAtAll(indArr);
-		});
+		this.prSendBuses(name).do{|num| this.prSendPut(name, ("bus" ++ num).asSymbol, \mod, nil) };
 	}
 
 	ndefModClear {arg ndefKey;

@@ -755,7 +755,7 @@
 			var thisNdefVal, selArg, thisSpec, selValue, hidKnob, hidNodes;
 			if(thisKey.notNil, {
 				thisNdefVal = Ndef(thisKey).getKeysValues;
-				selArg = ("vol" ++ (busArr.flop[1][busArr.flop[0].indexOf(thisKey)].collect{|keyVal|
+				selArg = ("vol" ++ (this.busArr.flop[1][this.busArr.flop[0].indexOf(thisKey)].collect{|keyVal|
 					keyVal.key}.indexOf(trackLb) + 1)).asSymbol;
 				thisSpec = this.getSpec(thisKey.asString.replace("In", "").asSymbol, \volume).asSpec;
 				selValue = thisNdefVal.flop[1][thisNdefVal.flop[0].indexOf(selArg)];

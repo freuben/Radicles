@@ -149,10 +149,10 @@
 
 // ---- Piece 4: sends are in the strip's record, by bus ----
 // track1: (solo: 0, rec: 0, output: \master, sends: (bus1: (mod: nil), bus2: (mod: aModulator)))
-// The lists the mixer kept before (busArr: one place per bus number, each
-// with the bus's input and its senders in order; modSendArr: the send
-// modulators by slot) are worked out from the records for what still reads
-// them, in the form they had.
+// The list the mixer kept before (busArr: one place per bus number, each
+// with the bus's input and its senders in order) is worked out from the
+// records for what still reads it, in the form it had. modSendArr (the send
+// modulators by slot) is gone: a send's modulator is found by its bus.
 ~radTest.("sends-are-in-the-strip-record",
 	setup: ["start 2 2", "snd t 1 1 1 -6", "snd t 2 1 1 -9", "snd t 1 2 2 -3", "sndset t 1 2 sin"],
 	check: {
@@ -165,7 +165,8 @@
 			"bus1 and the master send nowhere: " ++ az.strips[\bus1].cs ++ ", " ++ az.strips[\master].cs }
 		{ one[\bus1][\mod].notNil or: { mod.isKindOf(NodeProxy).not } } { "the sends' modulators: " ++ one.cs }
 		{ az.busArr != [[\busIn1, [Ndef(\track1), Ndef(\track2)]], [\busIn2, [Ndef(\track1)]]] } { "busArr: " ++ az.busArr.cs }
-		{ az.modSendArr != [[\track, 1, 2, mod]] } { "modSendArr: " ++ az.modSendArr.cs }
+		{ az.findSndModNdef(\track, 1, 2) !== mod or: { az.findSndModNdef(\track, 1, 1).notNil } } {
+			"the modulator by slot: " ++ [az.findSndModNdef(\track, 1, 1), az.findSndModNdef(\track, 1, 2)].cs }
 		{ true }
 	},
 	snapshot: false
