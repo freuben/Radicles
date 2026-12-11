@@ -275,6 +275,38 @@
 	teardown: { ~radVerClean.() }
 );
 
+// master merged into dev at v0.1.0 (so that tag is behind the commit), then
+// v0.2.0 released on master and not merged: the newer tag is named
+~radTest.("version-git-newer-tag-than-merged",
+	snapshot: false,
+	code: {
+		~radVerRepo.();
+		~radVerGit.("init -q");
+		~radVerWrite.("code.sc", "a");
+		~radVerGit.("add code.sc");
+		~radVerGit.("commit -q -m one");
+		~radVerGit.("checkout -q -b rel");
+		~radVerWrite.("rel.sc", "1");
+		~radVerGit.("add rel.sc");
+		~radVerGit.("commit -q -m rel1");
+		~radVerGit.("tag v0.1.0");
+		~radVerGit.("checkout -q -b work HEAD~1");
+		~radVerGit.("merge -q --no-ff --no-edit rel");
+		~radVerWrite.("code.sc", "w");
+		~radVerGit.("commit -q -a -m work");
+		~radVerGit.("checkout -q rel");
+		~radVerWrite.("rel.sc", "2");
+		~radVerGit.("commit -q -a -m rel2");
+		~radVerGit.("tag v0.2.0");
+		~radVerGit.("checkout -q work");
+		~radVerGot = Radicles.askGit(~radVerDir);
+	},
+	// the merge commit and the commit after it
+	check: { ~radVerFields.(~radVerGot, [\failed, false, \exact, nil, \tag, "v0.2.0", \count, 2,
+		\branch, "work", \edited, false]) },
+	teardown: { ~radVerClean.() }
+);
+
 // ---- the running Radicles ----
 
 // Radicles.version is the line for the folder it was compiled from; git is
@@ -296,14 +328,18 @@
 ~radTest.("version-line-in-no-snapshot",
 	snapshot: false,
 	check: {
-		var found = [], marks = [" (stable) · ", " changes, ", " change, ", "(version unknown) · ", "files: …/"];
+		// ") · " is also the form with no tag (a shallow clone): "Radicles dev (abc1234) · …"
+		var found = [], read = 0, marks = [" (stable) · ", " changes, ", " change, ", "(version unknown) · ", ") · ", "files: …/"];
 		var dir = Radicles.mainPath +/+ "Tests/snapshots";
-		var read = {|path| var f = File(path, "r"), s = f.readAllString; f.close; s };
+		var readFile = {|path| var f = File(path, "r"), s = f.readAllString; f.close; read = read + 1; s };
 		var walk = {|pn| pn.files.do{|f| if(f.extension == "txt", {
-				var s = read.(f.fullPath);
+				var s = readFile.(f.fullPath);
 				if(marks.any{|m| s.find(m).notNil }, { found = found.add(f.fileName) }) }) };
 			pn.folders.do{|sub| walk.(sub) } };
 		walk.(PathName(dir));
-		found.isEmpty.if(true, { "a version line in: " ++ found.join(", ") })
+		case
+		{ read == 0 } { "no snapshot was read in " ++ dir }
+		{ found.notEmpty } { "a version line in: " ++ found.join(", ") }
+		{ true }
 	}
 );

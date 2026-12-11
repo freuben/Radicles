@@ -53,10 +53,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 
 	*start {
 		this.callWindow;
-		this.postVersion;
 		this.synthDefsPn;
 		this.raveFunc;
 		MIDIIn.connectAll;
+		this.postVersion;
 	}
 
 	// ---- the startup line (design note "One Mac, two versions") ----
@@ -78,20 +78,40 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	}
 
 	// git's answers for the compiled folder (see askGit); asked again only
-	// with refresh
+	// with refresh. Asked in a routine of its own, as radrun does, so a
+	// failure answers (failed: true) and never stops the caller (start).
 	*versionInfo {arg refresh = false;
-		if(refresh or: { gitAnswer.isNil }, { gitAnswer = this.askGit(this.compiledFolder) });
+		var answer;
+		if(refresh or: { gitAnswer.isNil }, {
+			Routine { answer = try { this.askGit(this.compiledFolder) } { nil }; nil }.next;
+			gitAnswer = answer ?? { (failed: true) };
+		});
 		^gitAnswer
 	}
 
-	// posts the startup lines in the post window
+	// posts the startup lines in the post window. It fails quietly, in a
+	// routine of its own: whatever goes wrong posts at most "Radicles
+	// (version unknown) · <folder>", and start carries on.
 	*postVersion {
-		var info = this.versionInfo, folder = this.compiledFolder, folders, warning;
-		folders = this.foldersFor(folder);
-		this.versionLine(info, folder).postln;
-		warning = this.versionWarning(info, folder);
-		warning !? { warning.postln };
-		this.foldersLine(filesPath ? folders[\filesPath], libPath ? folders[\libPath]).postln;
+		var folder = this.compiledFolder, posted = false;
+		Routine {
+			try {
+				var info = this.versionInfo, files = filesPath, libs = libPath, folders, warning;
+				this.versionLine(info, folder).postln;
+				posted = true;
+				warning = this.versionWarning(info, folder);
+				warning !? { warning.postln };
+				// worked out again only when Radicles.new has not set them
+				if(files.isNil or: { libs.isNil }, {
+					folders = this.foldersFor(folder);
+					files = files ? folders[\filesPath];
+					libs = libs ? folders[\libPath];
+				});
+				this.foldersLine(files, libs).postln;
+			} { nil };
+			nil
+		}.next;
+		if(posted.not, { ("Radicles (version unknown) · " ++ folder.asString).postln });
 	}
 
 	// asks git, in one shell call, about the repository in folder (only
@@ -99,23 +119,26 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	// or (failed: false, commit:, branch: (nil when detached), exact: (the
 	// release tag on this commit, or nil), tag: (the release tag counted
 	// from, or nil when there is none), count: (commits since it), edited:).
-	// Release tags are v<number>... The tag counted from is the one behind
-	// the commit; when none is (dev never merges master, where the tags
-	// are), the newest release tag that does not already hold the commit.
+	// Release tags are v<number>... The tag counted from is the one on the
+	// commit, or else the newest release tag that does not already hold the
+	// commit. That is never older than the newest tag behind the commit (a
+	// tag behind it does not hold it), and it is found also when no tag is
+	// behind it (dev never merges master, where the tags are) or when an
+	// old one is (a merge of master into dev, then a later release).
 	*askGit {arg folder;
-		var out, got = (), cmd, tagged = "--match 'v[0-9]*'", some = {|str| (str ? "").size > 0 };
+		var out, got = (), cmd, some = {|str| (str ? "").size > 0 };
 		folder = folder.asString.withoutTrailingSlash;
 		if(File.exists(folder +/+ ".git").not, { ^(failed: true) });
 		cmd = "cd " ++ folder.shellQuote ++ " 2>/dev/null && { "
 		++ "echo \"commit=$(git rev-parse --short HEAD 2>/dev/null)\"; "
 		++ "echo \"branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)\"; "
-		++ "echo \"exact=$(git describe --tags --exact-match " ++ tagged ++ " 2>/dev/null)\"; "
-		++ "t=$(git describe --tags --abbrev=0 " ++ tagged ++ " 2>/dev/null); "
+		++ "t=$(git tag -l 'v[0-9]*' --points-at HEAD --sort=-v:refname 2>/dev/null | head -n 1); "
+		++ "echo \"exact=$t\"; "
 		++ "[ -z \"$t\" ] && t=$(git tag -l 'v[0-9]*' --no-contains HEAD --sort=-v:refname 2>/dev/null | head -n 1); "
 		++ "echo \"tag=$t\"; "
 		++ "[ -n \"$t\" ] && echo \"count=$(git rev-list --count \"$t\"..HEAD 2>/dev/null)\"; "
-		++ "echo \"edited=$(git status --porcelain --untracked-files=no 2>/dev/null | head -n 1)\"; }";
-		out = try { cmd.unixCmdGetStdOut } { "" };
+		++ "echo \"edited=$(git --no-optional-locks status --porcelain --untracked-files=no 2>/dev/null | head -n 1)\"; }";
+		out = cmd.unixCmdGetStdOut;
 		(out ? "").split($\n).do{|line|
 			var i = line.indexOf($=);
 			if(i.notNil, { got[line.keep(i).asSymbol] = line.drop(i + 1) });
