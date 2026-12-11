@@ -6,6 +6,9 @@
 ~radPlVals = {|key, n| Ndef(key).bus !? {|bus| bus.getnSynchronous(n) } };
 // a block's argument: what its node map holds
 ~radPlArg = {|key, param| Ndef(key).nodeMap.at(param) };
+// a playing plane's Tdef would go on setting its Ndef after the test's
+// server has quit ("/n_set Node not found"): stop them after each test
+~radPlStop = { Tdef(\dpl1).stop; Tdef(\gpl1).stop };
 
 // DPlane: the tune plays on the clock; its values are a note of the tune
 ~radTest.("dpl-midi",
@@ -22,7 +25,8 @@
 		{ vals[2] <= 0 } { "dur is 0: " ++ vals.cs }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // a sine block follows the DPlane through the mapping file miditofreq:
@@ -39,7 +43,8 @@
 		{ (sound = ~radSound.(\block1)) != true } { sound }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // a stopped DPlane keeps its values
@@ -53,7 +58,8 @@
 		{ ~radPlBefore != ~radPlAfter } { "the values changed after stop: " ++ [~radPlBefore, ~radPlAfter].cs }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // GPlane: random values at a rate, between 0 and 1, changing
@@ -67,7 +73,8 @@
 		{ ~radPlSeen.asSet.size < 3 } { "the values do not change: " ++ ~radPlSeen.cs }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // GPlane chosen by weight from the data file weights1: only its values
@@ -80,7 +87,8 @@
 		{ ~radPlSeen.any{|v| [0, 0.25, 0.5, 0.75, 1].any{|w| w == v }.not } } { "values not in weights1: " ++ ~radPlSeen.cs }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // the quick form: block1's mul follows gpl1's val as it is (fixed1 always
@@ -95,7 +103,8 @@
 		{ val.isNil or: { val[0] != 0.5 } } { "the mul followed is not 0.5: " ++ val.cs }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // plunmap: the block keeps its last value, the mapping goes
@@ -109,7 +118,8 @@
 		{ Ndef(\gpl1_block1_mul).source.notNil } { "the mapping's Ndef is still there" }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // a second mapping of the same argument replaces the first
@@ -123,14 +133,16 @@
 		{ Ndef(\dpl1_block1_freq).source.notNil } { "the old mapping's Ndef is still there" }
 		{ true }
 	},
-	noWarnings: true
+	noWarnings: true,
+	teardown: ~radPlStop
 );
 
 // what is wrong is said: no such plane, value or argument
 ~radTest.("plmap-wrong",
 	setup: ["start 2", "blk 1 sine", ["gpl 1 rand", 1]],
 	cmds: ["plmap gpl9 block1 val freq", "plmap gpl1 block1 pitch freq", "plmap gpl1 block1 val amp", "plmap gpl1 block7 val freq", "plunmap gpl1 block1"],
-	check: { Plane.maps.isEmpty or: { "mappings: " ++ Plane.maps.cs } }
+	check: { Plane.maps.isEmpty or: { "mappings: " ++ Plane.maps.cs } },
+	teardown: ~radPlStop
 );
 
 // APlane: pitch and amplitude of track 2 (marilyn1; in the cloud a 220 Hz tone)
@@ -172,7 +184,7 @@
 	setup: ["start 2", ["dpl 1 midi tune", 1], ["gpl 1 rand", 1]],
 	cmds: [["plwin", 1]],
 	check: { Window.allWindows.any{|w| w.name == "Planes" } or: { "no Planes window" } },
-	teardown: { defer { Window.allWindows.do{|w| if(w.name == "Planes", { w.close }) } } },
+	teardown: { ~radPlStop.value; defer { Window.allWindows.do{|w| if(w.name == "Planes", { w.close }) } } },
 	gui: true,
 	noWarnings: true
 );
