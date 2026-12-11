@@ -289,6 +289,58 @@
 	snapshot: false
 );
 
+// a send modulated twice: both modulators are cleared with the strip, in the
+// order they were made, as before
+~radTest.("strip-removed-clears-both-mods-of-a-send-modulated-twice",
+	setup: ["start 2 1", "snd t 1 1 1 -6"],
+	code: {
+		var az = Radicles.aZ, posted = List.new, before = Radicles.postCapture;
+		~rad5bMods = 2.collect{
+			Radicles.cW.callFunc("sndset t 1 1 sin"); ~rad5bQuiet.(1);
+			az.findSndModNdef(\track, 1, 1).cs };
+		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
+		Radicles.cW.callFunc("t rm 1"); ~rad5bQuiet.(2);
+		Radicles.postCapture = before;
+		~rad5bPosted = posted.asArray;
+	},
+	check: {
+		var clears = ~rad5bPosted.select{|line| ~rad5bMods.any{|mod| line.beginsWith(mod ++ ".clear(") } };
+		case
+		{ ~rad5bMods.includesEqual("nil") or: { ~rad5bMods[0] == ~rad5bMods[1] } } { "the modulators: " ++ ~rad5bMods.cs }
+		{ clears.size != 2 or: { clears[0].beginsWith(~rad5bMods[0]).not } or: { clears[1].beginsWith(~rad5bMods[1]).not } } {
+			"cleared " ++ clears.cs ++ ", the modulators in the order made: " ++ ~rad5bMods.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// a track preset whose send has no modulator takes the send's modulators off:
+// none of them is kept for the strip's removal (a modulator made since could
+// have the same name: track 2's volume here, which must go on being modulated)
+~radTest.("strip-removed-after-a-preset-took-its-send-mods-off",
+	setup: ["start 2 1", "snd t 1 1 1 -6", "tsave t 1 radtest_5b4mod", "sndset t 1 1 sin", "sndset t 1 1 sin",
+		["tload t 1 radtest_5b4mod", 8], ["vol t 2 sin", 2]],
+	code: {
+		var posted = List.new, before = Radicles.postCapture;
+		~rad5bVolMod = (ModMap.modNodes ? []).detect{|m| m[1] == Ndef(\track2) } !? {|m| m[0] };
+		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
+		Radicles.cW.callFunc("t rm 1"); ~rad5bQuiet.(2);
+		Radicles.postCapture = before;
+		~rad5bPosted = posted.asArray;
+	},
+	check: {
+		var clears = ~rad5bPosted.select{|line| line.beginsWith("Ndef('mod") and: { line.contains(".clear(") } };
+		case
+		{ ~rad5bVolMod.isNil } { "track 2's volume was not modulated: " ++ (ModMap.modNodes ? []).collect{|m| m[0..2] }.cs }
+		{ Radicles.aZ.mixTrackNames.includes(\track1) } { "track 1 was not removed" }
+		{ clears.notEmpty } { "modulators cleared with track 1: " ++ clears.cs }
+		{ ~rad5bVolMod.source.isNil } { "track 2's modulator was cleared: " ++ ~rad5bVolMod.cs }
+		{ true }
+	},
+	teardown: { File.delete(RadUnit.trackPresetPath('radtest_5b4mod')) },
+	snapshot: false
+);
+
 // ---- Possibly an older fault: a modulated send cleared, another sender moves up ----
 // Track 1 (vol1, modulated) and track 2 (vol2) send to bus 1. `snd t 1 1 0`
 // takes the modulator off in a routine of its own, after the send is gone
