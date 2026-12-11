@@ -67,6 +67,19 @@ The library.
 argument::window
 code::false:: removes it without the question window.
 
+method::convert
+
+Write a unit file (as link::#*write::) for every unit of a library's old files (teletype::SynthDefFiles::, teletype::SynthFiles::, teletype::SpecFiles::, teletype::DescriptionFiles::), beside them. The old files are kept as they are: nothing is removed. Specs of controls that are not arguments go into code::specs:::.
+
+Each unit's file is made and checked before anything is written: it must give the same definition, plain function, specs and description as the old files give. A unit is listed and left alone when it already has a unit file, has no definition, its copies differ from its definition (the plain function in teletype::SynthFiles::, or a spec in teletype::SpecFiles::), or its name differs from another's only in capitals. The others are written, and each file is read back after writing. Then one line says how many were written and how many were left. Converting again writes nothing new. Main is not converted here.
+
+argument::library
+The library: its name (code::"MarkLib"::) or its number. UserLib when not given.
+argument::window
+Asks in a window before writing, naming the library and how many units; code::false:: writes without asking.
+returns::
+What was left: code::[[type, name, why], ...]::, or nil when the library is refused.
+
 Examples::
 
 code::
@@ -94,4 +107,7 @@ SynthDefFile.post(\block, \test1);
 SynthFile.post(\block, \test1);
 SpecFile.post(\block, \test1);
 DescriptionFile.post(\block, \test1);
+
+// a library's old files as unit files (the old files are kept)
+SynthDefFile.convert("MarkLib");
 ::
