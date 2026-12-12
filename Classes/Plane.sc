@@ -100,7 +100,7 @@ Plane : Radicles {
 	}
 
 	// block follows plane: pairs is a list of [value, argument, conversion or
-	// nil]; a pair whose argument is \lag gives the glide of the others
+	// nil]; a pair whose argument is \glide gives the glide of the others
 	// (the value in seconds); lag is a fixed glide otherwise
 	*map {arg planeKey, block, pairs, lag;
 		var values, num, ndef, ndefKey, params, glide, sets = [], plane;
@@ -115,12 +115,12 @@ Plane : Radicles {
 		pairs = pairs.select{|pair|
 			if(values.includes(pair[0]).not, {
 				(planeKey ++ " has no value called " ++ pair[0] ++ " (it has " ++ values.join(", ") ++ ")").radwarn; false }, { true }) };
-		pairs.detect{|pair| pair[1] == \lag } !? {|pair|
+		pairs.detect{|pair| pair[1] == \glide } !? {|pair|
 			var index = values.indexOf(pair[0]);
 			glide = if(pair[2].isNil, { "p[" ++ index ++ "]" }, { pair[2].cs ++ ".(p[" ++ index ++ "])" });
 		};
 		glide = glide ?? { lag !? { lag.asString } };
-		pairs.reject{|pair| pair[1] == \lag }.do{|pair|
+		pairs.reject{|pair| pair[1] == \glide }.do{|pair|
 			var param = pair[1], mapKey = (planeKey ++ "_" ++ ndefKey ++ "_" ++ param).asSymbol;
 			if(params.includes(param).not, {
 				(ndefKey ++ " has no argument called " ++ param ++ " (it has " ++ params.join(", ") ++ ")").radwarn;
@@ -150,7 +150,7 @@ Plane : Radicles {
 		if(file[\mode].notNil and: { file[\mode] != \follow }, {
 			("mode " ++ file[\mode] ++ ": the prototype only follows (there are no points to sample at)").radwarn });
 		pairs = (file[\map] ? []).clump(2).collect{|pair| [pair[0], pair[1][0], pair[1][1]] };
-		^this.map(planeKey, block, pairs, file[\lag]);
+		^this.map(planeKey, block, pairs, file[\glide]);
 	}
 
 	// the current values of mapping Ndefs (their buses), given to action:

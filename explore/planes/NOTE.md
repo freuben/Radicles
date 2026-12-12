@@ -213,7 +213,7 @@ The sine stays on its last pitch.
 - Everything above: no sound has been heard yet. The cloud tests show that the buses take the right values and that the blocks have sound.
 - The planes window (`plwin`): the GUI test runs on the Mac overnight.
 - The APlane on the real `marilyn1` and on the microphone (`apl 1 pch in1`): thresholds, octave errors.
-- Whether the glide of `miditofreq` is too slow or too fast (`dur: [\lag, {|v| v.min(1)}]`).
+- Whether the glide of `miditofreq` is too slow or too fast (`dur: [\glide,{|v| v.min(1)}]`).
 
 ## Test runs (cloud)
 
@@ -243,3 +243,10 @@ A GPlane needs the same question (its rate in values a beat today, so it
 follows the clock; it could also be values a second, free). The question
 is how every plane, and later points and sparks, says whether it is on the
 grid or free, and how that is typed.
+
+## Answers, 12 Dec 2026
+
+- In a mapping file the glide is now `glide` (it was `lag`, which clashed with blocks that have a `lag` argument).
+- An APlane on a track or a bus listens after its effects and fader, as built; on an input (`in1`) it listens to `SoundIn` directly.
+- Time (question 4): see "Time: inside and outside the grid" above; to be thought through.
+- The other questions: as recommended.

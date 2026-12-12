@@ -5,5 +5,5 @@ map: [
 	amp:  [\mul,  {|v| (v * 2).min(0.5)}]
 ],
 mode: \follow,
-lag: 0.05
+glide: 0.05
 )
