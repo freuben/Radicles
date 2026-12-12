@@ -143,7 +143,7 @@ Plane : Radicles {
 		});
 	}
 
-	// a mapping file (map: [value: [argument, conversion], ...], mode:, lag:)
+	// a mapping file (map: [value: [argument, conversion], ...], mode:, glide:)
 	*mapFile {arg planeKey, block, name;
 		var file = this.readFile(name, "mapping file"), pairs;
 		if(file.isNil, { ^nil });
