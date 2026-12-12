@@ -219,3 +219,27 @@ The sine stays on its last pitch.
 
 - Case `explore-planes`, all 11 cloud tests pass (`plwin` needs windows and is skipped in the cloud; it runs on the Mac overnight): https://github.com/freuben/Radicles/actions/runs/48795859438
 - The whole suite: https://github.com/freuben/Radicles/actions/runs/48789963800. Every other case passed (the known problems were listed as known). The only failure was `explore-planes/dpl-map-file`: the planes went on running while the test's server quit. The fix (stop the planes and wait half a second after each test) changes only the test file and is in the run above.
+
+## Time: inside and outside the grid (Federico, 12 Dec 2026)
+
+Not built; to think through before planes are designed for real. Radicles
+should work within the grid and outside it: sometimes a plane follows the
+Radicles clock, sometimes it runs free. That is where it differs from a DAW.
+
+A DPlane playing a MIDI file could have four ways of keeping time:
+
+1. **Beats on the Radicles clock.** The file's ticks are beats; the
+   Radicles clock's bpm sets the speed; the file's own tempo is ignored.
+   (What the prototype does.)
+2. **The file sets the clock.** The file's tempo settings change the
+   Radicles clock's bpm as it plays.
+3. **Free.** Ticks become seconds by the file's own tempo settings; the
+   Radicles clock has no effect.
+4. **Seconds, relative to the clock.** Ticks become seconds by the file's
+   tempo settings, scaled by the Radicles clock: if its bpm halves, the file
+   plays at half speed.
+
+A GPlane needs the same question (its rate in values a beat today, so it
+follows the clock; it could also be values a second, free). The question
+is how every plane, and later points and sparks, says whether it is on the
+grid or free, and how that is typed.
