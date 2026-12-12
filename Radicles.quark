@@ -3,7 +3,7 @@
 	\path: 		"Radicles",
 	\summary:		"A command-line style, highly-automised, multi-layered live coding environment for SuperCollider",
 	\author: 		"Federico Reuben",
-	\version:		"0.6.0",
+	\version:		"0.7.0",
 	\organization: 	"Radicles",
 	\country: 		"uk",
 	\since: 		"2019",
