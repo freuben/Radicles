@@ -174,13 +174,16 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		^line
 	}
 
-	// the warning line for a folder under RadiclesStable that is not
-	// exactly at a release tag; nil otherwise
+	// the warning line for a folder under RadiclesStable: not exactly at a
+	// release tag, or at one with edits to tracked code (one warning: the
+	// tag's when both); nil otherwise
 	*versionWarning {arg info, folder;
 		var stable = folder.asString.split($/).includesEqual("RadiclesStable");
-		^if(stable and: { info.notNil } and: { info[\failed] == false } and: { info[\exact].isNil }, {
-			"// !! the stable folder is not at a release tag"
-		})
+		if(stable.not or: { info.isNil } or: { info[\failed] != false }, { ^nil });
+		^case
+		{ info[\exact].isNil } { "// !! the stable folder is not at a release tag" }
+		{ info[\edited] == true } { "// !! the stable folder has edits" }
+		{ nil }
 	}
 
 	// the call window's title: "Radicles v0.6.0" at a release tag, "Radicles

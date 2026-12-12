@@ -352,9 +352,11 @@ Radicles dev (v0.7.0 + 12 changes, a1b2c3d) · ~/Library/Application Support/Sup
   at a tag, it says the tag and "(stable)"; otherwise the branch, how many
   changes after the last tag, and the short commit.
 - If code in the folder has been changed and not committed, the line ends
-  with "· edited". In the stable folder that should never happen, so
-  there it is a warning line of its own:
-  `// !! the stable folder is not at a release tag`.
+  with "· edited". In the stable folder neither should happen, so there
+  each is a warning line of its own:
+  `// !! the stable folder is not at a release tag`, or, at a release
+  tag with edits, `// !! the stable folder has edits` (decided 12 Dec
+  2026). When both, only the first is said.
 - A second line names the files and libraries in use, shortened the same
   way: `files: …/RadiclesStable/RadiclesFiles · libraries:
   …/RadiclesStable/RadiclesLibs`.
