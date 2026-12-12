@@ -53,7 +53,9 @@
 
 // today's spacing: a definition from Main gives the plain function stored in
 // SynthFiles character for character, and the specs stored in SpecFiles
-// (passed before the change too: it guards what must not move)
+// (passed before the change too: it guards what must not move). Since
+// piece 6 Main is unit files, so both sides come from the definition; what
+// Main gave before is guarded by main-units-read-back.
 ~radTest.("spec-main-unit-as-stored",
 	check: {
 		var def = SynthDefFile.read(\filter, \pch), got = def.spec;
