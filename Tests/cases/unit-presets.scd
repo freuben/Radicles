@@ -88,11 +88,13 @@
 	teardown: ~radPresetClean
 );
 
-// saving over an existing preset asks first; with no window to ask in, it is not replaced
+// saving over an existing preset asks first; with no window to ask in, it is
+// not replaced (noWindow: that path on any machine, windows or not)
 ~radTest.("preset-save-exists",
 	setup: ["start 2", "fx t 1 pch", "fxset t 1 1 pitchRatio 0.5", "fxsave t 1 1 radtest_warm",
 		"fxset t 1 1 pitchRatio 2"],
 	cmds: ["fxsave t 1 1 radtest_warm"],
+	noWindow: true,
 	check: {
 		var unit = RadUnit.readPreset(\filter, \pch, \radtest_warm);
 		(unit[\args][\pitchRatio] == 0.5) or: { "replaced: " ++ unit[\args].cs }
@@ -134,6 +136,35 @@
 		File.use(path, "w", {|f| f.write("(format: 1, type: \\unit, unit: (kind: \\filter, def: \\pch, args: (pitchRatio: ~radPwned = 3)))") });
 		~radPwned = nil;
 		Radicles.cW.callFunc("fxload t 1 1 radtest_bad"); 1.wait;
+	},
+	check: {
+		(~radPwned.isNil and: { Ndef(\filterTrack_1_1).get(\pitchRatio) != 3 }) or: { "the file ran" }
+	},
+	teardown: ~radPresetClean
+);
+
+// the same, with RadiclesFiles in a folder whose path has a space (as in
+// "Application Support" on a Mac): the snapshot still shows <RadiclesFiles>
+// (the warning is folded at spaces: the tests mask paths before folding)
+~radTest.("preset-unsafe-file-space",
+	setup: ["start 2", "fx t 1 pch"],
+	code: {
+		var real = Radicles.filesPath, dir = Platform.defaultTempDir +/+ "radtest files", link, path;
+		link = dir +/+ "RadiclesFiles" ++ if(real.last == $/, { "/" }, { "" });
+		File.mkdir(dir);
+		("ln -sfn " ++ real.shellQuote ++ " " ++ (dir +/+ "RadiclesFiles").shellQuote).systemCmd;
+		{
+			Radicles.filesPath = link;
+			path = RadUnit.presetPath(\filter, \pch, \radtest_bad);
+			File.mkdir(path.dirname);
+			File.use(path, "w", {|f| f.write("(format: 1, type: \\unit, unit: (kind: \\filter, def: \\pch, args: (pitchRatio: ~radPwned = 3)))") });
+			~radPwned = nil;
+			Radicles.cW.callFunc("fxload t 1 1 radtest_bad"); 1.wait;
+		}.protect{
+			Radicles.filesPath = real;
+			File.delete(dir +/+ "RadiclesFiles");
+			File.delete(dir);
+		};
 	},
 	check: {
 		(~radPwned.isNil and: { Ndef(\filterTrack_1_1).get(\pitchRatio) != 3 }) or: { "the file ran" }

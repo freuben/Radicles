@@ -68,9 +68,11 @@
 );
 
 // refused, with a reason: another library's effect, no such preset of your
-// own, no such library, and replacing without a window to ask in
+// own, no such library, and replacing without a window to ask in (noWindow:
+// that path on any machine, windows or not)
 ~radTest.("library-publish-refused",
 	setup: ["start 2", "fx t 1 pch", "fxsave t 1 1 radtest_pch"],
+	noWindow: true,
 	code: {
 		~radMakeTestLib.();
 		Radicles.cW.callFunc("fxsave pch radtest_pch RadTestLib"); 0.3.wait;
