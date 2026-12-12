@@ -32,18 +32,12 @@
 	cmds: ["blklag 1 oct 4", "blkset 1 oct 0.5", "blkset 1 oct 2", "blklagn 1 [oct, 3, mul, 4]", "blksetn 1 [oct, 2, mul, 0.8]"]
 );
 
-// Writing your own blocks (to UserLib), then removing them again without a dialog.
-~radTestRemoveUserBlock = {|key|
-	var lib = Radicles.getLib("UserLib");
-	SynthFile.remove(\block, key, false, nil, lib, false);
-	SpecFile.remove(\block, key, false, nil, lib, false);
-	DescriptionFile.remove(\block, key, false, nil, lib, false);
-	ModFile.new(\synthdef, \block).remove(key, false, nil, lib, false);
-};
-
+// Writing your own blocks (to UserLib), then removing them again, and
+// UserLib compared with its listing from the start (RadTest.scd).
 ~radTest.("own-block",
 	setup: ["start 2"],
 	code: {
+		~radUserLibKeep.();
 		SynthDefFile.write('block', 'radtest_myblock', {arg freq = 200 -> [20, 20000, \exp];
 			SinOsc.ar(freq);
 		}, "radtest block");
@@ -53,12 +47,19 @@
 		Radicles.cW.callFunc("blk 1 radtest_myblock");
 		3.wait;
 	},
-	teardown: { ~radTestRemoveUserBlock.('radtest_myblock') }
+	// after the code (and the document's check of it): remove the block
+	// (window: false, as a window would wait for an answer), compare UserLib
+	check: {
+		SynthDefFile.remove('block', 'radtest_myblock', window: false);
+		~radUserLibSame.()
+	},
+	teardown: { ~radUserLibPutBack.() }
 );
 
 ~radTest.("own-envelope-block",
 	setup: ["start 2"],
 	code: {
+		~radUserLibKeep.();
 		SynthDefFile.write('block', 'radtest_myblock2', {arg freq = 200 -> [20, 20000, \exp],
 			trig = 1 -> [0, 1, {|val| val.round(1)}], attack = 0.01 -> [0.0001, 0.5],
 			decay = 0.3 -> [0.001, 0.4], sustain = 0.5 -> [0.1, 1], release = 1 -> [0.01, 3];
@@ -74,7 +75,13 @@
 		Radicles.cW.callFunc("blkset 1 trig 1");
 		1.wait;
 	},
-	teardown: { ~radTestRemoveUserBlock.('radtest_myblock2') }
+	// after the code (and the document's check of it): remove the block
+	// (window: false, as a window would wait for an answer), compare UserLib
+	check: {
+		SynthDefFile.remove('block', 'radtest_myblock2', window: false);
+		~radUserLibSame.()
+	},
+	teardown: { ~radUserLibPutBack.() }
 );
 
 // Modulation

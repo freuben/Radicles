@@ -1,0 +1,59 @@
+# Seconds each case took in the cloud, used by run-shard.sh to share the cases
+# out so the shards finish at about the same time. One case per line:
+#   <case> <seconds>
+# Measured from the full run 48400985289 (9 Dec 2026, 4 shards): the time from
+# each "=== case <name>" line in the job log to the next one. A case missing
+# here (a new one) is estimated as its number of tests times the average
+# seconds per test of the cases listed. To refresh after cases have grown,
+# from a full run on GitHub (keep this header):
+#   gh run view <run id> -R freuben/Radicles --log > run.log
+#   Tests/ci/run-shard.sh times run.log      # prints the lines below
+# then check the split with: Tests/ci/run-shard.sh plan
+aliases 21
+block-cue 51
+block-morph 307
+block-play-forms 40
+block-position 191
+block-presets 420
+block-start-race 44
+block-units 300
+bypass 357
+chain-morph 244
+chain-presets 243
+document 43
+fade 245
+handout-1-intro 111
+handout-2-mixer 464
+handout-3-fx 591
+handout-4-martin 97
+handout-5-blocks 796
+library-presets 74
+load-transition 1194
+loads-own 145
+mixer-ramps 535
+mixer-window 8
+morph 486
+parser 45
+posting 40
+preset-libraries 113
+research-log 26
+review-fixes 50
+rm-commands 358
+sample-rates 3
+sessions 546
+smoke 22
+sound 101
+source-gui 32
+source-menu 54
+step1-regressions 226
+step3-source 77
+step5a 70
+stress 239
+strips 285
+track-bus-removal 177
+track-morph 291
+track-presets 552
+turns 183
+unit-lags 482
+unit-presets 683
+units 166

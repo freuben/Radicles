@@ -1,6 +1,6 @@
 # Radicles Terms of Reference
 
-Oct 24, 2026 · @Federico
+Oct 24, 2026 · @Federico · rewritten 9 Dec 2026 for working as a team ([working-as-a-team.md](working-as-a-team.md))
 
 ## Purpose and scope
 
@@ -17,14 +17,14 @@ It is an artist-led project. Creative direction, design ideas and new principles
 
 ## Roles and responsibilities
 
-Federico leads the project as CTO and artistic director; Claude acts as senior engineer and project manager.
+Federico leads the project as CTO and artistic director; Claude works as a team (a lead, builders, reviewers) and acts as senior engineer and project manager.
 
 **Federico: CTO, artistic lead and lead user**
 
 - Sets the vision and artistic direction of Radicles, and owns the Design Principles
 - Proposes design ideas, new features and new principles; most creative input originates here
 - Chooses priorities and what goes into each cycle
-- Approves designs, breaking changes and releases; merges to the main branch
+- Approves designs, breaking changes and releases; merges releases into `master`
 - Leads user testing in rehearsal, performance and teaching, with students as a second group of users
 - Brings the musical and pedagogical judgement no automated test can provide
 
@@ -55,6 +55,7 @@ Federico decides anything that changes what Radicles is or how users experience 
 | Command names, syntax and user-facing behaviour | Either | Federico |
 | Breaking changes to commands, files or handouts | Claude, with migration notes | Federico |
 | Internal code structure, naming, refactoring within an approved design | Claude | Claude, visible in the pull request |
+| Merging into `dev` | Claude (the lead) | Claude, under the rules in `CLAUDE.md`; Federico can have anything taken out on his word |
 | Tests, tooling and code quality standards | Claude | Claude, Federico can veto |
 | Merging to main and cutting a release | Claude prepares | Federico |
 | Whether a feature works musically | Federico and students | Federico |
@@ -63,37 +64,45 @@ When it is unclear which row applies, Claude treats it as Federico's decision an
 
 ## Ways of working
 
-We work in short cycles of lightweight agile: a Kanban backlog for flow, shaped proposals before building, and validation in real practice. We do not use Scrum ceremonies such as stand-ups, story points or fixed sprint quotas.
+How a working day runs, who does what and which model does it are in
+[working-as-a-team.md](working-as-a-team.md) (decided 9 Dec 2026, a two-week
+trial from 10 Dec) and, in short, in `CLAUDE.md`. In outline:
 
-**Cycles.** A cycle lasts about two weeks by default and flexes around Federico's teaching weeks, rehearsals and gigs. Each cycle holds one to three backlog items, and no more than two are in progress at once.
-
-**How an item moves:**
-
-1. **Idea.** Federico, Claude, students or a performance raises it; Claude records it in the backlog.
-2. **Shaping.** For anything beyond a small fix, Claude writes a short proposal: the problem, the approach, examples of the commands or files involved, what is out of scope, the effort it is worth, and how it meets the principles checklist.
-3. **Approval.** Federico approves, changes or rejects the proposal. Nothing user-facing is built before this step.
-4. **Build.** Claude implements it on its own branch in small pull requests, with tests and documentation.
-5. **Review.** Federico reviews the pull request; Claude answers questions and revises.
-6. **Practice testing.** Federico tries it in rehearsal, performance or class, with students where useful. An item is done only when it survives real use.
-7. **Release.** Approved changes are merged to main and grouped into a tagged release with a changelog.
-8. **Retrospective.** At the end of each cycle we note what worked, update the shared documents and re-prioritise the backlog.
-
-**Tools.** GitHub is the backbone: issues for the backlog, one branch per item, pull requests for review, version tags for releases (starting from 0.1.0). Claude never pushes directly to main.
+- **Two contacts a day.** In the morning, ideation and the day's list: what
+  Federico approves there is the go-ahead for the day. In the evening, one
+  report with one "Try this" list for the whole day, what was merged, and
+  the decisions for tomorrow. In between, nobody interrupts him.
+- **How an item moves:** idea (anyone) → design note drafted in the
+  repository, with questions → Federico's answers (merging the note is the
+  decision) → on a morning list → built by the team, test first →
+  independent review → merged into `dev` by the team → tried by Federico in
+  the evening list → released to `master` with a rehearsal.
+- **Three lines of work:** the main line (one step at a time), side lines in
+  other files, and prototypes on `explore/` branches that are never merged.
+- **Tools.** GitHub is the backbone: issues for the backlog, one branch per
+  item, pull requests, tests on every pull request, tags for releases.
+  Claude never pushes to `master`.
 
 ## Shared memory
 
-Claude does not remember earlier sessions, so the project's written documents are our shared memory. Every working session starts by reading them and ends by updating them.
+Claude does not remember earlier sessions, so the repository is our shared
+memory. The claude.ai Project is for talking and holds nothing that must be
+remembered.
 
 | Document | What it holds | Updated |
 | --- | --- | --- |
-| [Radicles Design Principles](https://claude.ai/artifact/SRUHrRMHUCMqTi9G8KmBLC) | What Radicles is and must stay; the development checklist | When Federico adds or changes a principle |
-| Radicles Terms of Reference (this document) | How we work together | At each review of these terms |
-| Backlog (GitHub issues) | Every idea, bug and task, with its status | Continuously |
-| Decision Log | One entry per decision: date, what was decided, why, alternatives rejected | Whenever a decision is made |
-| Session Handoff | Where we are, what was done, what is next, open questions | At the end of every session |
-| Codebase overview (project note) | Map of the code, its size, technical debt | When the structure changes |
+| `docs/design-principles.md` | What Radicles is and must stay; the development checklist | When Federico adds or changes a principle |
+| These terms and `docs/working-as-a-team.md` | How we work together | At each review (the first on 24 Dec 2026) |
+| `CLAUDE.md` | What every session needs: rules, tests, code, gotchas | When a rule changes |
+| Backlog (GitHub issues) | Ideas, bugs and tasks | Continuously |
+| `docs/decisions.md` | One line per decision, newest first | Whenever a decision is made |
+| `docs/status.md` | Where the work stands | By the pull request that changes it |
+| `docs/daily/<date>.md` | The evening report: what to try, what was merged, decisions for tomorrow | Every working day |
+| `docs/design/` | Design notes, drafts included | With each step |
 
-A decision that is not in the Decision Log has not been made. If a session's conversation and the documents disagree, the documents win until Federico says otherwise.
+A decision that is not in `docs/decisions.md` has not been made. If a
+session's conversation and the documents disagree, the documents win until
+Federico says otherwise.
 
 ## Quality standards and definition of done
 
@@ -112,27 +121,23 @@ Code must be robust enough to trust on stage: a failure mid-performance costs fa
 - [ ] It passes the development checklist in the Design Principles
 - [ ] Generated-code tests pass, including new tests for the change
 - [ ] It has a help entry, a one-line description and a worked example
-- [ ] Federico has reviewed the pull request
-- [ ] It has survived practice testing in rehearsal, performance or class
-- [ ] The changelog, Decision Log and Session Handoff are updated
+- [ ] An independent reviewer session has read it, if a performer sees or hears the change or it touches the engine
+- [ ] Federico has tried it (the evening list, then rehearsal, performance or class)
+- [ ] `docs/decisions.md`, `docs/status.md` and the evening report are updated
 
 ## Communication
 
 Federico's time goes to direction, decisions and testing; Claude handles the detail and brings him only what needs his judgement.
 
-- **Working sessions** happen in the "Radicles development" project, so every session has the shared documents to hand.
-- **Cycle kick-off (about 15 minutes):** Claude presents a shortlist with reasoning; Federico picks.
-- **Cycle review:** Federico reports how items behaved in practice; Claude summarises what changed and proposes next steps.
-- **Questions from Claude** are grouped, short and come with a recommended answer, so Federico can reply quickly. Claude asks only when a decision is Federico's under Decision rights, or when a wrong guess would be costly.
+- **Morning and evening** are the two contacts (see Ways of working).
+- **Questions from Claude** are grouped, short and come with a recommended answer, so Federico can reply quickly; they wait for the evening list unless something is broken on `master` or his Mac. Claude asks only when a decision is Federico's under Decision rights, or when a wrong guess would be costly.
 - **Disagreement** is expected and welcome. Claude states concerns plainly with evidence; Federico makes the final call on anything in his rows of the Decision rights table, and the choice is logged.
 - **Feedback from students** is gathered by Federico, in whatever form suits the class, and added to the backlog by Claude.
 
 ## Reviewing these terms
 
-We review these terms at the first cycle retrospective and then once per academic term, or sooner if something is not working. Either of us can propose a change; Federico approves it, and it is recorded in the Decision Log.
+We review these terms at the end of the two-week trial (24 Dec 2026) and then once per academic term, or sooner if something is not working. Either of us can propose a change; Federico approves it, and it is recorded in `docs/decisions.md`.
 
-Open points to settle at the first review:
+Open points to settle:
 
-- [ ] Cycle rhythm: a fixed two weeks, or tied to the teaching and performance calendar?
-- [ ] Where the Backlog, Decision Log and Session Handoff live: GitHub, project notes, or docs like this one?
 - [ ] How student feedback is collected: a form, a shared doc, or Federico's notes from class?

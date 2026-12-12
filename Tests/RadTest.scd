@@ -160,6 +160,57 @@
 	f = File(path, "w"); f.write(str); f.close;
 };
 
+// ---- UserLib while a test writes to it ----
+// The handout's own effect and blocks are written to RadiclesLibs' UserLib
+// and removed again: a write only adds the unit's own file. Test code only
+// ever deletes those files (and a Files/Filter or Files/Block folder left
+// empty): nothing else in UserLib is deleted or written. A listing of
+// UserLib/Files (each file's name, size and a hash of its text), held in
+// the test, is compared at the end: any other difference fails the test,
+// naming the files, and repairs nothing.
+~radUserLibRoot = { Radicles.libPath +/+ "UserLib/Files" };
+~radUserLibOwn = ["Filter/radtest_myfx.scd", "Block/radtest_myblock.scd", "Block/radtest_myblock2.scd"];
+// a folder's files, as paths inside it, in order
+~radFolderList = {|root|
+	if(File.exists(root).not, { [] }, {
+		("find " ++ root.shellQuote ++ " -mindepth 1 -type f").unixCmdGetStdOut
+		.split($\n).reject(_.isEmpty).sort.collect{|path| path.copyToEnd(root.size + 1) }
+	})
+};
+// [[path inside it, text], ...]
+~radFolderFiles = {|root| ~radFolderList.(root).collect{|name| [name, File.readAllString(root +/+ name)] } };
+// [[path inside it, size, hash], ...]
+~radUserLibListing = {
+	~radFolderFiles.(~radUserLibRoot.()).collect{|item| [item[0], item[1].size, item[1].hash] }
+};
+~radUserLibKeep = { ~radUserLibBefore = ~radUserLibListing.() };
+// the tests' own unit files go, then their folders if left empty
+~radUserLibPutBack = {
+	var root;
+	if(Radicles.libPath.notNil, {
+		root = ~radUserLibRoot.();
+		~radUserLibOwn.do{|name| if(File.exists(root +/+ name), { File.delete(root +/+ name) }) };
+		["Filter", "Block"].do{|folder|
+			var dir = root +/+ folder;
+			if(File.exists(dir) and: { ~radFolderList.(dir).isEmpty }
+				and: { ("find " ++ dir.shellQuote ++ " -mindepth 1").unixCmdGetStdOut.isEmpty }, {
+					File.deleteAll(dir) });
+		};
+	});
+};
+// the tests' own files removed, then true if UserLib/Files is as it was
+// listed at the start, or the files that differ
+~radUserLibSame = {
+	var now, was = ~radUserLibBefore ? [], names;
+	~radUserLibPutBack.();
+	now = ~radUserLibListing.();
+	if(now == was, { true }, {
+		names = (now ++ was).collect(_[0]).asSet.asArray.sort.select{|name|
+			now.detect{|item| item[0] == name } != was.detect{|item| item[0] == name } };
+		"UserLib differs from the start of the test (nothing was repaired): " ++ names.cs
+	})
+};
+
 // ---- Is there sound? (for check: and code:, which run inside a Routine) ----
 // A snapshot compares the code a command posts, so a test passes even if the
 // result is silence. These read the level of an Ndef's output on the server.
