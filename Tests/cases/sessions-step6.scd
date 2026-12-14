@@ -24,21 +24,29 @@
 	known: "step 6 piece 5: strip names with a gap (track1, track3) come back as track1, track2");
 
 // 2. A pattern playing (it starts again from its beginning).
-// Kept by piece 5 (patterns in the session, by name and data).
+// Made to pass by piece 5 (patterns in the session, by name and data).
+// The note says patterns come back today: in the cloud (14 Dec) the load
+// posts "Message 'at' not understood" and block1 does not play.
 ~radAuditPair.("patterns", ["start 2", ["pn 1 test1", 2]],
+	known: "step 6 piece 5: a pattern does not come back (load posts an error)",
 	cleanup: ~radS6StopBlock1);
 
-// 3. A stopped block: it comes back, stopped.
-// Kept by piece 5 (stopped blocks in the session).
-~radAuditPair.("stopped", ["start 2", "blk 1 sine", "blkset 1 freq 330", "blk 2 sinekey", ["st 1", 2]]);
+// 3. A stopped block: it comes back, stopped, with its values.
+// Made to pass by piece 5 (stopped blocks in the session). The note says
+// they come back today: in the cloud (14 Dec) the load posts "Message
+// 'setnnil' not understood" and the stopped block's values are lost.
+~radAuditPair.("stopped", ["start 2", "blk 1 sine", "blkset 1 freq 330", "blk 2 sinekey", ["st 1", 2]],
+	known: "step 6 piece 5: a stopped block loses its values (load posts an error)");
 
 // 4. An `@` buffer (a recording buffer, kept by its size) played by a block.
 // Made to pass by piece 5 (buffers: `@` buffers by size).
-~radAuditPair.("recbuf", ["start 2", "@ 2", ["blk 1 loop @1", 2], "blkset 1 rate 0.5"]);
+~radAuditPair.("recbuf", ["start 2", "@ 2", ["blk 1 loop @1", 2], "blkset 1 rate 0.5"],
+	known: "step 6 piece 5: an @ buffer and the block playing it do not come back");
 
 // 5. Controllers: a line that triggers a command, and a fader mapped to a
 // MIDI controller. After the load the line must still run its command.
-// Made to pass by piece 5 (controllers by what they drive, the line as typed).
+// Passes today (save keeps the mappings); piece 5 must keep it passing
+// (controllers by what they drive, the line as typed).
 ~radAuditPair.("controllers", ["start 2", "(osc /radaudit6fx <> fx t 1 pch)", "vol t 2 midicc_(19)"],
 	loadCheck: {
 		var before = ~radFp.()[\filters];
@@ -50,12 +58,14 @@
 	cleanup: { OSCdef.freeAll });
 
 // 6. Record arm on a track and a bus, and the record inputs.
-// Made to pass by piece 5 (record arm and record settings in the session).
+// Passes today (save keeps them with the mixer); piece 5 must keep it
+// passing (record arm and record settings in the session).
 ~radAuditPair.("recarm", ["start 2 1", "recen t 2", "recen b 1", "dirinrec [1]"]);
 
 // 7. Outputs: a strip taken off the master, and the master's hardware
 // outputs swapped (mapouts).
-// Made to pass by piece 5 (outputs, mapouts with the master).
+// Passes today (save keeps them with the mixer); piece 5 must keep it
+// passing (outputs, mapouts with the master).
 ~radAuditPair.("outputs", ["start 3", "outmenu t 2 0", ["mapouts [2,1]", 2]]);
 
 // 8. The sound server is killed (not quit) while a session plays: Radicles
