@@ -381,7 +381,7 @@
 // the Mac doesn't have). Without them filter never finishes, so the tests are
 // known on a machine that lacks them (the cloud's copy of the zip).
 ~radIRKnown = ["hall_usina_stereo_s1_p1", "minster1_stereo_48k"].any{|ir|
-	File.exists(Platform.userExtensionDir +/+ "RadiclesFiles/SoundFiles/IR" +/+ ir ++ ".wav").not
+	File.exists(Radicles.filesPath +/+ "SoundFiles/IR" +/+ ir ++ ".wav").not
 }.if({ "needs the impulse responses hall_usina_stereo_s1_p1 and minster1_stereo_48k in RadiclesFiles/SoundFiles/IR" });
 
 // the unit names the impulse response; no path, no buffer number

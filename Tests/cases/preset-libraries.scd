@@ -146,3 +146,71 @@
 	},
 	teardown: ~radLibClean
 );
+
+// ---- the same with a library in the new layout (library files, piece 5) ----
+// RadTestLib holds its effect and its block only as unit files
+// (Files/Filter/, Files/Block/; its old files are EmptyLib's, empty)
+~radMakeUnitLib = {
+	var files = ~radTestLibPath.() +/+ "Files";
+	("rm -rf " ++ ~radTestLibPath.().shellQuote ++ "; cp -R " ++
+		(Radicles.libPath +/+ "EmptyLib").shellQuote ++ " " ++ ~radTestLibPath.().shellQuote).systemCmd;
+	File.mkdir(files +/+ "Filter"); File.mkdir(files +/+ "Block");
+	File.use(files +/+ "Filter/radtestunitgain.scd", "w", {|f|
+		f.write("(\ndesc: \"radtest unit gain\",\ndef: {arg gain = 1 -> [0, 2]; \\in * gain }\n)\n") });
+	File.use(files +/+ "Block/radtestunitblk.scd", "w", {|f|
+		f.write("(\ndesc: \"radtest unit block\",\ndef: {arg freq = 220 -> [20, 2000], mul = 0.1 -> [0, 1]; SinOsc.ar(freq, 0, mul) }\n)\n") });
+	Radicles.selLibs(["Main", "RadTestLib"]);
+};
+
+~radTest.("libraries-for-chain-unit-file",
+	setup: ["start 2"],
+	code: { ~radMakeUnitLib.() },
+	check: {
+		var got = RadUnit.chainLibraries((fx: (1: (def: \radtestunitgain), 2: (def: \pch)))).asSet,
+		blk = RadUnit.librariesFor([], [\radtestunitblk]);
+		case
+		{ got != Set["Main", "RadTestLib"] } { "libraries: " ++ got.cs }
+		{ blk != ["RadTestLib"] } { "block's libraries: " ++ blk.cs }
+		{ true }
+	},
+	teardown: ~radLibClean
+);
+
+~radTest.("csload-loads-library-unit-file",
+	setup: ["start 2"],
+	code: {
+		~radMakeUnitLib.();
+		~radCmd.("fx t 1 radtestunitgain", 2);
+		~radCmd.("fx t 1 2 pch", 2);
+		~radCmd.("cssave t 1 radtest_libchain");
+		Radicles.selLibs(["Main"]);
+		~radCmd.("csload t 2 radtest_libchain", 6);
+	},
+	check: {
+		case
+		{ ~radSelected.().includes("RadTestLib").not } { "selected: " ++ ~radSelected.().cs }
+		{ ~radFxDefs.(\track2) != (1: \radtestunitgain, 2: \pch) } { "track2 fx: " ++ ~radFxDefs.(\track2).cs }
+		{ true }
+	},
+	teardown: ~radLibClean
+);
+
+~radTest.("tload-loads-library-unit-file",
+	setup: ["start 2"],
+	code: {
+		~radMakeUnitLib.();
+		~radCmd.("blk 1 radtestunitblk", 2);
+		~radCmd.("fx t 1 radtestunitgain", 2);
+		~radCmd.("tsave t 1 radtest_libtrack");
+		Radicles.selLibs(["Main"]);
+		~radCmd.("tload t 2 radtest_libtrack", 8);
+	},
+	check: {
+		case
+		{ ~radSelected.().includes("RadTestLib").not } { "selected: " ++ ~radSelected.().cs }
+		{ (RadUnit.readBlock(\block2) ? ())[\def] != \radtestunitblk } { "block 2: " ++ RadUnit.readBlock(\block2).cs }
+		{ ~radFxDefs.(\track2) != (1: \radtestunitgain) } { "track2 fx: " ++ ~radFxDefs.(\track2).cs }
+		{ true }
+	},
+	teardown: ~radLibClean
+);

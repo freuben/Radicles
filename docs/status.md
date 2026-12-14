@@ -1,20 +1,15 @@
 # Where the work stands
 
-9 Dec 2026 (`master` is at `v0.5.1`; 5a is built: parts 1 and 2 are in `dev`, parts 3 and 4 and what was left over are open pull requests). The longer working log is the claude.ai Project doc
-`claude/start-here.md`; this page is the short version.
+12 Dec 2026 (`master` is at `v0.7.0` once Federico merges the release: 5b pieces 1–3, library files 1–5, one Mac pieces 1–3). This page is the
+short version of where things are.
 
 ## How we work
 
-- Design notes and decisions: the claude.ai Project "Radicles development",
-  copied here once decided (see [README.md](README.md)).
-- Implementation and testing: Claude Code on whichever Mac Federico is using
-  (folder = `Quark("Radicles").localPath`), following `CLAUDE.md`. Very long
-  test runs can go to a cloud session.
-- PRs into `dev`; Federico merges (Claude merges tests, refactors and docs
-  that change no snapshot); `master` only moves when Federico merges `dev`,
-  and each release is tagged on both repos.
-- Ideation and development are two kinds of conversation (20 Nov): nothing
-  is built until Federico says so.
+Since 9 Dec 2026 (a two-week trial from 10 Dec, review on 24 Dec): a team
+of Claude sessions with two contacts a day with Federico; the team merges
+into `dev`, Federico releases to `master`. See
+[working-as-a-team.md](working-as-a-team.md) and `CLAUDE.md`. Design notes
+are drafted in the repository ([README.md](README.md)).
 
 ## Document Model: steps
 
@@ -33,12 +28,14 @@ contains.
 | Review | read-only review of code, plans and workflow (18 Nov); the order below follows it | done |
 | Fixes | the bugs the review confirmed (names with a dash, ranges with a modulator, send levels, block numbers, track and bus removal), and removing spelled `rm` | done, #105–#110; **release 1** is `v0.2.0` (19 Nov, #111) |
 | Tests | automatic runs on GitHub for every PR, in four parallel parts (about 45 minutes); a server that exits during a test is reported as that | done, #104, #116; `doctor` not built |
-| 5a | one structural command at a time; timeouts; errors reach the performer ([design/step5a-one-at-a-time.md](design/step5a-one-at-a-time.md)) | part 1 (time limits, `// !!` lines) #142 and part 2 (stress tests, sound checks) #144: done, in `dev`. Open, for Federico to merge in this order: part 3, commands take turns, `drop` (#146); part 4, loads carry their own folder (#149); waits for the server have the limit, and warnings are said as `// !!` lines (branches `feature/5a-server-waits`, `feature/5a-warnings-said`, stacked on #149) |
-| 5b | structure by name (one record per strip), as far as sessions need | then |
-| 6 | sessions, with autosave and rebuild after a crash | then |
-| 8, 7, 5c, 5d | points (after sessions); scenes, session morph, undo; the windows as observers; the protocol, network and browser UI | later; order decided when sessions are done |
+| 5a | one structural command at a time; timeouts; errors reach the performer ([design/step5a-one-at-a-time.md](design/step5a-one-at-a-time.md)) | done: #142, #144, #146, #149, #151, #152 (what is said is not generated code); released as `v0.6.0` (9 Dec, #153) |
+| 5b | structure by name (one record per strip), as far as sessions need ([design/step5b-structure-by-name.md](design/step5b-structure-by-name.md)) | pieces 1–3 done (#165, #166, #170), released in `v0.7.0`; piece 4 built, waits for review; 5–7 next |
+| 6 | sessions, with autosave and rebuild after a crash ([design/step6-sessions.md](design/step6-sessions.md), decided 11 Dec) | then |
+| 8, 7, 5c, 5d | points (after sessions); scenes, session morph, undo; the windows as observers; the protocol, network and browser UI | later; order decided when sessions are done. Points are prototyped meanwhile (9 Dec) |
+| Side line | library files, one file per unit ([design/library-files.md](design/library-files.md)) | pieces 1–5 done (#167, #169, #173, #174, #176), released in `v0.7.0`; converting Main after the release |
+| Side line | one Mac, two versions ([design/one-mac-two-versions.md](design/one-mac-two-versions.md)) | pieces 1–3 done (#168, #171, #175: the startup line), released in `v0.7.0`; `missing` built, waits for review |
 
-Releases: `v0.2.0` (19 Nov, #111: steps 1 to 4, `rm`, the removal fixes), `v0.3.0` (20 Nov, #119: the fades, loads as crossfades), `v0.4.0` (21 Nov, #127: the mixer ramps), `v0.5.0` (27 Nov, #136: the lags on blocks and effects). `v0.5.1` (8 Dec, #139: the send fix, larger libraries, whole-number steps, time limits and errors that are said). `master` is at `v0.5.1`; the next release is 5a, once parts 3 and 4 are merged.
+Releases: `v0.2.0` (19 Nov, #111: steps 1 to 4, `rm`, the removal fixes), `v0.3.0` (20 Nov, #119: the fades, loads as crossfades), `v0.4.0` (21 Nov, #127: the mixer ramps), `v0.5.0` (27 Nov, #136: the lags on blocks and effects). `v0.5.1` (8 Dec, #139: the send fix, larger libraries, whole-number steps, time limits and errors that are said). `v0.6.0` (9 Dec, #153: step 5a, `tlag t 4` for every track, the library-file warning). `v0.7.0` (12 Dec: 5b pieces 1–3, library files 1–5, one Mac pieces 1–3 and the startup line). `master` is at `v0.7.0` once merged.
 
 
 ## Decided along the way that later steps must keep
@@ -54,13 +51,8 @@ Releases: `v0.2.0` (19 Nov, #111: steps 1 to 4, `rm`, the removal fixes), `v0.3.
 
 ## Open
 
-- Workflow points still to discuss: where design notes are drafted (the
-  review suggests the repo only), parallel sessions (possible once each test
-  run has its own port).
-  (Memory, settled 17 Nov: claude.ai memory is a bonus for Project chats and
-  is never relied on; anything that must be remembered goes in `CLAUDE.md`,
-  `docs/` or the Project's start-here doc.)
-- Lags on blocks and effects: `tlag t 4` means every track (#148, open);
+- Workflow: settled on 9 Dec ([working-as-a-team.md](working-as-a-team.md)); parallel test runs on the Mac need a port per run (not built).
+- Lags on blocks and effects: `tlag t 4` means every track (#148, done);
   whole-number parameters travel as the slider would move them (#141,
   done).
   Still open: a shifted range (`adjVol`) arriving at 1.99 and stepping to
@@ -74,7 +66,7 @@ Releases: `v0.2.0` (19 Nov, #111: steps 1 to 4, `rm`, the removal fixes), `v0.3.
 - How library files are managed: eventually one file per unit instead of
   four (8 Dec); a design note is needed (draft
   `design/draft-library-files.md`), not urgent. A library file that does
-  not load is said (#147, open).
+  not load is said (#147, done).
 - The native time's default (`ctllag`, 50 ms): to be judged by ear in
   rehearsal; 20 ms is the other candidate.
 - 5a, questions left for Federico: should `drop` typed again end the
@@ -86,7 +78,8 @@ Releases: `v0.2.0` (19 Nov, #111: steps 1 to 4, `rm`, the removal fixes), `v0.3.
 - The review report (`docs/reviews/2026-11-review.md`) is not committed
   until Federico has read it.
 - Whether the `Plane` classes stay as stubs until the points design note.
-- `Radicles.quark` still says version 0.0.4; the tags are at `v0.5.0`.
+- `Radicles.version` answers the startup line, asked from git once per
+  start (11 Dec); `Radicles.quark` says 0.7.0, changed with each release.
 - Issues #42 (points and planes), #43 (installation guide link), #44
   (channel modes), #45 (sharing and replaying code logs).
 

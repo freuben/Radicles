@@ -6,10 +6,25 @@
 // whether the mixer is whole afterwards (~radStressProblem), the document
 // check, and that no error was posted.
 
+// A strip's solo, record arm, output and sends, read by its name: solo and
+// record arm as the mixer keeps them (its lists by place, today; worked out
+// from the strip's record after 5b piece 2), output and sends as the
+// document reads them (by name, sends by bus). (sends: the buses, sorted)
+~radStressStrip = {|name|
+	var az = Radicles.aZ, names = (az.mixTrackNames ? []).collect(_.asSymbol), i = names.indexOf(name.asSymbol), doc;
+	i !? {
+		doc = RadUnit.refresh(RadDoc.current.copy).at(name.asSymbol) ? ();
+		(solo: (az.soloStates ? [])[i], rec: (az.recStates ? [])[i], output: doc[\output],
+			sends: (doc[\sends] ? ()).keys.asArray.sort)
+	}
+};
+
 // Is the mixer whole? true, or what is wrong.
-// want: (tracks: n, buses: n, fx: [tags], playing: [block numbers]), each optional.
+// want: (tracks: n, buses: n, fx: [tags], playing: [block numbers],
+// strips: (track1: (solo: 0, rec: 0, output: \master, sends: [\bus1]), ...)),
+// each optional; a strip's entry names only what is compared.
 ~radStressProblem = {|want|
-	var az = Radicles.aZ, names, fx, inTracks, sizes, blockSizes, bad;
+	var az = Radicles.aZ, names, fx, inTracks, sizes, blockSizes, bad, got;
 	want = want ? ();
 	names = (az.mixTrackNames ? []).collect(_.asSymbol);
 	fx = (az.filters ? []).collect{|item| item[0] };
@@ -39,6 +54,13 @@
 	{ want[\playing].notNil and: { (bad = (1..3).detect{|n|
 		(Block.liveBlocks ? [])[n - 1].notNil != want[\playing].includes(n) }).notNil } } {
 		"block " ++ bad ++ " is " ++ if(want[\playing].includes(bad), { "not playing" }, { "still playing" }) }
+	// solo, record arm, output and sends, by strip name (5b)
+	{ want[\strips].notNil and: { (bad = want[\strips].keys.asArray.sort.detect{|name|
+		got = ~radStressStrip.(name);
+		got.isNil or: { want[\strips][name].keys.any{|key| got[key] != want[\strips][name][key] } } }).notNil } } {
+		if(got.isNil, { "the strip " ++ bad ++ " is not there" }, {
+			bad ++ ": " ++ got.select{|v, k| want[\strips][bad].includesKey(k) }.cs ++ ", not " ++ want[\strips][bad].cs
+			++ " (strips " ++ names.cs ++ ", soloStates " ++ az.soloStates.cs ++ ", recStates " ++ az.recStates.cs ++ ")" }) }
 	// a command that was not known or did not finish is said (5a, part 1)
 	// (want[\said]: words that what is said may hold, for a test where
 	// something is rightly said)
@@ -139,7 +161,7 @@
 // (made in a routine of its own, so that the seed is not left on the
 // thread that loads this file: the IDE's, when the tests are run from it)
 ~radStressScript = Routine({
-	var cmds = [], tracks = 3, buses = 1, fx = Set[], playing = Set[], slow = [];
+	var cmds = [], tracks = 3, buses = 1, fx = Set[], playing = Set[], slow = [], sending = Set[], strips;
 	var add = {|cmd, wait| cmds = cmds.add(cmd); slow = slow.add(if(wait.notNil, { [cmd, wait] }, { cmd })) };
 	thisThread.randSeed = 2026;
 	40.do{
@@ -155,13 +177,18 @@
 			{ if(tracks < 5, { add.("t add", 3); tracks = tracks + 1 }, { add.("t rm", 6); tracks = tracks - 1 }) },
 			{ if(tracks > 3, { add.("t rm", 6); tracks = tracks - 1 }, { add.("t add", 3); tracks = tracks + 1 }) },
 			{ if(buses < 2, { add.("b add", 3); buses = buses + 1 }, { add.("b rm", 6); buses = buses - 1 }) },
-			{ add.("snd t " ++ n ++ " 1 1 -6") },
+			{ add.("snd t " ++ n ++ " 1 1 -6"); sending.add(n) },
 			{ add.("vol t " ++ n ++ " " ++ rrand(-20, 0)) },
 			{ add.("mute t " ++ n) }
 		].choose.value;
 	};
+	// solo, record arm, output and sends by strip name: tracks 1 to 3 and
+	// bus 1 are never removed (t rm and b rm take the last)
+	strips = (bus1: (solo: 0, rec: 0, output: \master, sends: []));
+	(1..3).do{|n| strips.put(("track" ++ n).asSymbol, (solo: 0, rec: 0, output: \master,
+		sends: if(sending.includes(n), { [\bus1] }, { [] }))) };
 	(cmds: cmds, slow: slow,
-		want: (tracks: tracks, buses: buses, fx: fx.asArray, playing: playing.asArray)).yield
+		want: (tracks: tracks, buses: buses, fx: fx.asArray, playing: playing.asArray, strips: strips)).yield
 }).next;
 
 // typed one at a time, each waiting for the one before: this is what the
@@ -189,4 +216,36 @@
 	code: { ~radStressType.(~radStressScript[\cmds], 0, 6) },
 	check: { ~radStressProblem.(~radStressScript[\want]) },
 	snapshot: false, timeout: 500
+);
+
+// 5b: a solo, a record arm and a send made first stay on their strips,
+// by name, through the forty commands typed at once (tracks added and
+// removed around them)
+~radTest.("forty-commands-keep-solo-rec-and-sends",
+	setup: ["start 3", "solo t 2", "recen t 3", "snd t 3 1 1 -3"],
+	code: { ~radStressType.(~radStressScript[\cmds], 0, 6) },
+	check: {
+		var want = ~radStressScript[\want].copy, strips = ();
+		~radStressScript[\want][\strips].keysValuesDo{|name, strip| strips.put(name, strip.copy) };
+		strips[\track2][\solo] = 1;
+		strips[\track3][\rec] = 1;
+		strips[\track3][\sends] = [\bus1];
+		~radStressProblem.(want.put(\strips, strips))
+	},
+	snapshot: false, timeout: 500
+);
+
+// 5b: solo, record arm and a send typed at once with tracks being added
+// and removed: each lands on the strip it names (fault 1 of the 5b note)
+~radTest.("solo-rec-and-send-typed-while-tracks-change",
+	setup: ["start 2"],
+	code: { ~radStressType.(["t add", "solo t 2", "t add", "recen b 1", "t rm", "snd t 1 1 1 -6"]) },
+	check: {
+		~radStressProblem.((tracks: 3, buses: 1, strips: (
+			track1: (solo: 0, rec: 0, output: \master, sends: [\bus1]),
+			track2: (solo: 1, rec: 0, output: \master, sends: []),
+			track3: (solo: 0, rec: 0, output: \master, sends: []),
+			bus1: (solo: 0, rec: 1, output: \master, sends: []))))
+	},
+	snapshot: false
 );

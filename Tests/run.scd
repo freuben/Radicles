@@ -4,13 +4,17 @@
 //   ~radTestMode = \check;   // or \update to (re)write snapshots
 //   ~radTestCase = nil;      // or e.g. "step1-regressions"
 //   ~radTestOnly = nil;      // or one test name
+//   ~radTestPort = nil;      // or another test server port (default 57150)
 //   (Radicles.mainPath +/+ "Tests/run.scd").load;
 // Each test runs in its own fresh sclang with a muted server, so your own
 // session is not touched. A summary is posted at the end.
 //
 // Headless (cloud):  sclang run.scd [check|update] [case] [test]
+// The test server's port is ~radTestPort, else $RADTEST_PORT, else 57150. Two
+// runs at once need different ports AND different checkouts (each checkout has
+// one Tests/results folder).
 (
-var args, sclang, conf, tests, results, logDir, timeout;
+var args, sclang, conf, tests, results, logDir, timeout, port, killServer;
 args = thisProcess.argv;
 if(args.size > 0, {
 	~radTestMode = args[0].asSymbol;
@@ -20,6 +24,10 @@ if(args.size > 0, {
 });
 ~radTestMode = ~radTestMode ? \check;
 timeout = ~radTestTimeout ? 150;
+port = (~radTestPort ?? { "RADTEST_PORT".getenv } ? 57150).asInteger;
+// Only this run's server: "-u <port>" followed by a space or the end, so a run
+// on port 5715 can't match (and kill) a server on 57150.
+killServer = {|cmd| (cmd ++ " -f 'scsynt[h] -u " ++ port ++ "( |$)'") };
 
 Radicles.mainPath ?? { Radicles.new };
 (Radicles.mainPath +/+ "Tests/RadTest.scd").load;
@@ -37,7 +45,7 @@ conf = ~radTestLangConf ? "RADTEST_CONF".getenv;
 logDir = ~radTestResultsDir.();
 File.mkdir(logDir);
 
-("RADTEST: " ++ tests.size ++ " tests, mode " ++ ~radTestMode ++ ", " ++ sclang).postln;
+("RADTEST: " ++ tests.size ++ " tests, mode " ++ ~radTestMode ++ ", " ++ sclang ++ ", server port " ++ port).postln;
 
 fork {
 	results = [];
@@ -48,18 +56,18 @@ fork {
 		File.mkdir(logDir +/+ t[\caseFile]);
 		File.delete(resultFile);
 		cmd = [sclang] ++ (conf.notNil.if({["-l", conf]}, {[]})) ++
-			[~radTestDir +/+ "child.scd", t[\caseFile], t[\name], ~radTestMode, resultFile];
+			[~radTestDir +/+ "child.scd", t[\caseFile], t[\name], ~radTestMode, resultFile, port];
 		cmd = "exec " ++ cmd.collect{|x| x.asString.shellQuote}.join(" ") ++ " > " ++ logFile.shellQuote ++ " 2>&1";
 		cond = Condition.new;
 		t0 = Main.elapsedTime;
 		pid = cmd.unixCmd({ done = true; cond.unhang }, false);
 		while({ done.not and: { (Main.elapsedTime - t0) < (t[\timeout] ? timeout) } }, { 0.5.wait });
 		if(done.not, { ("kill -9 " ++ pid).unixCmd(postOutput: false); 1.wait });
-		// never leave a test server behind (it would block the next test's port)
-		"pkill -f 'scsynt[h] -u 57150'".unixCmd(postOutput: false); 0.5.wait;
+		// never leave this run's test server behind (it would block the next test's port)
+		killServer.("pkill").unixCmd(postOutput: false); 0.5.wait;
 		// wait until it has really gone (shared memory is released on exit)
 		10.do{
-			if("pgrep -f 'scsynt[h] -u 57150'".unixCmdGetStdOut.size > 0, { 0.5.wait });
+			if(killServer.("pgrep").unixCmdGetStdOut.size > 0, { 0.5.wait });
 		};
 
 		res = ~radTestReadFile.(resultFile);

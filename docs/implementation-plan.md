@@ -1,5 +1,7 @@
 # Document Model – Implementation Plan
 
+> **Changed on 9 Dec 2026:** how work is organised (a team, three lines of work, the team merging into `dev`, models chosen by the team) is in [working-as-a-team.md](working-as-a-team.md); where a rule below says otherwise, that note wins.
+>
 > **Changed on 19 Nov 2026:** the `morph` commands and the morph times described here are gone. Loading a preset is itself the transition (`fxload`, `blkload`, `csload`, `tload` take a time and `xfade`, `glide` or `none`); see [Time in Radicles](design/time-fade-crossfade-glide.md). The rest of this note stands.
 
 Oct 31, 2026 · @Federico
@@ -13,7 +15,7 @@ The detailed plan for the [Document Model proposal](https://claude.ai/artifact/K
 3. **Posted code does not change** unless a step says so. The 265 tests already snapshot the code every command posts; a refactor that changes a snapshot is a bug until explained.
 4. **Shadow first, then switch.** Each part of the document is first kept alongside the existing lists and checked against them after every command (in the tests). Only when they always agree does the document become the owner and the old list go. *(Changed 18 Nov: the document does not become the owner of values; see "Order of work after the 18 Nov review".)*
 5. **Round trips at every level.** Unit presets, strip presets and sessions are each saved, loaded in a fresh SuperCollider and compared with the fingerprint from the session tests. A step is done when its round trips come back identical.
-6. **Small PRs into `dev`, one concern each,** with the full cloud suite and, where windows are touched, a Mac run before merging. `master` only moves when Federico merges `dev`, never in gig weeks, and every merge is tagged so it can be rolled back.
+6. **Small PRs into `dev`, one concern each,** with the full cloud suite and, where windows are touched, the overnight Mac run before merging. `master` only moves when Federico merges `dev`, never in gig weeks, and every merge is tagged so it can be rolled back.
 7. **No slower commands.** Typical commands are timed before and after each step; a step must not add noticeable latency to typing, faders or MIDI.
 8. **Findings are written down,** in the project notes and issues, including what was tried and did not work.
 
@@ -40,10 +42,18 @@ A read-only review of the code, the plans and the workflow was done on 18 Nov 20
 | C | **Release 1:** `dev` → `master` after B, a rehearsal on the performance Mac, tag | W1 | Opus prepares, Federico merges | after B |
 | D | **Test runner:** automatic runs on GitHub; parallel workers (a port and results folder per run); stale test processes killed at the start; small test sound files in the repo; a `doctor` command (versions, sample rate, missing files) | T1, W4, W5 | Opus, Fable review | can run beside B |
 | E | **5a. One structural command at a time:** a lock around structural work, a timeout on every wait, every failure path calls back, errors reach the performer; a stress case and "is there sound" checks in the suite | C2, C3, C6, T2 | Fable | design note first |
-| F | **5b. Structure by name,** as far as sessions need it: one record per strip (mute, solo, rec, output, sends), blocks by tag; the engine stops calling the mixer's widgets | C4, C5; old issue #28 | Fable designs and reviews, Opus for conversions whose snapshots don't change | after E |
-| G | **Step 6. Sessions,** with autosave and rebuild after a crash (from step 7), and buffers that survive a server restart | C8, P3 | Fable | design note after E |
+| F | **5b. Structure by name,** as far as sessions need it: one record per strip (mute, solo, rec, output, sends), blocks by tag; the engine stops calling the mixer's widgets | C4, C5; old issue #28 | Fable designs and reviews; Opus builds, Fable the hardest engine pieces (the lead decides) | next on the main line |
+| G | **Step 6. Sessions,** with autosave and rebuild after a crash (from step 7), and buffers that survive a server restart | C8, P3 | Fable designs and reviews; Opus builds, Fable the hardest engine pieces | after F |
 | H | **Release** after E–F, and again after G | W1 | | |
 | later | **Step 8** (points), **step 7** (scenes, session morph, undo), **5c** (windows as observers on this computer), **5d** (the protocol, the network, the browser UI). Points come after sessions; the order of the rest is decided when sessions are done | | Fable for each design note | |
+
+**Beside the main line (9 Dec 2026).** The table above is the main line,
+one step at a time. Beside it run side lines (real development in other
+files, merged into `dev`) and prototypes (never merged; see
+[working-as-a-team.md](working-as-a-team.md)). First side line: library
+files as one file per unit (draft note `design/draft-library-files.md`).
+First prototype: points, to find out what they could be; building step 8
+still comes after sessions.
 
 Refactors to fold in where they fall: commands registered from a table (before 5c: autocomplete and generated help need it), load and morph as one path (with step 7). Dead code (the `Plane` stubs, `Space`, `Store`'s presets, unused routing methods) goes in one PR once Federico has said whether the `Plane` classes stay.
 
@@ -214,7 +224,7 @@ Design note: [Step 4 Design Note – Track Presets](https://claude.ai/artifact/J
 
 | Risk | Mitigation |
 | --- | --- |
-| The largest and least-tested part of the code | split into small PRs; smaller windows first; Mac runs before each merge; Federico tries each window before it is merged |
+| The largest and least-tested part of the code | split into small PRs; smaller windows first; overnight Mac runs before each merge; Federico tries each window in the evening list |
 | A fader feels laggy because the window waits for the change to come back | the moving fader updates itself immediately; the returning change only corrects it if they differ; measured locally and over WiFi |
 | Several clients (two GUIs, a phone) disagree | the core's document is the only truth; every client gets every change; a client that reconnects asks for the whole document again |
 | The network drops during a performance | the core keeps playing on its own (it never depends on a client); the CallWindow and controllers on the audio computer keep working; a client shows that it is disconnected and resynchronises on reconnect |

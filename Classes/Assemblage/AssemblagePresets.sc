@@ -413,10 +413,7 @@
 				this.prPresetRamps(item[0], item[1]).cs.replace("[", "(").replace("]", ");") ).radcode;
 			Radicles.sync(server);
 			//solo is not an Ndef value (it stays 1); it is restored from soloStates below
-			if(item[1].includes(\mute), {
-				muteStates[mixTrackNames.indexOf(item[0])] =
-				item[1][(item[1].indexOfEqual(\mute)+1)];
-			});
+			//(mute is: the Ndef keeps it, 5b)
 			});
 			modMixSettings =mixSettings[1];
 			if(modMixSettings.notNil, {
@@ -436,7 +433,7 @@
 				Radicles.await(cond, "the buses of the preset");
 			});
 			if(ioSettings.notNil, {
-				recStates = ioSettings[0];
+				this.recStates = ioSettings[0];
 				recInputArr = ioSettings[1];
 				mastOutArr = ioSettings[2];
 				this.restoreSoloStates(ioSettings[3]);
@@ -504,10 +501,7 @@
 				this.prPresetRamps(item[0], item[1]).cs.replace("[", "(").replace("]", ");") ).radcode;
 			Radicles.sync(server);
 			//solo is not an Ndef value (it stays 1); it is restored from soloStates below
-			if(item[1].includes(\mute), {
-				muteStates[mixTrackNames.indexOf(item[0])] =
-				item[1][(item[1].indexOfEqual(\mute)+1)];
-			});
+			//(mute is: the Ndef keeps it, 5b)
 			});
 
 			"mixSettings loaded".postln;
@@ -535,7 +529,7 @@
 			"busSettings loaded".postln;
 			//still some work on this...
 			if(ioSettings.notNil, {
-				recStates = ioSettings[0];
+				this.recStates = ioSettings[0];
 				recInputArr = ioSettings[1];
 				mastOutArr = ioSettings[2];
 				this.restoreSoloStates(ioSettings[3]);
@@ -726,8 +720,8 @@
 				if(item.notNil, {Ndef(item).controlKeysValues.clump(2).reject{|pair|
 					"^ramp[0-9]+$".matchRegexp(pair[0].asString) }.flatten(1)}); });];
 		});
-		ioSettings = [recStates, recInputArr, mastOutArr, soloStates.copy]; //4th item: solo states
-		^[mixDataArr, dataArr2, busSettings, outputSettings, ioSettings];
+		ioSettings = [this.recStates, recInputArr, mastOutArr, this.soloStates.copy]; //4th item: solo states
+		^[mixDataArr, dataArr2, busSettings, this.outputSettings, ioSettings];
 		/*PresetFile.write(\tracks, presetName, [mixDataArr, dataArr2, busSettings, outputSettings, ioSettings]);*/
 	}
 }
