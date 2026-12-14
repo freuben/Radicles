@@ -29,7 +29,8 @@
 		var parts = ();
 		az = az ? Radicles.aZ;
 		parts[\made] = this.readMade;
-		if(az.notNil, { parts[\order] = this.stripNames(az) });
+		//(the mixer's order: tracks, buses, then the master)
+		az !? { az.mixTrackNames } !? {|names| parts[\order] = names.copy };
 		parts[\libraries] = this.readLibraries;
 		parts[\tempo] = this.readTempo;
 		parts[\times] = (ctlLag: Radicles.ctlLag, mixLag: Radicles.mixLag,
@@ -79,7 +80,8 @@
 		clock = space !? { space.clock };
 		if(clock.isKindOf(TempoClock).not, {
 			^if(bpm.notNil, { (bpm: bpm, clock: false) }, { (clock: false) }) });
-		if(bpm.isNil or: { (bpm / 60) != clock.tempo }, { bpm = clock.tempo * 60 });
+		//(bpm sets the tempo as posted code, bpm / 60 to 13 digits)
+		if(bpm.isNil or: { absdif(bpm / 60, clock.tempo) > 1e-9 }, { bpm = clock.tempo * 60 });
 		^(bpm: bpm, clock: true)
 	}
 
@@ -132,8 +134,9 @@
 		var part = (), text, win;
 		az = az ? Radicles.aZ;
 		text = Radicles.cW !? { Radicles.cW.text };
-		if(text.notNil and: { text.respondsTo(\string) }, {
-			text.string !? {|string| part[\text] = string.asString } });
+		//(as save reads it: in the cloud's build without Qt the text view is
+		//not a TextView, and answers string all the same)
+		text !? { text.string } !? {|string| part[\text] = string.asString };
 		win = az !? { az.mixerWin };
 		part[\mixer] = win.notNil and: { win.respondsTo(\isClosed).not or: { win.isClosed.not } }
 			and: { win.visible == true };
