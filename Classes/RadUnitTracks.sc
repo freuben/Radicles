@@ -434,7 +434,7 @@
 		members = (az.busArr ? []).detect{|item| item[0] == busTag } !? {|item| item[1] } ? [];
 		index = members.indexOf(Ndef(this.stripName(type, num)));
 		if(index.isNil, { ^nil });
-		^[Ndef(busTag), ("vol" ++ (index + 1)).asSymbol, ("lag" ++ (index + 1)).asSymbol]
+		^[Ndef(busTag), Assemblage.sendControl(\vol, members[index]), Assemblage.sendControl(\lag, members[index])]
 	}
 
 	// bring a strip's sends to sends ((busN: (level, lag, mod))): sends the

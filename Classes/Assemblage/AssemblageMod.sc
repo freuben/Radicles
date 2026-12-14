@@ -185,17 +185,16 @@
 
 	// [the bus's send input, the sender's level control on it] for a strip's
 	// send slot, [nil, nil] when the slot is empty. Read from the strip's
-	// record (5b): the slot is the strip's Nth bus in bus order, the
-	// control's number the strip's place among that bus's senders.
+	// record (5b): the slot is the strip's Nth bus in bus order; the
+	// control is named by the strip (volTrack2, piece 7).
 	prepareModSend {arg trackType, trackNum, sendSlot;
-		var trackKey, bus, place, volArg, thisBusIn;
+		var trackKey, bus, volArg, thisBusIn;
 		trackKey = (trackType ++ trackNum).asSymbol;
 		bus = this.prSlotBus(trackKey, sendSlot);
 		if(bus.notNil, {
-			place = this.prSenders(bus).indexOf(trackKey);
-			if(place.notNil, {
+			if(this.prSenders(bus).includes(trackKey), {
 				thisBusIn = ("busIn" ++ bus.asString.divNumStr[1]).asSymbol;
-				volArg = (\vol ++ (place + 1)).asSymbol;
+				volArg = Assemblage.sendControl(\vol, trackKey);
 			});
 		});
 		^[thisBusIn, volArg];

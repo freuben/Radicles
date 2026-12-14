@@ -672,10 +672,15 @@
 				};
 			};
 			nodeTime.yield;
-			thisBusArr.flop[0].do{|item, index|
-				if(item.notNil, {
-					("Ndef(" ++ item.cs ++ ").set" ++
-						arr[1][index].cs.replace("[", "(").replace("]", ")") ++ ";" ).radcode;
+			thisBusArr.do{|item, index|
+				var pairs;
+				if(item.notNil and: { item[0].notNil }, {
+					//saved before 5b piece 7, the values are named by the
+					//sender's place on the bus (vol1, vol2): they are given the
+					//sender's name (volTrack2), from the senders as saved
+					pairs = Assemblage.sendPairsFromPlace(arr[1][index], item[1]);
+					("Ndef(" ++ item[0].cs ++ ").set" ++
+						pairs.cs.replace("[", "(").replace("]", ")") ++ ";" ).radcode;
 				});
 			};
 			Radicles.sync(server);
@@ -723,9 +728,9 @@
 		});
 		if(this.getBusInLabels.notNil, {
 			busSettings = [this.busArr, this.busArr.flop[0].collect({|item|
-				//not rampN: the time of a send's last move is not a setting
+				//not rampTrack2: the time of a send's last move is not a setting
 				if(item.notNil, {Ndef(item).controlKeysValues.clump(2).reject{|pair|
-					"^ramp[0-9]+$".matchRegexp(pair[0].asString) }.flatten(1)}); });];
+					"^ramp(Track|Bus)?[0-9]+$".matchRegexp(pair[0].asString) }.flatten(1)}); });];
 		});
 		ioSettings = [this.recStates, recInputArr, mastOutArr, this.soloStates.copy]; //4th item: solo states
 		^[mixDataArr, dataArr2, busSettings, this.outputSettings, ioSettings];

@@ -270,6 +270,9 @@ HIDMap : Radicles {
 			if(dataArr.notNil, {
 				if(dataArr[0].notNil, {
 					dataArr[0].do{|item|
+						//a send's level saved by place (vol2, before 5b piece 7):
+						//named by the sender at that place now
+						item = Radicles.prSendMapFromPlace(item);
 						("HIDMap.map" ++ item.cs.replaceAt("(", 0).replaceAt(")", item.cs.size-1)
 							++ ";" ).interpret;
 						Radicles.sync(server);

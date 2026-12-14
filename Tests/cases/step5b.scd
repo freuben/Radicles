@@ -213,7 +213,7 @@
 		// a send with no modulator (three forms), then a slot with no send
 		{ said.size != 4 or: { said.keep(3).any{|line| line.contains("No modulator on this send").not } }
 			or: { said[3].contains("No send in this slot").not } } { "said: " ++ said.cs }
-		{ Ndef(\busIn1).get(\vol1) != -6 } { "the send's level: " ++ Ndef(\busIn1).get(\vol1) }
+		{ Ndef(\busIn1).get(\volTrack1) != -6 } { "the send's level: " ++ Ndef(\busIn1).get(\volTrack1) }
 		{ true }
 	},
 	snapshot: false
@@ -342,7 +342,8 @@
 );
 
 // ---- Possibly an older fault: a modulated send cleared, another sender moves up ----
-// Track 1 (vol1, modulated) and track 2 (vol2) send to bus 1. `snd t 1 1 0`
+// Track 1 (vol1, modulated) and track 2 (vol2) sent to bus 1 (named by
+// place, before piece 7). `snd t 1 1 0`
 // takes the modulator off in a routine of its own, after the send is gone
 // and track 2's level has moved to vol1: the late unmap set vol1 (found in
 // the review of piece 4). Since piece 5 the send goes once its modulator is off.
@@ -350,9 +351,9 @@
 	setup: ["start 2 1", "snd t 1 1 1 -6", "snd t 2 1 1 -9", "sndset t 1 1 sin"],
 	cmds: [["snd t 1 1 0", 3]],
 	check: {
-		var level = Ndef('busIn1').get('vol1'), mods = (ModMap.modNodes ? []).select{|m| m[1] == Ndef('busIn1') };
+		var level = Ndef('busIn1').get('volTrack2'), mods = (ModMap.modNodes ? []).select{|m| m[1] == Ndef('busIn1') };
 		case
-		{ level != -9 } { "track 2's send level (vol1): " ++ level.cs }
+		{ level != -9 } { "track 2's send level (volTrack2): " ++ level.cs }
 		{ mods.notEmpty } { "bus 1's input is still modulated: " ++ mods.collect{|m| m[0..2] }.cs }
 		{ true }
 	},
@@ -575,7 +576,7 @@
 		var wrong = told.detectIndex{|t, i| t != expected[i] };
 		case
 		{ wrong.notNil } { "'" ++ ~rad5bResult[wrong][\cmd] ++ "' told " ++ ~rad5bResult[wrong][\told].cs }
-		{ Ndef(\busIn1).get(\vol1) != -3 } { "track 2's send level (vol1): " ++ Ndef(\busIn1).get(\vol1).cs }
+		{ Ndef(\busIn1).get(\volTrack2) != -3 } { "track 2's send level (volTrack2): " ++ Ndef(\busIn1).get(\volTrack2).cs }
 		{ true }
 	},
 	snapshot: false
@@ -666,7 +667,7 @@
 		{ [\track1, \track2].any{|name| told.count{|t| t == name } != 2 } or: { told.size != 4 } } { "told: " ++ told.cs }
 		{ lastLevel.isNil or: { lastTold.isNil } or: { lastTold < lastLevel } } {
 			"told before the levels were set: " ++ ~rad5bEvents.cs }
-		{ Ndef(\busIn1).get(\vol1) != -6 } { "track 1's send level: " ++ Ndef(\busIn1).get(\vol1).cs }
+		{ Ndef(\busIn1).get(\volTrack1) != -6 } { "track 1's send level: " ++ Ndef(\busIn1).get(\volTrack1).cs }
 		{ true }
 	},
 	teardown: { try { PresetFile.remove(\tracks, 'radtest_5b5', false, path: 0, post: false) } },

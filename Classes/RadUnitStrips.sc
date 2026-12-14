@@ -96,7 +96,7 @@
 
 	// where a strip sends: (busN: (level: dB, lag: s, mod: (...))), keyed by
 	// bus, since send slots follow bus order and differ between strips; nil
-	// when it sends nowhere. Read from the bus Ndefs (volK, lagK), so send
+	// when it sends nowhere. Read from the bus Ndefs (volTrack2, lagTrack2), so send
 	// knobs, MIDI and IDE lines need no hook.
 	*readSends {|name, az|
 		var sends = (), ndef;
@@ -108,8 +108,8 @@
 			if(busTag.notNil and: { members.notNil }, {
 				index = members.indexOf(ndef);
 				if(index.notNil, {
-					volKey = ("vol" ++ (index + 1)).asSymbol;
-					lagKey = ("lag" ++ (index + 1)).asSymbol;
+					volKey = Assemblage.sendControl(\vol, ndef);
+					lagKey = Assemblage.sendControl(\lag, ndef);
 					read = this.readArgs(Ndef(busTag), [volKey, lagKey]);
 					send = (level: read[0][volKey] ? -inf);
 					if((read[0][lagKey] ? Assemblage.shortLag) != Assemblage.shortLag, { send[\lag] = read[0][lagKey] });
