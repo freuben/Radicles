@@ -85,7 +85,8 @@
 	}
 );
 
-// in the stable folder, anything but a release tag is a warning of its own
+// in the stable folder, anything but a release tag is a warning of its own;
+// edits at a release tag have their own warning (next test)
 ~radTest.("version-line-stable-not-at-tag",
 	snapshot: false,
 	check: {
@@ -98,6 +99,32 @@
 				"// !! the stable folder is not at a release tag", "warning"),
 			// a folder whose name only contains the word is not the stable folder
 			~radVerSame.(Radicles.versionWarning(info, "/x/RadiclesStableOld/Radicles"), nil, "warning elsewhere")
+		].detect{|r| r != true } ? true
+	}
+);
+
+// in the stable folder at a release tag, edits to tracked code are a warning
+// too; not at a tag and edited, only the line about the tag is said; outside
+// the stable folder edits are only "· edited" on the first line
+~radTest.("version-line-stable-edited",
+	snapshot: false,
+	check: {
+		var atTag = (failed: false, exact: "v0.6.0", tag: "v0.6.0", count: 0,
+			commit: "a1b2c3d", branch: nil, edited: true);
+		var clean = (failed: false, exact: "v0.6.0", tag: "v0.6.0", count: 0,
+			commit: "a1b2c3d", branch: nil, edited: false);
+		var notAtTag = (failed: false, exact: nil, tag: "v0.6.0", count: 2,
+			commit: "a1b2c3d", branch: nil, edited: true);
+		[
+			~radVerSame.(Radicles.versionLine(atTag, ~radVerStable, ~radVerHome),
+				"Radicles v0.6.0 (stable) · ~/Library/Application Support/SuperCollider/RadiclesStable/Radicles · edited", "line"),
+			~radVerSame.(Radicles.versionWarning(atTag, ~radVerStable),
+				"// !! the stable folder has edits", "warning at tag, edited"),
+			~radVerSame.(Radicles.versionWarning(clean, ~radVerStable), nil, "warning at tag, clean"),
+			~radVerSame.(Radicles.versionWarning(notAtTag, ~radVerStable),
+				"// !! the stable folder is not at a release tag", "warning not at tag, edited"),
+			~radVerSame.(Radicles.versionWarning(atTag, ~radVerDev), nil, "warning outside the stable folder, at tag"),
+			~radVerSame.(Radicles.versionWarning(notAtTag, ~radVerDev), nil, "warning outside the stable folder, not at tag")
 		].detect{|r| r != true } ? true
 	}
 );

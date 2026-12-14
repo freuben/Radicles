@@ -66,16 +66,12 @@ if(test.notNil, {
 	said[\radSaid] = [];
 	said[\radNotes] = [];
 	Radicles.problemCapture = {|str, kind|
-		var line = "// !!", limit = (Radicles.lineSize ? 68) - 2;
 		lastPost = Main.elapsedTime;
 		if(kind == \note, { said[\radNotes] = said[\radNotes].add(str) },
 			{ said[\radSaid] = said[\radSaid].add(str) });
 		if(current.notNil and: { kind != \note }, {
-			str.split($ ).do{|word|
-				if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
-					current[\radpost] = current[\radpost].add(line); line = "//   " });
-				line = line ++ " " ++ word };
-			current[\radpost] = current[\radpost].add(line);
+			// (said.use: this may be called from a routine with another environment)
+			current[\radpost] = current[\radpost] ++ said.use{ ~radTestSaidLines.(str) };
 		});
 	};
 
@@ -119,7 +115,7 @@ if(test.notNil, {
 	// Run on AppClock, like the call window: building the mixer asks Qt for
 	// the screen size, which Qt only allows from the GUI thread (macOS).
 	fork({
-		var result, snapPath, expected, actual, userLib;
+		var result, snapPath, expected, actual, userLib, guiScheme;
 		// Keep RadiclesLibs' UserLib exactly as it was: tests that add their own
 		// block or effect remove it again, but Radicles rewrites the library
 		// file in this SuperCollider version's formatting, so it would show as
@@ -137,6 +133,8 @@ if(test.notNil, {
 		test[\setup].do{|entry| runCmd.(entry, 3.0) };
 		if(s.serverRunning, { s.volume = -90 });
 		serverWasUp = s.serverRunning;
+		// noWindow: the commands run as where there are no windows
+		if(test[\noWindow] == true, { guiScheme = GUI.current; GUI.set(nil) });
 		"RADTEST:BEGIN".postln;
 		blocks = [];
 		test[\cmds].do{|entry|
@@ -152,6 +150,7 @@ if(test.notNil, {
 			blocks = blocks.add(current);
 		});
 		current = nil;
+		if(test[\noWindow] == true, { GUI.set(guiScheme) });
 		"RADTEST:END".postln;
 		// commands that run at the same time post in any order: sort
 		if(test[\anyOrder] == true, {

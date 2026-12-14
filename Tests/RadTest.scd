@@ -39,10 +39,14 @@
 //   its check, the document check and "no error posted" decide.
 // timeout: seconds the whole test may take before it is stopped (150 when
 //   none is given), for a test that types many commands.
+// noWindow: true = its cmds and code run as on a machine with no windows
+//   (GUI.current is nil while they run, put back before the check), so a
+//   question that would open a window takes its no-window path everywhere:
+//   for a test of that path ("exists; not replaced (no window to ask in)").
 // known: a String naming a reported problem (e.g. "issue #39"). The test still
 //   runs, but a failure is listed as KNOWN instead of FAIL, and a pass is
 //   flagged so the marker can be removed.
-~radTest = {|name, setup, cmds, check, gui = false, code, teardown, noWarnings = false, known, note, cloud = true, docCheck = true, anyOrder = false, serverMayExit = false, errors = false, snapshot = true, timeout|
+~radTest = {|name, setup, cmds, check, gui = false, code, teardown, noWarnings = false, known, note, cloud = true, docCheck = true, anyOrder = false, serverMayExit = false, errors = false, snapshot = true, timeout, noWindow = false|
 	~radTests = ~radTests.add((
 		name: name.asString,
 		caseFile: ~radTestCurrentCase,
@@ -59,6 +63,7 @@
 		errors: errors,
 		snapshot: snapshot,
 		timeout: timeout,
+		noWindow: noWindow,
 		known: known,
 		note: note
 	));
@@ -134,11 +139,31 @@
 		};
 		out ++ str.copyToEnd(pos)
 	}.(s);
-	// absolute paths to the Radicles folders
+	~radTestMaskPaths.(s);
+};
+
+// Absolute paths to the Radicles folders, as <Radicles>, <RadiclesLibs>,
+// <RadiclesFiles>.
+~radTestMaskPaths = {|s|
+	s = s.asString;
 	[Radicles.mainPath, Radicles.libPath, Radicles.filesPath].do{|p|
 		if(p.notNil, { s = s.replace(p.asString, "<" ++ p.asString.basename ++ ">") });
 	};
 	s;
+};
+
+// What is said to the performer, as the "// !!" lines of a snapshot: folded
+// at spaces to the line size. Paths are masked first: a folder whose path has
+// a space ("Application Support" on a Mac) would otherwise be folded in two
+// and missed by the mask.
+~radTestSaidLines = {|str, limit|
+	var lines = [], line = "// !!";
+	limit = limit ?? { (Radicles.lineSize ? 68) - 2 };
+	~radTestMaskPaths.(str).split($ ).do{|word|
+		if((line.size + 1 + word.size) > limit and: { line.size > 5 }, {
+			lines = lines.add(line); line = "//   " });
+		line = line ++ " " ++ word };
+	lines.add(line);
 };
 
 ~radTestSnapshotPath = {|t|
