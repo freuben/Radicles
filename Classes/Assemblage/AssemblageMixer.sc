@@ -68,12 +68,146 @@
 	}
 
 	// the old load sets the record arms as a list in mixer order (nil: the
-	// defaults, as recording took them)
+	// defaults, as recording took them). A load tells what it changed, as
+	// setRec does, so the mixer window shows it without being rebuilt.
 	recStates_ {arg states;
 		(mixTrackNames ? []).do{|name, index|
-			this.prStripPut(name, \rec, if(states.isNil, {
+			this.prStripLoad(name, \rec, if(states.isNil, {
 				this.prNewStripRecord(name)[\rec] }, { states[index] ? 0 }));
 		};
+	}
+
+	// a load sets a value of a strip's record: its dependants are told if
+	// it changed (changed(\strip, name, key), as the commands tell)
+	prStripLoad {arg name, key, value;
+		if(this.stripAt(name, key) != value, {
+			this.prStripPut(name, key, value);
+			this.changed(\strip, name.asSymbol, key);
+		});
+	}
+
+	// ---- 5b piece 4: sends are in the strip's record, by bus ----
+	// track1: (solo: 0, rec: 0, output: \master,
+	//          sends: (bus1: (mod: nil, since: 1), bus3: (mod: aModulator, since: 4, modSince: 5)))
+	// A send is found by the sender's name and the bus's name. `mod` is the
+	// send's modulator (its Ndef), nil when it has none. `since` counts the
+	// sends as they are made: a bus's senders, in the order they joined, are
+	// the places that name their controls on the bus's input (vol1, vol2 ...)
+	// until those are named by sender (piece 7). Nothing is kept by place, so
+	// nothing has to move when a send or a strip goes. `sends` is not there
+	// when the strip sends nowhere. A bus's own record also says that its
+	// send input (busIn1) has been made: sendIn.
+
+	// a strip's send to a bus (its Event), nil if there is none. `record`:
+	// the record to read instead of the strip's (a strip being removed)
+	prSendAt {arg name, bus, record;
+		record = record ?? { (strips ? ()).at(name.asSymbol) };
+		^record !? { record[\sends] } !? {|sends| sends[bus.asSymbol] }
+	}
+
+	// a strip starts to send to a bus: true if it did not before (a strip
+	// that is not there: false, and nothing is kept)
+	prSendAdd {arg name, bus;
+		var record = (strips ? ()).at(name.asSymbol);
+		if(record.isNil or: { this.prSendAt(name, bus).notNil }, { ^false });
+		record[\sends] = record[\sends] ?? { () };
+		sendCount = sendCount + 1;
+		record[\sends][bus.asSymbol] = (mod: nil, since: sendCount);
+		^true
+	}
+
+	// the send leaves the record. A modulator it still has (the send was
+	// taken off by another way than `snd ... 0`, which takes the modulator
+	// off first: the window's send menu, the old load, a bus removed) stays
+	// on the strip's record in leftMods ([[since, modulator, bus], ...]), so
+	// it is cleared with the strip, as before
+	prSendRemove {arg name, bus, record;
+		var send;
+		record = record ?? { (strips ? ()).at(name.asSymbol) };
+		record !? { record[\sends] } !? {|sends|
+			send = sends.removeAt(bus.asSymbol);
+			if(send.notNil and: { send[\mod].notNil }, {
+				record[\leftMods] = (record[\leftMods] ? []) ++ [[send[\modSince], send[\mod], bus.asSymbol]] });
+			if(sends.isEmpty, { record.removeAt(\sends) });
+		};
+	}
+
+	// a send's modulator (nil: it has none now), with a count of its own, so
+	// a strip's send modulators are known in the order they were made.
+	// keep (only when a command modulates a send that is modulated already,
+	// modSend): the one replaced stays in leftMods, cleared with the strip,
+	// as before. Otherwise (a modulator taken off; a preset's modulator)
+	// nothing is kept for this send: what leftMods has for its bus goes too.
+	// A send that is not there: only that.
+	prSendMod {arg name, bus, modNdef, keep=false;
+		var record = (strips ? ()).at(name.asSymbol), send = this.prSendAt(name, bus);
+		if(keep.not and: { record.notNil } and: { record[\leftMods].notNil }, {
+			record[\leftMods] = record[\leftMods].reject{|item| item[2] == bus.asSymbol };
+			if(record[\leftMods].isEmpty, { record.removeAt(\leftMods) });
+		});
+		if(send.notNil, {
+			if(keep and: { modNdef.notNil } and: { send[\mod].notNil } and: { send[\mod] !== modNdef }, {
+				record[\leftMods] = (record[\leftMods] ? []) ++ [[send[\modSince], send[\mod], bus.asSymbol]] });
+			send[\mod] = modNdef;
+			if(modNdef.isNil, { send.removeAt(\modSince) }, {
+				sendCount = sendCount + 1;
+				send[\modSince] = sendCount;
+			});
+		});
+	}
+
+	// a modulator that was taken off is in no strip's leftMods
+	prLeftModForget {arg name, modNdef;
+		var record = (strips ? ()).at(name.asSymbol);
+		if(record.notNil and: { record[\leftMods].notNil } and: { modNdef.notNil }, {
+			record[\leftMods] = record[\leftMods].reject{|item| item[1] === modNdef };
+			if(record[\leftMods].isEmpty, { record.removeAt(\leftMods) });
+		});
+	}
+
+	// no strip sends to this bus any more (the bus is gone)
+	prSendsForget {arg bus;
+		(strips ? ()).keysValuesDo{|name| this.prSendRemove(name, bus) };
+	}
+
+	// the strips that send to a bus, by name, in the order they joined.
+	// `extra`: [name, record] of a strip being removed, counted in
+	prSenders {arg bus, extra;
+		var found = [];
+		(strips ? ()).keysValuesDo{|name|
+			this.prSendAt(name, bus) !? {|send| found = found.add([send[\since], name]) } };
+		extra !? { this.prSendAt(extra[0], bus, extra[1]) !? {|send|
+			found = found.add([send[\since], extra[0].asSymbol]) } };
+		^found.sort{|a, b| a[0] < b[0] }.collect{|item| item[1] }
+	}
+
+	// the numbers of the buses a strip sends to, in bus order: its send
+	// slots (slot 2 is the second of these; the note's question 2)
+	prSendBuses {arg name, record;
+		record = record ?? { (strips ? ()).at(name.asSymbol) };
+		^((record !? { record[\sends] }) ? ()).keys.asArray
+		.collect{|bus| bus.asString.divNumStr[1] }.sort
+	}
+
+	// the bus (its name) of a strip's send slot, nil if the slot is empty
+	prSlotBus {arg name, slot;
+		^if(slot.isNil or: { slot < 1 }, { nil }, {
+			this.prSendBuses(name)[slot - 1] !? {|num| ("bus" ++ num).asSymbol } })
+	}
+
+	// The list the mixer kept before piece 4, worked out from the records
+	// for what still reads it (the mixer window, the old save and load, the
+	// document's sends, Radicles.prKeysOf): one place per bus number, each
+	// [the bus's send input, its senders' Ndefs in order], or [nil, nil]
+	// for a bus nothing sends to; nil until a bus has been made.
+	busArr {
+		if(sendPlaces == 0, { ^nil });
+		^Array.fill(sendPlaces, {|index|
+			var bus = ("bus" ++ (index + 1)).asSymbol, tag = this.stripAt(bus, \sendIn), senders;
+			if(tag.isNil, { [nil, nil] }, {
+				senders = this.prSenders(bus);
+				[tag, if(senders.isEmpty, { nil }, { senders.collect{|name| Ndef(name) } })] })
+		})
 	}
 
 	setTrackIn {arg trackNum=1, inIndex=0;
@@ -290,7 +424,7 @@
 			this.setTrimLag(type, num, lag);
 			this.setPanLag(type, num, lag);
 		};
-		(busArr ? []).do{|item|
+		(this.busArr ? []).do{|item|
 			var lags;
 			if(item.notNil and: { item[0].notNil }, {
 				lags = (item[1] ? []).asArray.collect{|member, index|
@@ -303,8 +437,9 @@
 	}
 
 	sendsFunc {|trackLb, thisKey|
-		var thisSpec, selArg, lagArg, thisNdefVal, thisFunc, thisSpecVal, getBusInNum;
+		var thisSpec, selArg, lagArg, thisNdefVal, thisFunc, thisSpecVal, getBusInNum, busArr;
 		if(thisKey.notNil, {
+			busArr = this.busArr;
 			thisNdefVal = Ndef(thisKey).getKeysValues;
 			getBusInNum = (busArr.flop[1][busArr.flop[0].indexOf(thisKey)].collect{|keyVal|
 				keyVal.key}.indexOf(trackLb) + 1);
@@ -326,9 +461,8 @@
 		var trackIndex, funcThis, setThisVal;
 		if(busNum == 0, {
 			//clearing a send: remove its modulation first, if this send is modulated
-			if(modSendArr.notNil and: {
-				modSendArr.any({|item| item.copyFromStart(2) == [trackType, trackNum, slotNum] })
-			}, {
+			//(the send in this slot now, found by its bus: 5b)
+			if(this.findSndModNdef(trackType, trackNum, slotNum).notNil, {
 				this.unmodSend(trackType, trackNum, slotNum, -inf);
 			});
 		});
@@ -396,8 +530,9 @@
 	//is looked up from the slot (it used to take the slot number for the bus
 	//number, so snd t 3 1 3 -12 with the mixer open left the level at -inf)
 	setSendKnob {arg trackType=\track, trackNum=1, slotNum=1, val=0, lagTime, db=true, busNum;
-		var trackIndex, value, thisResult, thisKey, thisBusKey;
+		var trackIndex, value, thisResult, thisKey, thisBusKey, busArr;
 		busNum = busNum ?? { this.sendSlotBus(trackType, trackNum, slotNum) } ? slotNum;
+		busArr = this.busArr ? [];
 		if(db.not, {
 			value = val.ampdb;
 		}, {
@@ -431,7 +566,7 @@
 	// a send's own time for typed values (sndlag): lagN on the bus's input
 	setSendVolLag {arg trackType=\track, trackNum=1, busNum=1, lag=0;
 		var thisBusKey = ("busIn" ++ busNum).asSymbol, index;
-		index = (busArr ? []).detect{|item| item[0] == thisBusKey } !? {|item| item[1] ? [] }
+		index = (this.busArr ? []).detect{|item| item[0] == thisBusKey } !? {|item| item[1] ? [] }
 		!? {|members| members.indexOf(Ndef((trackType.asString ++ trackNum).asSymbol)) };
 		if(index.notNil, {
 			("Ndef(" ++ thisBusKey.cs ++ ").set(" ++ ("lag" ++ (index + 1)).asSymbol.cs ++ ", " ++ lag ++ ");")
@@ -665,10 +800,15 @@
 	}
 
 	restoreSoloStates {arg states;
+		var differ;
 		//solo states saved in presets (absent in presets saved before Oct 2026)
 		if(states.notNil and: { states.size == mixTrackNames.size }, {
+			//a load tells what it changed, as setSolo does, once the work is
+			//done: the mixer window shows it without being rebuilt
+			differ = mixTrackNames.select{|name, index| this.stripAt(name, \solo) != states[index] };
 			mixTrackNames.do{|name, index| this.prStripPut(name, \solo, states[index]) };
 			this.masterSoloFunc2;
+			differ.do{|name| this.changed(\strip, name.asSymbol, \solo) };
 		});
 	}
 
