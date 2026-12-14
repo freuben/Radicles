@@ -22,9 +22,14 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 		}
 	}
 
+	// a block made while another command was making the same number (blk
+	// add, and blk N on that number, given at once) keeps the record made
+	// first: what it plays is not lost
 	*prNewRecord {arg ndef, channels;
 		blockRecords = blockRecords ?? { IdentityDictionary.new };
-		blockRecords[ndef.key] = (ndef: ndef, channels: channels, cond: Condition(false));
+		if(blockRecords[ndef.key].isNil, {
+			blockRecords[ndef.key] = (ndef: ndef, channels: channels, cond: Condition(false));
+		});
 	}
 
 	*ndefs { ^this.prRecordsInOrder !? {|recs| recs.collect{|rec| rec[\ndef] } } }
