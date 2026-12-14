@@ -11,6 +11,8 @@
 // space are fixed when a strip is made (until #44). The master has no solo
 // and no output. Solo, record arm (rec) and output are read from the strip's
 // record in Assemblage, by its name (5b).
+// Step 6 (piece 2) adds the master's hardware outputs (outputs: [1, 2], as
+// mapouts numbers them) and its limiter (limiter: 1 or 0), read the same way.
 // Step 4 (PR 1) adds what a track preset needs beside these: input (what
 // feeds a track, by Ndef key: [\block1]) and sends (by bus, never by send
 // slot: (bus1: (level: -12, lag: 0.5, mod: (...)))), read the same way.
@@ -19,7 +21,7 @@
 
 	// the keys of a strip unit that are values (refreshed when read), and
 	// those that are its structure (kept up to date by syncStrips)
-	*stripValueKeys { ^[\trim, \volume, \mute, \pan, \lags, \mods, \solo, \rec, \output, \input, \sends] }
+	*stripValueKeys { ^[\trim, \volume, \mute, \pan, \lags, \mods, \solo, \rec, \output, \input, \sends, \outputs, \limiter] }
 	*stripStructureKeys { ^[\kind, \channels, \space] }
 
 	// the strips of the running mixer, by name
@@ -77,6 +79,11 @@
 			unit[\output] = if(out == \master, { \master }, { \none });
 		});
 		unit[\rec] = az.stripAt(name, \rec) ? 0;
+		//the master's hardware outputs (mapouts) and its limiter (step 6, piece 2)
+		if(name == \master, {
+			this.readMasterOutputs(az) !? {|outputs| unit[\outputs] = outputs };
+			unit[\limiter] = this.readLimiter;
+		});
 		^unit
 	}
 
