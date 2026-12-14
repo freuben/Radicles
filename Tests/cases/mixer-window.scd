@@ -246,3 +246,34 @@
 	snapshot: false,
 	gui: true
 );
+
+// 5b piece 4 (Federico, 11 Dec 2026): a preset or session load sets solo and
+// record arm on the strips' records and tells, as the commands do; the
+// window's S and R buttons follow without the window being rebuilt (the
+// buttons are the same ones). Set here as a load sets them.
+~radTest.("gui-strip-load-shows",
+	setup: ["start 2 1", "mix"],
+	code: {
+		var az = Radicles.aZ;
+		1.wait;
+		~radLoadButtons = [~radStripButton.(\track1, \solo), ~radStripButton.(\track2, \rec)];
+		az.restoreSoloStates([1, 0, 0, 0]);
+		az.recStates = [0, 1, 0, 1];
+		1.wait;
+		~radLoadShown = ~radStripShown.();
+		~radLoadSame = [~radStripButton.(\track1, \solo), ~radStripButton.(\track2, \rec)]
+			.collect{|button, i| button.notNil and: { button === ~radLoadButtons[i] } };
+	},
+	check: {
+		var az = Radicles.aZ;
+		case
+		{ az.soloStates != [1, 0, 0, 0] or: { az.recStates != [0, 1, 0, 1] } } {
+			"the engine has solo " ++ az.soloStates.cs ++ ", rec " ++ az.recStates.cs }
+		{ ~radLoadSame != [true, true] } { "the window was rebuilt, or has no buttons: " ++ ~radLoadSame.cs }
+		{ ~radLoadShown[1] != [1, 0, 0, nil] or: { ~radLoadShown[2] != [0, 1, 0, 1] } } {
+			"the window shows solo " ++ ~radLoadShown[1].cs ++ ", rec " ++ ~radLoadShown[2].cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);

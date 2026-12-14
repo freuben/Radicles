@@ -715,7 +715,7 @@
 			};
 		});
 		if(this.getBusInLabels.notNil, {
-			busSettings = [busArr, busArr.flop[0].collect({|item|
+			busSettings = [this.busArr, this.busArr.flop[0].collect({|item|
 				//not rampN: the time of a send's last move is not a setting
 				if(item.notNil, {Ndef(item).controlKeysValues.clump(2).reject{|pair|
 					"^ramp[0-9]+$".matchRegexp(pair[0].asString) }.flatten(1)}); });];
