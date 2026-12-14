@@ -563,7 +563,7 @@
 		addFunc, newArr, hasMod2, hasModFunc;
 		addFunc = {arg presetArr;
 			presetArr[1].do{|item, index|
-				//not 'ramp' (or a send's rampN): the time of the last move is not a setting
+				//not 'ramp' (or a send's ramp<Sender>): the time of the last move is not a setting
 				item[1].reject{|it| "^ramp[0-9]*$".matchRegexp(it[0].asString) or: {
 					it[0].asString.endsWith("Ramp") and: { Assemblage.timeControl(item[1].collect(_[0]), it[0]) } } }.do{|it|
 					if(it[1].isNumber.not, {

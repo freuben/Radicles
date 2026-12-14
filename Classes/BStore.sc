@@ -1,4 +1,6 @@
 BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\audio;
+	// the Play folder each sound file was read from: [type, format, name] -> folder (step 6 piece 2)
+	classvar <readFolders;
 	classvar <>samplerFormat=\audio, <>diskStart=0, <>diskBufSize=1, <>cueCount=1, <>allocCount=1;
 	classvar userCounts;
 
@@ -84,6 +86,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 						boolean = this.store(\bstore, type, format, settings);
 						if(boolean, {
 							stores = stores.add(buf);
+							readFolders = (readFolders ?? { Dictionary.new }).put([type, format, settings], folder ? playFolder);
 						});
 					});
 					function.(buf);
@@ -141,6 +144,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 							boolean = this.store(\bstore, type, format, settings);
 							if(boolean, {
 								stores = stores.add(buf);
+								readFolders = (readFolders ?? { Dictionary.new }).put([type, format, settings], folder ? playFolder);
 							});
 						});
 						function.(buf);

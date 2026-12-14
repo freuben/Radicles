@@ -12,6 +12,9 @@ RadUnit {
 	// block loads that are running: tag -> (routine:, restore:) (step 2, PR 4)
 	classvar blockMorphs;
 	classvar trackMorphs; // strip name -> a running tload, see RadUnitTrackMorph.sc
+	// the global parts (RadUnitGlobals.sc): the libraries folder's libraries,
+	// listed once ([libPath, names]); the call window as last read on AppClock
+	classvar libraryList, lastCallWindow;
 
 	// seconds from asking where a block plays to its new copy starting
 	// (blkload), on top of the server's latency (Ndefs send their messages
