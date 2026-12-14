@@ -155,6 +155,23 @@
 	teardown: { ~radMissClean.() }
 );
 
+// no presets of the performer's, but a library's: said first, then what the
+// library's presets need (not a plain all-clear)
+~radTest.("missing-only-libraries",
+	code: {
+		~radMissMake.([
+			["RadiclesFiles/SoundFiles/IR/hall1.wav", "x"],
+			["RadiclesLibs/LibA/Settings/Presets/units/chain/room.scd",
+				"(format: 1, type: 'chain', chain: (fx: (1: (kind: 'filter', def: 'convrev1', args: (), data: (ir: 'hall1')))))"],
+			["RadiclesLibs/LibA/Settings/Presets/units/chain/hall.scd",
+				"(format: 1, type: 'chain', chain: (fx: (1: (kind: 'filter', def: 'convrev1', args: (), data: (ir: 'hall2')))))"]
+		]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
 // a presets folder with no preset in it (only a folder and a file that is
 // not a preset): nothing was checked, not an all-clear
 ~radTest.("missing-empty-presets",

@@ -1,0 +1,8 @@
+>> <code>
+== radpost ==
+// missing: no presets found in RadiclesFiles/Settings/Presets. Only the libraries' presets were checked.
+// missing: 1 file that presets need is not on this Mac
+//   SoundFiles/IR/hall2.wav   chain preset hall (LibA)
+== radpostcont ==
+(none)
+
