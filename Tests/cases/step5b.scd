@@ -584,3 +584,39 @@
 	},
 	snapshot: false, docCheck: false
 );
+
+// ---- A preset load tells the sends once (review of piece 5) ----
+// The load takes every send off, then makes the preset's sends and sets
+// their levels. It tells once per strip after taking them off, and once per
+// strip after the levels are set (it told once per send, and before the
+// levels: the window was rebuilt mid-load and its knobs showed the levels
+// the sends were made with).
+~radTest.("a-load-tells-the-sends-once",
+	setup: ["start 2 2", "snd t 1 1 1 -6", "snd t 1 2 2 -9", "snd t 2 1 1 -12"],
+	code: {
+		var az = Radicles.aZ, events = List.new, before = Radicles.postCapture, listener;
+		az.writeTracksPreset('radtest_5b5'); 1.wait;
+		Radicles.cW.callFunc("snd t 1 1 1 -20"); 1.wait;
+		listener = {|obj, what, name, key| if(what == \strip and: { key == \sends }, { events.add([\told, name]) }) };
+		az.addDependant(listener);
+		Radicles.postCapture = {|str, channel, source| events.add([\posted, str]); before.value(str, channel, source) };
+		az.loadTracksPreset('radtest_5b5');
+		~rad5bQuiet.(3);
+		Radicles.postCapture = before;
+		az.removeDependant(listener);
+		~rad5bEvents = events.asArray;
+	},
+	check: {
+		var told = ~rad5bEvents.select{|e| e[0] == \told }.collect(_[1]);
+		var lastTold = ~rad5bEvents.indexOf(~rad5bEvents.reverse.detect{|e| e[0] == \told });
+		var lastLevel = ~rad5bEvents.indexOf(~rad5bEvents.reverse.detect{|e| e[0] == \posted and: { e[1].beginsWith("Ndef('busIn") } and: { e[1].contains(".set(") } });
+		case
+		{ [\track1, \track2].any{|name| told.count{|t| t == name } != 2 } or: { told.size != 4 } } { "told: " ++ told.cs }
+		{ lastLevel.isNil or: { lastTold.isNil } or: { lastTold < lastLevel } } {
+			"told before the levels were set: " ++ ~rad5bEvents.cs }
+		{ Ndef(\busIn1).get(\vol1) != -6 } { "track 1's send level: " ++ Ndef(\busIn1).get(\vol1).cs }
+		{ true }
+	},
+	teardown: { try { PresetFile.remove(\tracks, 'radtest_5b5', false, path: 0, post: false) } },
+	snapshot: false
+);
