@@ -1,6 +1,6 @@
 >> <code>
 == radpost ==
-// missing: nothing. Every file the presets need is on this Mac.
+// missing: no presets found in RadiclesFiles/Settings/Presets. Nothing was checked.
 == radpostcont ==
 (none)
 

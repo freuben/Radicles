@@ -12,9 +12,10 @@
 // said, that no code was posted and that nothing on disk changed.
 
 // a made-up parent folder holding RadiclesFiles and RadiclesLibs, with the
-// given files: [relative path, contents]; answers the parent
-~radMissMake = {|entries|
-	var parent = Platform.defaultTempDir +/+ ("radtest_missing_" ++ 1e8.rand.asInteger);
+// given files: [relative path, contents]; answers the parent. prefix: the
+// start of the parent's name (one with a space in it, for that test)
+~radMissMake = {|entries, prefix = "radtest_missing_"|
+	var parent = Platform.defaultTempDir +/+ (prefix ++ 1e8.rand.asInteger);
 	~radMissParent = parent;
 	entries.do{|entry|
 		var path = parent +/+ entry[0];
@@ -138,6 +139,78 @@
 ~radTest.("missing-no-presets",
 	code: {
 		~radMissMake.([["RadiclesFiles/SoundFiles/Play/0/drums1.wav", "x"]]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+// no RadiclesFiles folder at all: nothing was checked, not an all-clear
+~radTest.("missing-no-files-folder",
+	code: {
+		~radMissMake.([["RadiclesLibs/LibA/Files/readme.txt", "x"]]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+// a presets folder with no preset in it (only a folder and a file that is
+// not a preset): nothing was checked, not an all-clear
+~radTest.("missing-empty-presets",
+	code: {
+		~radMissMake.([
+			["RadiclesFiles/SoundFiles/Play/0/drums1.wav", "x"],
+			["RadiclesFiles/Settings/Presets/units/block/loop/notes.txt", "x"]
+		]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+// a block that plays with PV_PlayBuf (looppv) reads its sound file from
+// Play/scpv/<folder>, as the engine does (BStore.getDirPath): one there,
+// one only in Play/0 (so missing where the block looks)
+~radTest.("missing-scpv",
+	code: {
+		~radMissMake.([
+			["RadiclesFiles/SoundFiles/Play/scpv/0/drums2.wav", "x"],
+			["RadiclesFiles/SoundFiles/Play/0/drums3.wav", "x"],
+			["RadiclesFiles/Settings/Presets/units/block/looppv/there.scd",
+				~radMissUnit.("block", "looppv", ", buffer: (play: 'drums2', folder: 0)")],
+			["RadiclesFiles/Settings/Presets/units/track/pv.scd",
+				"(format: 1, type: 'track', track: (from: 'track', volume: 0," ++
+				" source: [ (kind: 'block', def: 'looppv', args: (), buffer: (play: 'drums3', folder: 0)) ]))"]
+		]);
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+// the folders' path has a space in it
+~radTest.("missing-space-in-path",
+	code: {
+		~radMissMake.(~radMissPresent ++ [
+			["RadiclesFiles/Settings/Presets/units/block/loop/cold.scd",
+				~radMissUnit.("block", "loop", ", buffer: (play: 'drums9', folder: 0)")],
+			["RadiclesLibs/Lib A/Settings/Presets/units/block/loop/libwarm.scd",
+				~radMissUnit.("block", "loop", ", buffer: (play: 'libdrum', folder: 1)")]
+		], "radtest_missing_ with space ");
+		~radMissRun.();
+	},
+	check: { ~radMissCheck.() },
+	teardown: { ~radMissClean.() }
+);
+
+// an empty preset file names no file, but is not skipped: it could not be
+// read, so it is said
+~radTest.("missing-empty-preset-file",
+	code: {
+		~radMissMake.(~radMissPresent ++ [
+			["RadiclesFiles/Settings/Presets/units/block/loop/blank.scd", ""]
+		]);
 		~radMissRun.();
 	},
 	check: { ~radMissCheck.() },

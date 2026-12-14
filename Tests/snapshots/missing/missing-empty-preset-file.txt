@@ -1,0 +1,8 @@
+>> <code>
+== radpost ==
+// missing: nothing, in the presets that could be read.
+// missing: 1 preset file could not be read, so the files it names are not checked
+//   RadiclesFiles/Settings/Presets/units/block/loop/blank.scd
+== radpostcont ==
+(none)
+
