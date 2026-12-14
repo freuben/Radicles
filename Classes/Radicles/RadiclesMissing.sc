@@ -170,7 +170,7 @@
 
 	// what missing says when the performer's presets folder holds no preset:
 	// shown is that folder as shown; libraries: whether a library's presets
-	// were checked (the wording is not yet agreed: it is here only)
+	// were checked (wording agreed by Federico, 14 Dec 2026)
 	*prMissingNoPresets {arg shown, libraries = false;
 		^"missing: no presets found in " ++ shown ++ ". "
 		++ if(libraries, { "Only the libraries' presets were checked." }, { "Nothing was checked." })
