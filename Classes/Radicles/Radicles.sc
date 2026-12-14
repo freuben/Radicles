@@ -5,7 +5,7 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	<>colorTrack, <>colorBus, <>colorMaster, <>colorTextField, <>cW, <aZ, <excludeLibs,
 	<>filesPath, <>soundFilePath, <>postWindow, <>postWindowCont, <>oscCodeCont=true, <>beatsFuncArr, traceFunc, <>liveBlockArr, <>modelNum=0, <>codeTime=0, <>codeDev=0, heldFades,
 	<>waitLimit = 10, <>problemCapture, lastProgress,
-	<serverAway = false, serverBack = false, syncWaits, syncResp;
+	<serverAway = false, serverBack = false, syncWaits, syncResp, gitAnswer;
 	/*	<>numOutputs = 16, <>numInputs = 16, <>numBuffers = 512, <>numBuses = 1024,
 	<>numControlBuses=16384, <>memorySize=409600, <>sampleRate=41000, */
 
@@ -56,10 +56,163 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		this.synthDefsPn;
 		this.raveFunc;
 		MIDIIn.connectAll;
+		this.postVersion;
 	}
 
+	// ---- the startup line (design note "One Mac, two versions") ----
+	// Which version runs, from which folder:
+	//   Radicles v0.6.0 (stable) · <folder>                       at a release tag
+	//   Radicles dev (v0.6.0 + 12 changes, a1b2c3d) · <folder>    otherwise
+	// with " · edited" when tracked code in the folder is changed and not
+	// committed. Git is asked once (when the call window opens, or at the
+	// first call) and the answer kept: a commit made while Radicles runs
+	// shows at the next start.
+
+	// the first line, for the folder Radicles was compiled from
 	*version {
-		"Version 0.6.0".postln;
+		^this.versionLine(this.versionInfo, this.compiledFolder)
+	}
+
+	*compiledFolder {
+		^mainPath ?? { Radicles.filenameSymbol.asString.dirname.dirname.dirname }
+	}
+
+	// git's answers for the compiled folder (see askGit); asked again only
+	// with refresh. Asked in a routine of its own, as radrun does, so a
+	// failure answers (failed: true) and never stops the caller (start).
+	*versionInfo {arg refresh = false;
+		var answer;
+		if(refresh or: { gitAnswer.isNil }, {
+			Routine { answer = try { this.askGit(this.compiledFolder) } { nil }; nil }.next;
+			gitAnswer = answer ?? { (failed: true) };
+		});
+		^gitAnswer
+	}
+
+	// posts the startup lines in the post window. It fails quietly, in a
+	// routine of its own: whatever goes wrong posts at most "Radicles
+	// (version unknown) · <folder>", and start carries on.
+	*postVersion {
+		var folder = this.compiledFolder, posted = false;
+		Routine {
+			try {
+				var info = this.versionInfo, files = filesPath, libs = libPath, folders, warning;
+				this.versionLine(info, folder).postln;
+				posted = true;
+				warning = this.versionWarning(info, folder);
+				warning !? { warning.postln };
+				// worked out again only when Radicles.new has not set them
+				if(files.isNil or: { libs.isNil }, {
+					folders = this.foldersFor(folder);
+					files = files ? folders[\filesPath];
+					libs = libs ? folders[\libPath];
+				});
+				this.foldersLine(files, libs).postln;
+			} { nil };
+			nil
+		}.next;
+		if(posted.not, { ("Radicles (version unknown) · " ++ folder.asString).postln });
+	}
+
+	// asks git, in one shell call, about the repository in folder (only
+	// when folder holds it, not a folder above it). Answers (failed: true),
+	// or (failed: false, commit:, branch: (nil when detached), exact: (the
+	// release tag on this commit, or nil), tag: (the release tag counted
+	// from, or nil when there is none), count: (commits since it), edited:).
+	// Release tags are v<number>... The tag counted from is the one on the
+	// commit, or else the newest release tag that does not already hold the
+	// commit. That is never older than the newest tag behind the commit (a
+	// tag behind it does not hold it), and it is found also when no tag is
+	// behind it (dev never merges master, where the tags are) or when an
+	// old one is (a merge of master into dev, then a later release).
+	*askGit {arg folder;
+		var out, got = (), cmd, some = {|str| (str ? "").size > 0 };
+		folder = folder.asString.withoutTrailingSlash;
+		if(File.exists(folder +/+ ".git").not, { ^(failed: true) });
+		cmd = "cd " ++ folder.shellQuote ++ " 2>/dev/null && { "
+		++ "echo \"commit=$(git rev-parse --short HEAD 2>/dev/null)\"; "
+		++ "echo \"branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)\"; "
+		++ "t=$(git tag -l 'v[0-9]*' --points-at HEAD --sort=-v:refname 2>/dev/null | head -n 1); "
+		++ "echo \"exact=$t\"; "
+		++ "[ -z \"$t\" ] && t=$(git tag -l 'v[0-9]*' --no-contains HEAD --sort=-v:refname 2>/dev/null | head -n 1); "
+		++ "echo \"tag=$t\"; "
+		++ "[ -n \"$t\" ] && echo \"count=$(git rev-list --count \"$t\"..HEAD 2>/dev/null)\"; "
+		++ "echo \"edited=$(git --no-optional-locks status --porcelain --untracked-files=no 2>/dev/null | head -n 1)\"; }";
+		out = cmd.unixCmdGetStdOut;
+		(out ? "").split($\n).do{|line|
+			var i = line.indexOf($=);
+			if(i.notNil, { got[line.keep(i).asSymbol] = line.drop(i + 1) });
+		};
+		if(some.(got[\commit]).not, { ^(failed: true) });
+		^(
+			failed: false,
+			commit: got[\commit],
+			branch: if(some.(got[\branch]) and: { got[\branch] != "HEAD" }, { got[\branch] }),
+			exact: if(some.(got[\exact]), { got[\exact] }),
+			tag: if(some.(got[\tag]), { got[\tag] }),
+			count: got[\count] !? {|c| c.asInteger },
+			edited: some.(got[\edited])
+		)
+	}
+
+	// the first line, from git's answers (askGit) for folder; home is
+	// shortened to ~ (the user's home when not given)
+	*versionLine {arg info, folder, home;
+		var line, where = this.shortFolder(folder, home), changes;
+		info = info ? (failed: true);
+		if(info[\failed] != false, { ^"Radicles (version unknown) · " ++ where });
+		line = if(info[\exact].notNil, {
+			"Radicles " ++ info[\exact] ++ " (stable)"
+		}, {
+			changes = info[\tag] !? {|tag|
+				tag ++ " + " ++ info[\count] ++ (info[\count] == 1).if(" change", " changes") ++ ", "
+			};
+			"Radicles " ++ (info[\branch] ? "dev") ++ " (" ++ (changes ? "") ++ info[\commit] ++ ")"
+		});
+		line = line ++ " · " ++ where;
+		if(info[\edited] == true, { line = line ++ " · edited" });
+		^line
+	}
+
+	// the warning line for a folder under RadiclesStable that is not
+	// exactly at a release tag; nil otherwise
+	*versionWarning {arg info, folder;
+		var stable = folder.asString.split($/).includesEqual("RadiclesStable");
+		^if(stable and: { info.notNil } and: { info[\failed] == false } and: { info[\exact].isNil }, {
+			"// !! the stable folder is not at a release tag"
+		})
+	}
+
+	// the call window's title: "Radicles v0.6.0" at a release tag, "Radicles
+	// dev" otherwise, "Radicles" when git could not be asked
+	*versionTitle {arg info;
+		info = info ? (failed: true);
+		^case
+		{ info[\failed] != false } { "Radicles" }
+		{ info[\exact].notNil } { "Radicles " ++ info[\exact] }
+		{ "Radicles dev" }
+	}
+
+	// the second line: "files: …/X/RadiclesFiles · libraries: …/Y/RadiclesLibs"
+	*foldersLine {arg files, libs;
+		^"files: " ++ this.shortTail(files) ++ " · libraries: " ++ this.shortTail(libs)
+	}
+
+	// a folder with the home folder shortened to ~
+	*shortFolder {arg path, home;
+		path = path.asString.withoutTrailingSlash;
+		home = (home ?? { Platform.userHomeDir }).asString.withoutTrailingSlash;
+		^if(home.size > 0 and: { path == home or: { path.beginsWith(home ++ "/") } }, {
+			"~" ++ path.drop(home.size)
+		}, { path })
+	}
+
+	// a folder as its last two names: "…/RadiclesStable/RadiclesFiles"
+	*shortTail {arg path;
+		var names;
+		path = path.asString.withoutTrailingSlash;
+		names = path.split($/).reject{|n| n.isEmpty };
+		^if(names.size > 2, { "…/" ++ names.keep(-2).join("/") }, { path })
 	}
 
 	// ---- fade (design note "Time in Radicles", 19 Nov 2026) ----
@@ -709,7 +862,8 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	}
 
 	*callWindow {arg name;
-		name ?? {name = "Radicles";};
+		// the title names the version (asked from git here, once per start)
+		name ?? {name = this.versionTitle(this.versionInfo(true))};
 		cW = CallWindow.window(name, Window.win4TopRight, postBool: true);
 		this.selLibs(["Main"]);
 

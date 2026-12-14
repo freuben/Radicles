@@ -23,13 +23,20 @@
 	}
 
 	// the names in one kind of library file, for every library, Main first:
-	// [[lib, Set[names]], ...]. folder: "SynthFiles" or "DataFiles"
+	// [[lib, Set[names]], ...]. folder: "SynthFiles" or "DataFiles". The
+	// units (SynthFiles) are asked of ModFile, so a unit kept as a unit file
+	// (Files/<Type>/) is found as well as one in the old library files
 	*prLibraryNames {|folder, file|
 		^(["Main"] ++ this.libraries).collect{|lib|
 			var path = this.libraryFilesPath(lib) +/+ folder +/+ file, names = Set[];
-			if(File.exists(path), {
-				(try { path.load } { nil }) !? {|arr|
-					if(arr.isArray, { arr.do{|pair| if(pair.isArray and: { pair.notEmpty }, { names.add(pair[0].asSymbol) }) } }) };
+			if(folder == "SynthFiles", {
+				//the library's folder (the one holding Files)
+				names = ModFile.libUnitNames(this.libraryFilesPath(lib).dirname, file.splitext[0]).asSet;
+			}, {
+				if(File.exists(path), {
+					(try { path.load } { nil }) !? {|arr|
+						if(arr.isArray, { arr.do{|pair| if(pair.isArray and: { pair.notEmpty }, { names.add(pair[0].asSymbol) }) } }) };
+				});
 			});
 			[lib, names]
 		}

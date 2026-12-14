@@ -8,6 +8,10 @@ name: Tests
 on:
   pull_request:
     branches: [dev, master]
+    # a pull request that changes only documents runs no tests (decided 11 Dec 2026)
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
     inputs:
       case:
