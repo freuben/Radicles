@@ -296,7 +296,7 @@
 	code: {
 		var az = Radicles.aZ, posted = List.new, before = Radicles.postCapture;
 		~rad5bMods = 2.collect{
-			Radicles.cW.callFunc("sndset t 1 1 sin"); ~rad5bQuiet.(1);
+			Radicles.cW.callFunc("sndset t 1 1 sin"); ~rad5bQuiet.(3);
 			az.findSndModNdef(\track, 1, 1).cs };
 		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
 		Radicles.cW.callFunc("t rm 1"); ~rad5bQuiet.(2);
