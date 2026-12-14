@@ -415,8 +415,7 @@
 			"block 3 is not listed as playing: " ++ Block.liveBlocks.cs }
 		{ true }
 	},
-	snapshot: false,
-	known: "5b piece 6: the start uses block 3's old place, now block 4's"
+	snapshot: false
 );
 
 // The same with no wait at all: block 1 is removed in the moment after the
