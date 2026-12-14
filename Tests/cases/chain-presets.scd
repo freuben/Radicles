@@ -95,9 +95,11 @@
 );
 
 // saving over one of your own asks; with no window to ask in it is refused
+// (noWindow: that path on any machine, windows or not)
 ~radTest.("chain-save-exists",
 	setup: ["start 2", "fx t 1 pch", "cssave t 1 radtest_chain6", "fx t 1 1 dl1"],
 	cmds: ["cssave t 1 radtest_chain6"],
+	noWindow: true,
 	check: {
 		(RadUnit.readChainPreset('radtest_chain6')[\fx][1][\def] == \pch) or: { "replaced" }
 	},
