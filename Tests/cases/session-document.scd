@@ -193,7 +193,7 @@
 		{ line != ("Radicles " ++ made[\radicles] ++ " · /nowhere") and: {
 			line != ("Radicles " ++ made[\radicles] ++ " · /nowhere · edited") } } {
 			"radicles: " ++ made[\radicles].cs ++ ", startup line: " ++ line }
-		{ made[\radicles].contains("/") } { "a path: " ++ made[\radicles] }
+		{ made[\radicles].contains(Platform.userHomeDir) or: { made[\radicles].contains("nowhere") } } { "a folder: " ++ made[\radicles] }
 		{ made[\sampleRate].isNumber.not or: { made[\sampleRate] != Server.default.sampleRate } } { "sampleRate: " ++ made[\sampleRate].cs }
 		{ made[\outputs] != Server.default.options.numOutputBusChannels } { "outputs: " ++ made[\outputs].cs }
 		{ true }

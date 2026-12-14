@@ -61,16 +61,26 @@
 		^made
 	}
 
+	// the version as the startup line says it ("v0.7.0 (stable)", "dev (v0.7.0
+	// + 3 changes, 1a2b3c4)"), without the folder (the repository is public)
 	*versionName {
-		var info = Radicles.versionInfo;
-		if(info.isNil or: { info[\failed] != false }, { ^"unknown" });
-		^info[\exact] ?? { (info[\branch] ? "dev") ++ " (" ++ info[\commit] ++ ")" }
+		var line = Radicles.versionLine(Radicles.versionInfo, ""), cut = line.find(" · ");
+		if(cut.notNil, { line = line.keep(cut) });
+		^line.replace("Radicles ", "")
 	}
 
 	// the libraries selected (imp), Main first, the others by name
+	// (without Radicles.new, which sets the colours again, and without reading
+	// the libraries folder at every read: the folder's libraries are listed
+	// once for each libPath and kept)
 	*readLibraries {
-		var libs = this.selectedLibraries.collect(_.asString);
-		^libs.select{|lib| lib == "Main" } ++ libs.reject{|lib| lib == "Main" }.sort
+		var excluded = Radicles.excludeLibs ? [], path = Radicles.libPath, others;
+		if(libraryList.isNil or: { libraryList[0] != path }, {
+			others = (path !? { PathName(path).folders } ? [])
+			.collect(_.folderName).reject{|name| name.beginsWith(".") or: { name == "Main" } }.sort;
+			libraryList = [path, others];
+		});
+		^(["Main"] ++ libraryList[1]).reject{|lib| excluded.includesEqual(lib) }
 	}
 
 	// bpm and whether the clock was made (clock). Read from the clock when
@@ -90,8 +100,9 @@
 	// type, format and settings
 	*readBuffers {
 		^(BStore.bstoreIDs ? []).collect{|id|
+			//(a sound file's folder: the one it was read from, not the one in use)
 			var form = if(id.isArray and: { [\play, \cue, \alloc].includes(id[0]) }, {
-				Block.bufferForm(id) });
+				Block.bufferForm(id, BStore.readFolders !? {|folders| folders[id] }) });
 			if(form.isKindOf(Dictionary), { form }, {
 				(type: id[0], format: this.plain(id[1]), settings: this.plain(id[2])) })
 		}
@@ -129,9 +140,13 @@
 		^record
 	}
 
-	// the call window's text, and whether the mixer window is open
+	// the call window's text, and whether the mixer window is open. Asking
+	// the windows is only allowed in the GUI's thread (AppClock, or code run
+	// from the IDE); anywhere else the answer is the last one read there, or
+	// nothing yet (callWindow: ())
 	*readCallWindow {|az|
 		var part = (), text, win;
+		if(this.canAskWindows.not, { ^(lastCallWindow ? ()).copy });
 		az = az ? Radicles.aZ;
 		text = Radicles.cW !? { Radicles.cW.text };
 		//(as save reads it: in the cloud's build without Qt the text view is
@@ -140,7 +155,14 @@
 		win = az !? { az.mixerWin };
 		part[\mixer] = win.notNil and: { win.respondsTo(\isClosed).not or: { win.isClosed.not } }
 			and: { win.visible == true };
+		lastCallWindow = part.copy;
 		^part
+	}
+
+	// true in the GUI's thread: code run from the IDE (not in a routine), or
+	// a routine on AppClock
+	*canAskWindows {
+		^thisThread.isKindOf(Routine).not or: { thisThread.clock === AppClock }
 	}
 
 	// the master's hardware outputs (mapouts), numbered from 1: [1, 2] is
