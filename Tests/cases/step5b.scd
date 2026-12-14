@@ -480,7 +480,8 @@
 	code: {
 		var made = false, before = Radicles.postCapture, t0;
 		Radicles.postCapture = {|str, channel, source|
-			if(str.asString.contains("Ndef.ar('block5'"), { made = true });
+			//(its fade time posted: its record is put after one more sync)
+			if(str.asString.contains("Ndef('block5').fadeTime"), { made = true });
 			before.value(str, channel, source) };
 		Block.play(5, \sine);
 		t0 = Main.elapsedTime;
