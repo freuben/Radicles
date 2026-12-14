@@ -2,5 +2,5 @@
 == radpost ==
 (none)
 == radpostcont ==
-Ndef('busIn1').set('vol1', -inf, 'ramp1', 2);
+Ndef('busIn1').set('volTrack1', -inf, 'rampTrack1', 2);
 

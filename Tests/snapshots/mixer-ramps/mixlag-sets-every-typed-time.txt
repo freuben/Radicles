@@ -19,7 +19,7 @@ Ndef('spaceBus1').set('panLag', 2);
 Ndef('master').set('lagTime', 2);
 Ndef('inMaster').set('lagTime', 2);
 Ndef('spaceMaster').set('panLag', 2);
-Ndef('busIn1').set('lag1', 2);
+Ndef('busIn1').set('lagTrack1', 2);
 == radpostcont ==
 (none)
 
@@ -63,6 +63,6 @@ Ndef('track1').set('lagTime', 3);
 Ndef('track2').set('lagTime', 3);
 Ndef('bus1').set('lagTime', 3);
 Ndef('master').set('lagTime', 3);
-Ndef('busIn1').set('lag1', 3);
+Ndef('busIn1').set('lagTrack1', 3);
 Ndef('track1').set('volume', -6, 'ramp', 3);
 

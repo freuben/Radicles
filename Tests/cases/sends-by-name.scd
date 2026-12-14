@@ -184,11 +184,14 @@
 	setup: [["load radtest_sbn_session run", 15]],
 	check: {
 		var old = ~radSbnCheckOld.(), hids = (HIDMap.hidInfoArr ? []).select{|item| item[0] == Ndef(\busIn1) };
+		~radSbnLoaded = true;
 		case
 		{ old != true } { old }
 		{ hids.size != 1 or: { hids[0][1] != \volTrack2 } } { "the controller on the send: " ++ hids.collect(_.keep(2)).cs }
 		{ true }
 	},
-	teardown: { try { PresetFile.remove(\radicles, 'radtest_sbn_session', false, path: 0, post: false) } },
+	//(teardown also runs before setup: the session is removed only after the check)
+	teardown: { if(~radSbnLoaded == true, {
+		try { PresetFile.remove(\radicles, 'radtest_sbn_session', false, path: 0, post: false) } }) },
 	snapshot: false
 );
