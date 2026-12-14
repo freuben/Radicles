@@ -250,3 +250,11 @@ grid or free, and how that is typed.
 - An APlane on a track or a bus listens after its effects and fader, as built; on an input (`in1`) it listens to `SoundIn` directly.
 - Time (question 4): see "Time: inside and outside the grid" above; to be thought through.
 - The other questions: as recommended.
+
+## Federico tried it, 14 Dec 2026
+
+- **The planes window:** he pictured a graph of lines moving in time (a sliding window) rather than sliders. Keep the sliders as well: two views, sliders and line graphs. For the GUI work of step 8.
+- **DPlane:** `dpl 1 midi tune` works. The "Try this" list was wrong about a rest before the tune loops: the prototype's tune has no rest (`writeTune` writes sixteen notes back to back), so a rest in a MIDI file has not been heard yet.
+- **DPlane with another file:** `dpl 1 midi toccata` said `no notes to play in toccata`. The file in this folder is not a MIDI file: it is 305 bytes of a web page (a download that returned a page instead of the file). The message should say so ("not a MIDI file") rather than "no notes"; to do if planes are rebuilt. Still to try: a real multi-voice MIDI file (the prototype keeps one note at a time, the last of notes that start together).
+- **APlane `pch`:** right on both `track2` and `in1`.
+- **GPlane:** works.
