@@ -43,10 +43,12 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 			^(dir ++ fileName);
 		}, {
 			// a library in the new layout keeps this type's units as unit
-			// files (Files/<Type>/), or has no old files of units at all
+			// files (Files/<Type>/), or has no old files of units at all and
+			// the type is one there is (a mistyped type is said, as before)
 			if(ModFile.unitKind(file) and: {
 				File.exists(thisPath +/+ "Files" +/+ classString)
-				or: { File.exists(thisPath +/+ "Files" +/+ "SynthDefFiles").not } }, {
+				or: { File.exists(thisPath +/+ "Files" +/+ "SynthDefFiles").not
+					and: { ModFile.unitTypes.includes(class.asString.toLower.asSymbol) } } }, {
 				^nil
 			});
 			"Class not found".radwarn;
