@@ -26,7 +26,8 @@
 // the Buffer a block plays, from its live entry (nil when it plays none)
 ~radBlockBuf = {|num|
 	var entry = Block.record(num) !? {|rec| rec[\live] };
-	entry !? {|e| e[2] } !? {|id| BStore.buffByID(id) }
+	//(looked up without BStore.buffByID, which fails on empty lists)
+	entry !? {|e| e[2] } !? {|id| (BStore.bstoreIDs ? []).indexOfEqual(id) !? {|i| BStore.bstores[i] } }
 };
 
 // true, or what is wrong with the buffer block `num` plays: it is in the

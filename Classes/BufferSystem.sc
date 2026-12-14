@@ -2,34 +2,80 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	<tags, countTag=0, <bufAlloc, <>defaultPath,
 	<>postWin, countCue=0,  <>bufcount=0;
 
-	*bufferCount {
-		if(bufcount < server.options.numBuffers, {
-			bufcount = bufcount + 1;
-		}, {
+	// the server started again (after a crash, or a reboot): the buffers it
+	// held are gone, so the lists forget them (a sound file is read again
+	// when it is played, instead of "File already allocated" handing back a
+	// buffer that is not there), and it is said (step 6, piece 3; C8)
+	*initClass {
+		Class.initClassTree(ServerBoot);
+		ServerBoot.add(this);
+	}
+
+	*doOnServerBoot {arg srv;
+		var names, recs;
+		if(srv === (server ? Server.default), {
+			names = (tags ? []).collect(_.asString);
+			bufferArray = nil;
+			globVarArray = nil;
+			tags = nil;
 			bufcount = 0;
+			BStore.prForget;
+			recs = Block.prForgetBuffers;
+			if(names.notEmpty or: { recs > 0 }, {
+				Radicles.say("the server started again: the buffers it held are gone"
+					++ if(names.notEmpty, { " (" ++ names.join(", ") ++ ")" }, { "" })
+					++ "; a sound file is read again when it is played"
+					++ if(recs > 0, { "; the record buffers (@) are gone too: @ makes them again" }, { "" }));
+			});
 		});
 	}
 
+	// the next buffer number: counting up from the last one taken, the first
+	// that is free in the server's allocator, which then holds it (a buffer
+	// of one's own, Buffer.alloc, can never be given it); past the last
+	// number it goes on from the first. nil (and said) when none is free.
+	// The posted code keeps its form: ~buffer3 = Buffer.read(s, ..., bufnum: 3)
+	*bufferCount {
+		var alloc = server.bufferAllocator, first, last, range, num;
+		first = alloc.pos;
+		last = alloc.addrOffset + alloc.size - 1;
+		range = last - first + 1;
+		if(bufcount < first or: { bufcount > last }, { bufcount = first });
+		range.do{|i|
+			var candidate;
+			if(num.isNil, {
+				candidate = first + ((bufcount - first + i) % range);
+				if(alloc.reserve(candidate, 1, false).notNil, { num = candidate });
+			});
+		};
+		if(num.isNil, {
+			Radicles.problem("no free buffer number on the server (" ++ range ++ " in use)");
+		}, {
+			bufcount = if(num >= last, { first }, { num + 1 });
+		});
+		^num
+	}
+
 	*read {arg pathName, function, channels;
-		var buffer, globVar;
+		var buffer, globVar, num;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
-					globVar = "~buffer" ++ bufcount;
+					num = this.bufferCount;
+					globVar = "~buffer" ++ num;
 					globVarArray = globVarArray.add(globVar);
 					if(channels.isNil, {
 						(globVar ++ " = " ++ "Buffer.read(s, " ++ pathName.cs ++
-							", bufnum: " ++ bufcount ++ ");").radcode;
+							", bufnum: " ++ num ++ ");").radcode;
 					}, {
 						(globVar ++ " = " ++ "Buffer.readChannel(s, " ++ pathName.cs ++
-							", bufnum: " ++ bufcount ++ ", channels: " ++ channels ++ ");")
+							", bufnum: " ++ num ++ ", channels: " ++ channels ++ ");")
 						.radcode;
 					});
 					buffer = globVar.interpret;
 					bufferArray = bufferArray.add(buffer);
-					this.bufferCount;
 					if(channels.isNil, {
 						tags = tags.add(this.pathToTag(pathName));
 					}, {
@@ -45,31 +91,31 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	}
 
 	*readAll {arg pathArr, function, channelsArr;
-		var buffer, returnArray, globVar;
+		var buffer, returnArray, globVar, num;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
 					pathArr.do{|item, index|
-						globVar = "~buffer" ++ bufcount;
+						num = this.bufferCount;
+						globVar = "~buffer" ++ num;
 						globVarArray = globVarArray.add(globVar);
 						if(channelsArr.isNil, {
 							(globVar ++ " = " ++ "Buffer.read(s, " ++ item.cs ++
-								", bufnum: " ++ bufcount ++ ");").radcode;
+								", bufnum: " ++ num ++ ");").radcode;
 						}, {
 							if(channelsArr[index].isNil, {
 								(globVar ++ " = " ++ "Buffer.read(s, " ++ item.cs ++
-									", bufnum: " ++ bufcount ++ ");").radcode;
+									", bufnum: " ++ num ++ ");").radcode;
 							}, {
 								(globVar ++ " = " ++ "Buffer.readChannel(s, " ++ item.cs ++
-									", bufnum: " ++ bufcount ++ ", channels: " ++
+									", bufnum: " ++ num ++ ", channels: " ++
 									channelsArr[index] ++ ");").radcode;
 							});
 						});
 						buffer = globVar.interpret;
 						bufferArray = bufferArray.add(buffer);
-						this.bufferCount;
 						if(channelsArr.isNil, {
 							tags = tags.add(this.pathToTag(item));
 						}, {
@@ -148,7 +194,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	}
 
 	*alloc {arg numFrames, numChannels, function;
-		var buffer, globVar;
+		var buffer, globVar, num;
 		this.new;
 		numFrames ?? {numFrames = 44100};
 		numChannels ?? {numChannels = 1};
@@ -156,13 +202,13 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
-					globVar = "~buffer" ++ bufcount;
+					num = this.bufferCount;
+					globVar = "~buffer" ++ num;
 					globVarArray = globVarArray.add(globVar);
 					(globVar ++ " = " ++ "Buffer.alloc(s, " ++ numFrames ++ ", " ++
-						numChannels ++ ", bufnum: " ++ bufcount ++ ");").radcode;
+						numChannels ++ ", bufnum: " ++ num ++ ");").radcode;
 					buffer = globVar.interpret;
 					bufferArray = bufferArray.add(buffer);
-					this.bufferCount;
 					tags = tags.add( ("alloc" ++ countTag).asSymbol );
 					countTag = countTag + 1;
 					Radicles.sync(server);
@@ -176,7 +222,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	}
 
 	*allocAll {arg argArr, function;
-		var buffer, returnArr, globVar;
+		var buffer, returnArr, globVar, num;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
@@ -185,13 +231,13 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					argArr.do{|item|
 						item[0] ?? {item[0] = 44100};
 						item[1] ?? {item[1] = 1};
-						globVar = "~buffer" ++ bufcount;
+						num = this.bufferCount;
+						globVar = "~buffer" ++ num;
 						globVarArray = globVarArray.add(globVar);
 						(globVar ++ " = " ++ "Buffer.alloc(s, " ++ item[0] ++ ", " ++
-							item[1] ++ ", bufnum: " ++ bufcount ++ ");").radcode;
+							item[1] ++ ", bufnum: " ++ num ++ ");").radcode;
 						buffer = globVar.interpret;
 						bufferArray = bufferArray.add(buffer);
-						this.bufferCount;
 						tags = tags.add( ("alloc" ++ countTag).asSymbol );
 						countTag = countTag + 1;
 						returnArr = returnArr.add(buffer);
@@ -207,7 +253,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	}
 
 	*cue {arg pathName, startFrame=0, bufSize=1, function;
-		var buffer, chanNum, cueSize, globVar;
+		var buffer, chanNum, cueSize, globVar, num;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
@@ -215,14 +261,14 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					bufAlloc = true;
 					chanNum = this.fileNumChannels(pathName);
 					cueSize = 32768*bufSize;
-					globVar = "~buffer" ++ bufcount;
+					num = this.bufferCount;
+					globVar = "~buffer" ++ num;
 					globVarArray = globVarArray.add(globVar);
 					(globVar ++ " = " ++ "Buffer.cueSoundFileBuf(s, " ++ pathName.cs ++
 						", " ++ startFrame ++ ", " ++ chanNum ++  ", " ++ cueSize ++
-						", bufnum: " ++ bufcount ++ ");").radcode;
+						", bufnum: " ++ num ++ ");").radcode;
 					buffer = globVar.interpret;
 					bufferArray = bufferArray.add(buffer);
-					this.bufferCount;
 					tags = tags.add(("disk" ++ countCue ++ "_" ++
 						this.pathToTag(pathName)).asSymbol);
 					countCue = countCue + 1;
@@ -236,7 +282,7 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 
 	*cueAll {arg arr, function;
 		//arr: [ [path1, [startFrame1, bufSize1], [path2, [startFrame2, bufSize2]...]
-		var buffer, returnArray, file, chanNum, newArr, globVar, cueSize;
+		var buffer, returnArray, file, chanNum, newArr, globVar, cueSize, num;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
@@ -250,14 +296,14 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 							newArr = [0,1];
 						});
 						cueSize = 32768*newArr[1];
-						globVar = "~buffer" ++ bufcount;
+						num = this.bufferCount;
+						globVar = "~buffer" ++ num;
 						globVarArray = globVarArray.add(globVar);
 						(globVar ++ " = " ++ "Buffer.cueSoundFileBuf(s, " ++ item[0].cs ++
 							", " ++ newArr[0] ++ ", " ++ chanNum ++  ", " ++ cueSize ++
-							", bufnum: " ++ bufcount ++ ");").radcode;
+							", bufnum: " ++ num ++ ");").radcode;
 						buffer = globVar.interpret;
 						bufferArray = bufferArray.add(buffer);
-						this.bufferCount;
 						tags = tags.add(("disk" ++ countCue ++ "_" ++
 							this.pathToTag(item[0])).asSymbol);
 						countCue = countCue + 1;

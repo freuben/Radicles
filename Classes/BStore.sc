@@ -1,5 +1,57 @@
 BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\audio;
 	classvar <>samplerFormat=\audio, <>diskStart=0, <>diskBufSize=1, <>cueCount=1, <>allocCount=1;
+	classvar userCounts;
+
+	// Users of a buffer (step 6, piece 3; C8): each block start that takes a
+	// buffer holds it, and lets it go when it is cancelled, stopped or
+	// replaced. The last to let go frees it, at once and in the same moment
+	// it is taken off the lists, so no start can be handed a buffer that is
+	// being freed. Counted by the Buffer itself: after a server restart a
+	// buffer of the same file is another one, and letting go of the old one
+	// does nothing. Buffers no block holds (record buffers, effects' buffers)
+	// are freed as before, by what owns them.
+	*users {arg buf;
+		^if(buf.isNil or: { userCounts.isNil }, { 0 }, { userCounts[buf] ? 0 })
+	}
+
+	*hold {arg buf;
+		if(buf.notNil, {
+			userCounts = userCounts ?? { IdentityDictionary.new };
+			userCounts[buf] = (userCounts[buf] ? 0) + 1;
+		});
+	}
+
+	// free: false when a block is removed or cleared: it stops counting, but
+	// the buffer stays until another user lets it go (as before)
+	*letGo {arg buf, free = true;
+		var count;
+		if(buf.notNil and: { userCounts.notNil } and: { userCounts[buf].notNil }, {
+			count = userCounts[buf] - 1;
+			if(count > 0, { userCounts[buf] = count }, {
+				userCounts.removeAt(buf);
+				if(free, { this.prFree(buf) });
+			});
+		});
+	}
+
+	// off the lists and freed (the posted code as before: ~buffer0.free;
+	// ~buffer0 = nil;), if Radicles still holds it
+	*prFree {arg buf;
+		var storeIndex, bufIndex;
+		storeIndex = (stores ? []).indexOf(buf);
+		if(storeIndex.notNil and: { storeIDs[storeIndex][0] == \bstore }, { this.removeAt(storeIndex) });
+		bufIndex = (BufferSystem.bufferArray ? []).indexOf(buf);
+		if(bufIndex.notNil, { BufferSystem.freeAt(bufIndex) });
+	}
+
+	// the server started again: its buffers are gone (BufferSystem)
+	*prForget {
+		var keep = (storeIDs ? []).collect{|id| id[0] != \bstore };
+		stores = (stores ? []).select{|item, i| keep[i] };
+		storeIDs = (storeIDs ? []).select{|item, i| keep[i] };
+		if(stores.isEmpty, { stores = nil; storeIDs = nil });
+		userCounts = nil;
+	}
 
 	// folder: the Play folder to read a sound file from, when it is not the
 	// one in use (a load carries its own: 5a, part 4)
