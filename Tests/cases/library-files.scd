@@ -846,3 +846,25 @@
 	},
 	snapshot: false
 );
+
+// a mistyped type on Main is said: since Main became unit files (piece 6) it
+// has no Files/SynthDefFiles, and the readers answered nil without the
+// "Class not found" warning they gave before (decided 14 Dec 2026)
+~radTest.("main-mistyped-type-warns",
+	code: { Radicles.selLibs(["Main"]) },
+	check: {
+		var excl = Radicles.excludeLibs, problems = [];
+		[
+			["SynthFile", { SynthFile.read(\blockk, \sine, excl) }],
+			["SpecFile", { SpecFile.read(\blockk, \sine, false, excl) }],
+			["DescriptionFile", { DescriptionFile.read(\blockk, \sine, false, excl) }]
+		].do{|entry|
+			~radSaid = [];
+			entry[1].value;
+			if(~radSaid.any{|said| said.contains("Class not found") }.not, {
+				problems = problems.add(entry[0] ++ " said " ++ ~radSaid.cs) });
+		};
+		if(problems.isEmpty, { true }, { problems.join("; ") })
+	},
+	snapshot: false
+);
