@@ -260,7 +260,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 		var blockFunc, rec, ndefCS, blockFuncString,
 		storeType, dataString, cond, bufferArr, bufferID, bufInfo, bstoreSize, bufStrings, bufLoaded, bufWait,
 		pattArr, extraPattCount, bufIndex, bufString, bufIDs, extraArgsBool, thisExcludeLibs,
-		startKey, ticket, cancelStart, held, finished = false, takeBuf, prevEntry;
+		startKey, ticket, cancelStart, held, finished = false, takeBuf, prevEntry, letGoAll, run;
 		// names as symbols, as the call window passes them: a String block
 		// name found no definition (nothing played), and a String buffer was
 		// taken for an array of buffers (one per letter)
@@ -286,15 +286,19 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 				// a start cancelled while loading lets go of what it loaded (it
 				// is freed unless another block holds it), leaves the Ndef alone
 				// and says so
-				cancelStart = {
-					("// " ++ startKey ++ ": " ++ blockName ++ " " ++ (buffer ? "")
-						++ " cancelled while loading").radcode;
+				letGoAll = {
 					finished = true;
 					held.do{|buf| BStore.letGo(buf) };
 					held.clear;
+				};
+				cancelStart = {
+					("// " ++ startKey ++ ": " ++ blockName ++ " " ++ (buffer ? "")
+						++ " cancelled while loading").radcode;
+					letGoAll.value;
 					action.();
 				};
-				{ Radicles.guard("starting block " ++ block, action, {
+				//(a start that fails lets go of what it took, too)
+				{ Radicles.guard("starting block " ++ block, { letGoAll.value; action.() }, {
 					rec[\cond] = Condition(false);
 					if((blockName == 'pattern').not, {
 						thisExcludeLibs = excludeLibs;
@@ -363,10 +367,14 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 										//for multiple wavetables with consecutive buffer allocation:
 										if(data.notNil, {
 											/*"if this is a wavetable then alloc consecutive buffers".postln;*/
+											//numbers in a row, held for this set (step 6, piece 3)
+											run = BufferSystem.reserveRun(bufferID.size);
+											if(run.notNil, { bstoreSize = run }, {
 											if(BStore.bstores.notNil, {
 												bstoreSize = BStore.bstores.collect({|item| item.bufnum}).maxItem+1;
 											}, {
 												bstoreSize = 0;
+											});
 											});
 											bufferID = bufferID.collect({|item, index| item = [item[0], item[1], item[2]
 												++ [1, bstoreSize+index] ] });
@@ -403,6 +411,8 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 											});
 										}, folder);
 										Radicles.await(cond, "loading the block's buffers");
+										//(numbers of the run not used go back)
+										BufferSystem.releaseRun(run, bufferID.size);
 										Radicles.sync(server);
 										/*nodeTime.wait;*/
 										/*"this buffer array that need to be allocated".postln;*/
@@ -519,9 +529,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 								if(aZ.notNil, { aZ.updateSourceWin(startKey); aZ.refreshSourceSlots });
 							});
 							//(a start that put nothing in lets go of what it took)
-							finished = true;
-							held.do{|buf| BStore.letGo(buf) };
-							held.clear;
+							letGoAll.value;
 							action.();
 						}, { cancelStart.value });
 					});

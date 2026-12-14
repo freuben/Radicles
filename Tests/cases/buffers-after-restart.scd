@@ -264,3 +264,119 @@
 		{ true }
 	},
 	snapshot: false);
+
+// 7. The record buffers (@) after a restart: emptied (and said), and @
+// makes one again, which the server holds.
+~radTest.("restart-record-buffers",
+	setup: ["start 2", ["@ 1", 2]],
+	code: {
+		~radRestartProblem = ~radKillAndBoot.();
+		~radRecAtBoot = (Block.recbuffers ? []).size;
+		Radicles.cW.callFunc("@ 1");
+		3.wait;
+	},
+	check: {
+		var recs = Block.recbuffers ? [], buf;
+		buf = recs.first !? {|id| (BStore.bstoreIDs ? []).indexOfEqual(id) !? {|i| BStore.bstores[i] } };
+		case
+		{ ~radRestartProblem.notNil } { ~radRestartProblem }
+		{ ~radRecAtBoot != 0 } { "the record buffers still named " ++ ~radRecAtBoot ++ " after the boot" }
+		{ recs.size != 1 } { "@ 1 after the restart: " ++ recs.size ++ " record buffers, not 1" }
+		{ buf.isNil } { "@1 names no buffer Radicles holds: " ++ recs.cs }
+		{ ~radBufFrames.(buf.bufnum) <= 0 } { "the server has no buffer " ++ buf.bufnum ++ " for @1" }
+		{ true }
+	},
+	serverMayExit: true,
+	snapshot: false,
+	timeout: 120);
+
+// 8. A block removed while it plays: its buffer is not freed (as before;
+// pinned here: removing a block stops it counting as a user, nothing more).
+~radTest.("blk-rm-keeps-its-buffer",
+	setup: ["start 2", ["lp 1 drums1", 3]],
+	code: {
+		~radRmBuf = ~radBlockBuf.(1);
+		Radicles.cW.callFunc("blk rm 1");
+		3.wait;
+	},
+	check: {
+		case
+		{ ~radRmBuf.isNil } { "block1 played no buffer before blk rm" }
+		{ (BufferSystem.bufferArray ? []).includes(~radRmBuf).not } { "blk rm 1 freed the buffer block1 played" }
+		{ ~radBufFrames.(~radRmBuf.bufnum) <= 0 } { "the server no longer has buffer " ++ ~radRmBuf.bufnum }
+		{ true }
+	},
+	snapshot: false);
+
+// 9. A sound file still loading when the server is killed and booted again:
+// what it was loading is dropped (not put in the lists), and the file plays
+// afterwards with nothing said about a store that "already exists".
+~radTest.("restart-while-loading",
+	setup: ["start 2"],
+	code: {
+		Radicles.cW.callFunc("lp 1 drums1");
+		0.05.wait;
+		~radRestartProblem = ~radKillAndBoot.();
+		//(the load's wait for the dead server runs out: the time limit)
+		20.wait;
+		~radStale = (BStore.bstores ? []).reject{|buf| (BufferSystem.bufferArray ? []).includes(buf) };
+		~radSaidBefore = ~radSaid.size;
+		Radicles.cW.callFunc("lp 1 drums1");
+		4.wait;
+	},
+	check: {
+		var ok, said = ~radSaid.copyToEnd(~radSaidBefore ? 0);
+		case
+		{ ~radRestartProblem.notNil } { ~radRestartProblem }
+		{ ~radStale.notEmpty } { "BStore names buffers that are not in BufferSystem after the boot: " ++ ~radStale.cs }
+		{ said.any{|line| line.contains("already exists") } } { "said: " ++ said.cs }
+		{ (ok = ~radBlockBufOK.(1, "lp 1 drums1 after the restart")) != true } { ok }
+		{ true }
+	},
+	serverMayExit: true,
+	snapshot: false,
+	timeout: 150);
+
+// 10. An effect with buffers (a convolution reverb) removed after a restart
+// returns at once: its buffers were forgotten at boot, and a buffer that is
+// not there is done at once (before, each one waited the whole time limit).
+// The impulse response is a short one the test writes and removes.
+~radIRTestPath = { Radicles.filesPath +/+ "SoundFiles/IR/radtest_ir.wav" };
+~radTest.("restart-remove-convrev",
+	setup: ["start 2"],
+	code: {
+		var file, t0, cond = Condition(false);
+		File.mkdir(PathName(~radIRTestPath.()).pathOnly);
+		file = SoundFile.new.headerFormat_("WAV").sampleFormat_("int16").numChannels_(1).sampleRate_(48000);
+		file.openWrite(~radIRTestPath.());
+		file.writeData(FloatArray.fill(2400, {|i| (1 - (i / 2400)).squared * 0.5.rand2 }));
+		file.close;
+		Radicles.aZ.filter(\track, 1, 1, \convrev1, data: [\convrev, \radtest_ir, 2048],
+			action: { cond.test = true; cond.signal });
+		Radicles.await(cond, "the test's reverb");
+		2.wait;
+		~radConvBufs = (Radicles.aZ.filterBuff ? []).size;
+		~radRestartProblem = ~radKillAndBoot.();
+		~radFilterBuffAtBoot = (Radicles.aZ.filterBuff ? []).size;
+		t0 = Main.elapsedTime;
+		~radRemoved = nil;
+		Radicles.aZ.removeBufFromFilter(\filterTrack_1_1, { ~radRemoved = Main.elapsedTime - t0 }, 0);
+		while({ ~radRemoved.isNil and: { (Main.elapsedTime - t0) < 25 } }, { 0.1.wait });
+		~radBStoreRemoved = nil;
+		t0 = Main.elapsedTime;
+		BStore.remove(\alloc, \radtestNotThere, [1], { ~radBStoreRemoved = Main.elapsedTime - t0 });
+		while({ ~radBStoreRemoved.isNil and: { (Main.elapsedTime - t0) < 25 } }, { 0.1.wait });
+	},
+	check: {
+		case
+		{ ~radConvBufs != 1 } { "the reverb was not made with its buffers (filterBuff: " ++ ~radConvBufs ++ ")" }
+		{ ~radRestartProblem.notNil } { ~radRestartProblem }
+		{ ~radFilterBuffAtBoot != 0 } { "the effects' buffer list still named " ++ ~radFilterBuffAtBoot ++ " after the boot" }
+		{ ~radRemoved.isNil or: { ~radRemoved > 3 } } { "removing the reverb's buffers took " ++ (~radRemoved ? "more than 25") ++ " s" }
+		{ ~radBStoreRemoved.isNil or: { ~radBStoreRemoved > 1 } } { "BStore.remove of a buffer not there took " ++ (~radBStoreRemoved ? "more than 25") ++ " s" }
+		{ true }
+	},
+	teardown: { if(File.exists(~radIRTestPath.()), { File.delete(~radIRTestPath.()) }) },
+	serverMayExit: true,
+	snapshot: false,
+	timeout: 150);

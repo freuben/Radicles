@@ -177,6 +177,14 @@
 
 	// fade: the time the removed effect fades out over (its own fade time;
 	// the session's when not given)
+	// the server started again (BufferSystem): the effects' buffers and the
+	// recorder's are gone; removing an effect then waits for nothing
+	// (step 6, piece 3)
+	prForgetBuffers {
+		filterBuff = nil;
+		recBStoreArr = nil;
+	}
+
 	removeBufFromFilter {arg thisSlot, actionBuf, fade;
 		var cond, bufArrInd;
 		cond = Condition(false);

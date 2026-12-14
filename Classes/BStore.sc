@@ -83,7 +83,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			filesInFolder = PathName(path).files.collect{|item| item.fileNameWithoutExtension.asSymbol;};
 			if(filesInFolder.includes(settings), {
 				typeStore = this.addPlay(settings, path, {|buf|
-					if(typeStore.notNil, {
+					if(typeStore.notNil and: { buf.notNil }, {
 						boolean = this.store(\bstore, type, format, settings);
 						if(boolean, {
 							stores = stores.add(buf);
@@ -100,7 +100,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 		}
 		{type == \sampler} {
 			typeStore = this.addSampler(settings, path, {|buf|
-				if(typeStore.notNil, {
+				if(typeStore.notNil and: { buf.notNil }, {
 					boolean = this.store(\bstore, type, format, settings);
 					if(boolean, {
 						stores = stores.add(buf);
@@ -119,7 +119,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					typeStore.bufnum).radshow;
 			}, {
 				typeStore = this.addAlloc(path, function: {|buf|
-					if(typeStore.notNil, {
+					if(typeStore.notNil and: { buf.notNil }, {
 						boolean = this.store(\bstore, type, format, path);
 						if(boolean, {
 							stores = stores.add(buf);
@@ -141,7 +141,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 						typeStore.bufnum).radshow;
 				}, {
 					typeStore = this.addCue(settings, path, function: {|buf|
-						if(typeStore.notNil, {
+						if(typeStore.notNil and: { buf.notNil }, {
 							boolean = this.store(\bstore, type, format, settings);
 							if(boolean, {
 								stores = stores.add(buf);
@@ -160,7 +160,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			/*filesInFolder = PathName(path).files.collect{|item| item.fileNameWithoutExtension.asSymbol};
 			if(filesInFolder.includes(settings), {*/
 				typeStore = this.addIR(settings, path, {|buf|
-					if(typeStore.notNil, {
+					if(typeStore.notNil and: { buf.notNil }, {
 						boolean = this.store(\bstore, type, format, settings);
 						if(boolean, {
 							stores = stores.add(buf);
@@ -224,20 +224,22 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 		var bstoreIDs, bstoreIndex, bstores, thisBStore, freeBufArr, cond;
 		{
 			cond = Condition(false);
-			bstoreIDs = this.bstoreIDs;
-			bstores = this.bstores;
+			//(every path calls action: a buffer that is not there, forgotten
+			//when the server started again, is done at once: step 6, piece 3)
+			bstoreIDs = this.bstoreIDs ? [];
+			bstores = this.bstores ? [];
 			if(type == \alloc, {
-				bstoreIndex = bstoreIDs.flop[1].indexOfEqual(format);
+				bstoreIndex = if(bstoreIDs.isEmpty, { nil }, { bstoreIDs.flop[1].indexOfEqual(format) });
 			}, {
 				bstoreIndex = bstoreIDs.indexOfEqual([type, format, settings]);
 			});
-			if(bstoreIndex.notNil, {
+			if(bstoreIndex.isNil, { action.() }, {
 				thisBStore = bstores[bstoreIndex];
 				case
 				{ [\play, \alloc, \cue, \ir].includes(type)} {
-					BufferSystem.freeAt(BufferSystem.bufferArray.indexOf(thisBStore), {
-						cond.test = true; cond.signal;
-					});
+					(BufferSystem.bufferArray ? []).indexOf(thisBStore) !? {|index|
+						BufferSystem.freeAt(index, { cond.test = true; cond.signal });
+					} ?? { cond.test = true };
 					this.removeAt(bstoreIndex);
 					Radicles.await(cond, "freeing a buffer");
 					action.();
@@ -255,6 +257,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					Radicles.await(cond, "freeing buffers");
 					action.();
 				}
+				{ action.() };
 			});
 		}.radfork;
 	}
