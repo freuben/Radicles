@@ -53,6 +53,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 		storeIDs = (storeIDs ? []).select{|item, i| keep[i] };
 		if(stores.isEmpty, { stores = nil; storeIDs = nil });
 		userCounts = nil;
+		readFolders = nil;
 	}
 
 	// folder: the Play folder to read a sound file from, when it is not the
