@@ -80,6 +80,23 @@
 	snapshot: false
 );
 
+// a sound file keeps the Play folder it was read from: after `pl 1` the
+// file read from folder 0 still says folder 0 (fix from the review)
+~radTest.("global-buffers-folder",
+	setup: ["start 2", ["lp 1 marilyn1", 3]],
+	cmds: ["pl 1"],
+	check: {
+		var buffers = ~radSdDoc.().at(\buffers) ? [], file;
+		file = buffers.detect{|b| b.isKindOf(Dictionary) and: { b[\play] == \marilyn1 } };
+		case
+		{ BStore.playFolder != 1 } { "pl 1 did not change the Play folder: " ++ BStore.playFolder }
+		{ file.isNil } { "no sound file marilyn1: " ++ buffers.cs }
+		{ file[\folder] != 0 } { "marilyn1 read from folder 0 says folder " ++ file[\folder].cs }
+		{ true }
+	},
+	snapshot: false
+);
+
 // controllers: a fader mapped to a MIDI controller, by what it drives;
 // a line that triggers a command
 ~radTest.("global-controllers",
@@ -98,30 +115,45 @@
 	snapshot: false
 );
 
-// record settings: the record inputs
+// record settings: the record inputs, none at the start; dirinrec sets them
 ~radTest.("global-record",
 	setup: ["start 2 1"],
-	cmds: ["dirinrec [1]"],
+	code: {
+		~radSdBefore = ~radSdDoc.().at(\record);
+		Radicles.cW.callFunc("dirinrec [1]"); 1.wait;
+		~radSdAfter = ~radSdDoc.().at(\record);
+	},
 	check: {
-		var record = ~radSdDoc.().at(\record), inputs = Radicles.aZ.recInputArr;
 		case
-		{ inputs.isNil } { "dirinrec set no record inputs" }
-		{ record.isNil or: { record[\inputs] != inputs } } { "record: " ++ record.cs ++ ", the mixer's: " ++ inputs.cs }
+		{ ~radSdBefore != () } { "record before dirinrec: " ++ ~radSdBefore.cs }
+		{ ~radSdAfter != (inputs: ["Inputs 1-2"]) } { "record after dirinrec [1]: " ++ ~radSdAfter.cs }
 		{ true }
 	},
 	snapshot: false
 );
 
-// the master's hardware outputs (mapouts) and its limiter
+// the master's hardware outputs (mapouts)
 ~radTest.("global-master-outputs",
 	setup: ["start 2"],
 	cmds: [["mapouts [2,1]", 2]],
 	check: {
-		var master = ~radSdDoc.().at(\master) ? (), limiter = if(Ndef(\spaceMaster).objects[1].notNil, { 1 }, { 0 });
-		case
-		{ master[\outputs] != [2, 1] } { "master outputs: " ++ master[\outputs].cs }
-		{ master[\limiter] != limiter } { "master limiter: " ++ master[\limiter].cs ++ ", spaceMaster: " ++ limiter }
-		{ true }
+		var outputs = ~radSdDoc.().at([\master, \outputs]);
+		(outputs == [2, 1]) or: { "master outputs: " ++ outputs.cs }
+	},
+	snapshot: false
+);
+
+// the master's limiter: on at the start; off once taken away (no command
+// does that: code)
+~radTest.("global-master-limiter",
+	setup: ["start 2"],
+	code: {
+		~radSdBefore = ~radSdDoc.().at([\master, \limiter]);
+		Ndef('spaceMaster')[1] = nil; 1.wait;
+		~radSdAfter = ~radSdDoc.().at([\master, \limiter]);
+	},
+	check: {
+		([~radSdBefore, ~radSdAfter] == [1, 0]) or: { "limiter before, after: " ++ [~radSdBefore, ~radSdAfter].cs }
 	},
 	snapshot: false
 );
@@ -150,18 +182,61 @@
 	snapshot: false
 );
 
-// made with: for the check after load, not applied
+// made with: for the check after load, not applied. The version is the
+// startup line's, without the folder
 ~radTest.("global-made",
 	setup: ["start 2"],
 	check: {
-		var made = ~radSdDoc.().at(\made);
+		var made = ~radSdDoc.().at(\made) ? (), line = Radicles.versionLine(Radicles.versionInfo, "/nowhere");
 		case
-		{ made.isNil } { "no made" }
-		{ made[\radicles].isString.not } { "radicles: " ++ made[\radicles].cs }
-		{ made[\sampleRate] != Server.default.sampleRate } { "sampleRate: " ++ made[\sampleRate].cs }
+		{ made[\radicles].isString.not or: { made[\radicles].isEmpty } } { "radicles: " ++ made[\radicles].cs }
+		{ line != ("Radicles " ++ made[\radicles] ++ " · /nowhere") and: {
+			line != ("Radicles " ++ made[\radicles] ++ " · /nowhere · edited") } } {
+			"radicles: " ++ made[\radicles].cs ++ ", startup line: " ++ line }
+		{ made[\radicles].contains("/") } { "a path: " ++ made[\radicles] }
+		{ made[\sampleRate].isNumber.not or: { made[\sampleRate] != Server.default.sampleRate } } { "sampleRate: " ++ made[\sampleRate].cs }
 		{ made[\outputs] != Server.default.options.numOutputBusChannels } { "outputs: " ++ made[\outputs].cs }
 		{ true }
 	},
+	snapshot: false
+);
+
+// the call window read outside the GUI's thread: no window is asked (that
+// is only allowed on AppClock); the answer is the last one read there
+~radTest.("global-call-window-off-appclock",
+	setup: ["start 2"],
+	code: {
+		Radicles.cW.text.string = "first";
+		~radSdDoc.();
+		Radicles.cW.text.string = "second";
+		~radSdOff = nil;
+		Routine {
+			try { ~radSdOff = RadUnit.fromSystem.at(\callWindow) } {|e| ~radSdOff = e.errorString };
+		}.play(SystemClock);
+		1.wait;
+	},
+	check: {
+		case
+		{ ~radSdOff.isKindOf(Dictionary).not } { "read off AppClock: " ++ ~radSdOff.cs }
+		{ ~radSdOff[\text] != "first" } { "text read off AppClock: " ++ ~radSdOff[\text].cs }
+		{ ~radSdDoc.().at([\callWindow, \text]) != "second" } { "text read on AppClock: " ++ ~radSdDoc.().at([\callWindow, \text]).cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// whether the mixer window is open (windows: on the Mac)
+~radTest.("global-mixer-window",
+	setup: ["start 2"],
+	code: {
+		~radSdSeen = [~radSdDoc.().at([\callWindow, \mixer])];
+		Radicles.cW.callFunc("mix"); 2.wait;
+		~radSdSeen = ~radSdSeen.add(~radSdDoc.().at([\callWindow, \mixer]));
+		Radicles.cW.callFunc("nomix"); 2.wait;
+		~radSdSeen = ~radSdSeen.add(~radSdDoc.().at([\callWindow, \mixer]));
+	},
+	check: { (~radSdSeen == [false, true, false]) or: { "mixer window closed, open, closed: " ++ ~radSdSeen.cs } },
+	gui: true,
 	snapshot: false
 );
 
