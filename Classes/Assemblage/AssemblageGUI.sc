@@ -369,6 +369,9 @@
 				};
 				sendsMenuArr = sendsMenuArr.add(sendsMenu);
 				sendsKnobArr = sendsKnobArr.add(sendsKnobs);
+				//(by the strip's name too, as its buttons: the window tests read them)
+				stripViews[stripName][\sendMenus] = sendsMenu;
+				stripViews[stripName][\sendKnobs] = sendsKnobs;
 			}, {
 				sends.do{|sendInd|
 					var smenu;
@@ -838,7 +841,9 @@
 				sendsMenuArr.do{|menus, index|
 					var name = menuNames[index], buses;
 					buses = (labels !? { labels.detect{|item| item[0] == name } } !? {|item| item[1] }) ? [];
-					if(buses.size >= menus.size, { full = true });
+					//(only for menus still open: a call queued by a window that
+					//has since been rebuilt must not rebuild it again)
+					if(buses.size >= menus.size and: { menus.every{|menu| menu.isClosed.not } }, { full = true });
 					menus.do{|menu, ind|
 						var bus = buses[ind], knob = sendsKnobArr[index][ind], str, value;
 						if(menu.isClosed.not and: { knob.isClosed.not }, {
@@ -875,7 +880,7 @@
 		sendsMenuArr.do{|item, index|
 			item.do{|it, ind|
 				it.srcAction = {arg menu;
-					var name, type, num, chosen, current, slot;
+					var name, type, num, chosen, current, slot, clear;
 					scrollPoint = mixerWin.visibleOrigin;
 					name = menuNames[index];
 					#type, num = name.asString.divNumStr;
@@ -883,33 +888,38 @@
 					chosen = menu.item;
 					//the send this menu shows (the strip's send in this slot)
 					current = busInSettings[index][ind];
-					if(([''] ++ mixTrackNames).includesEqual(chosen.asSymbol).not, {
-						//a bus that is not there yet: made first, then the send
+					//the send this menu showed goes, by its slot now (when another
+					//bus is chosen in its place, or none)
+					clear = {
+						if(current.notNil, {
+							slot = this.prSendBuses(name).indexOf(current.divNumStr[1]);
+							if(slot.notNil, { this.setSend(type, num, slot + 1, 0, dirMaster: nil) });
+						});
+					};
+					case
+					{ ([''] ++ mixTrackNames).includesEqual(chosen.asSymbol).not } {
+						//a bus that is not there yet: it takes this menu's send's
+						//place; the bus is made, then the send
+						clear.();
 						this.autoAddTrack(\bus, systemChanNum, action: {
 							{
-								this.setSend(type, num, ind+1, chosen.divNumStr[1]);
+								this.setSend(type, num, ind+1, chosen.divNumStr[1], dirMaster: nil);
 							}.defer;
 						});
-					}, {
-						case
-						{ chosen == (current ? "") } { showSends.() }
-						{ chosen != "" and: {
-							this.prSendAt(name, chosen.asSymbol).notNil
-							or: { this.outputSettings[index] == chosen.asSymbol } } } {
-							"This bus is already assigned to this track".radwarn;
-							showSends.();
-						}
-						{
-							//the send this menu showed goes, by its slot now
-							if(current.notNil, {
-								slot = this.prSendBuses(name).indexOf(current.divNumStr[1]);
-								if(slot.notNil, { this.setSend(type, num, slot + 1, 0, dirMaster: nil) });
-							});
-							if(chosen != "", {
-								this.setSend(type, num, ind+1, chosen.divNumStr[1], dirMaster: nil);
-							});
-						};
-					});
+					}
+					{ chosen == (current ? "") } { showSends.() }
+					{ chosen != "" and: {
+						this.prSendAt(name, chosen.asSymbol).notNil
+						or: { this.outputSettings[index] == chosen.asSymbol } } } {
+						"This bus is already assigned to this track".radwarn;
+						showSends.();
+					}
+					{
+						clear.();
+						if(chosen != "", {
+							this.setSend(type, num, ind+1, chosen.divNumStr[1], dirMaster: nil);
+						});
+					};
 				};
 			};
 		};

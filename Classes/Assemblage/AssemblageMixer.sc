@@ -505,8 +505,8 @@
 					}, funcThis);
 				});
 			}, {
-				//(a preset sets the level itself, after)
-				this.bus(trackNum, busNum, val, trackType, setVal: presetMode.not);
+				//(a preset sets the level itself, after, and then tells)
+				this.bus(trackNum, busNum, val, trackType, setVal: presetMode.not, tell: presetMode.not);
 			});
 			if(presetMode.not, {
 				case
