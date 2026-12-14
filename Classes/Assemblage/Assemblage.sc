@@ -1183,6 +1183,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					Radicles.sync(server);
 					levelCS.value.radcode;
 				});
+				//5b piece 5: the send is made or its level moved: tell (the
+				//mixer window shows the strip's sends again)
+				this.changed(\strip, trackKey, \sends);
 			});
 			action.();
 		}.radfork;
@@ -1259,6 +1262,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					this.input(spaceInSel, \bus, busNum);
 				});
 			});
+			//5b piece 5: the send is gone: tell
+			this.changed(\strip, trackKey, \sends);
 		}, {
 			"Bus not found".radwarn;
 		});

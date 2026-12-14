@@ -165,6 +165,22 @@
 		});
 	}
 
+	// a modulator taken off and cleared (ModMap.unmap, whatever called it:
+	// `unmod mod 1`, a loose modulator cleared): no strip's record keeps it,
+	// neither as a send's modulator nor in leftMods. A modulator made later
+	// can take its name (mod1 when none is left), and removing the strip
+	// cleared that one (review of piece 4).
+	prModGone {arg modNdef;
+		if(modNdef.notNil, {
+			(strips ? ()).keysValuesDo{|name, record|
+				(record[\sends] ? ()).do{|send|
+					if(send[\mod] === modNdef, { send[\mod] = nil; send.removeAt(\modSince) });
+				};
+				this.prLeftModForget(name, modNdef);
+			};
+		});
+	}
+
 	// no strip sends to this bus any more (the bus is gone)
 	prSendsForget {arg bus;
 		(strips ? ()).keysValuesDo{|name| this.prSendRemove(name, bus) };
@@ -456,16 +472,16 @@
 		^thisFunc;
 	}
 
+	// 5b piece 5: one path, window or no window. The engine makes, moves or
+	// clears the send itself; `bus` and `removeBus` tell what changed
+	// (changed(\strip, name, \sends)) and the mixer window shows it. The
+	// window's send menu calls this method as a command does.
+	// dirMaster: true (a send to a bus: the strip's output goes to the
+	// master if it was off), false (sndry: the output goes off), nil (the
+	// send menu: the output is left as it is, as the menu always did)
 	setSend {arg trackType=\track, trackNum=1, slotNum=1, busNum=1, val= -inf,
 		dirMaster=true, presetMode=false;
-		var trackIndex, funcThis, setThisVal;
-		if(busNum == 0, {
-			//clearing a send: remove its modulation first, if this send is modulated
-			//(the send in this slot now, found by its bus: 5b)
-			if(this.findSndModNdef(trackType, trackNum, slotNum).notNil, {
-				this.unmodSend(trackType, trackNum, slotNum, -inf);
-			});
-		});
+		var trackIndex, funcThis, slotBus;
 		//a send to a bus that does not exist (e.g. snd t 1 1 -6, where -6 is read
 		//as the bus number) used to throw an error and leave an Ndef 'inBus-6'
 		if(busNum != 0 and: { mixTrackNames.includes(("bus" ++ busNum).asSymbol).not }, {
@@ -474,52 +490,36 @@
 		});
 		trackIndex = mixTrackNames.indexOf((trackType.asString ++ trackNum).asSymbol);
 		if(trackIndex.notNil, {
-			funcThis = {arg setVal;
-				var slotBus;
-				if(busNum == 0, {
-					//clearing: remove the bus this send slot uses
-					slotBus = this.sendSlotBus(trackType, trackNum, slotNum);
-					if(slotBus.notNil, {
-						this.removeBus(trackNum, slotBus, trackType);
-					}, {
-						"No send in this slot".radwarn;
-					});
+			if(busNum == 0, {
+				//clearing: remove the bus this send slot uses
+				slotBus = this.sendSlotBus(trackType, trackNum, slotNum);
+				if(slotBus.isNil, {
+					"No send in this slot".radwarn;
 				}, {
-					/*"setVal ".post; setVal.postln;
-					"	this.bus ".post; [trackNum, busNum, val, trackType].postln;*/
-					this.bus(trackNum, busNum, val, trackType, setVal: setVal);
-				});
-			}; //track, bus, mix, type
-			if(presetMode.not, {setThisVal = true}, {setThisVal = false});
-			if(mixerWin.notNil, {
-				if(mixerWin.notClosed, {
-					if(presetMode.not, {
-						{
-							setBusIns.(trackIndex,(slotNum-1), busNum);
-							if(val != inf, {
-								if(busNum != 0, {
-									nodeTime.yield;
-									this.setSendKnob(trackType, trackNum, slotNum, val, busNum: busNum);
-								});
-							});
-						}.radfork(AppClock);
-					}, {funcThis.(setThisVal);});
-				}, {
-					funcThis.(setThisVal);
+					funcThis = { this.removeBus(trackNum, slotBus, trackType) };
+					//a modulated send: its modulation is taken off first, and the
+					//send only when that is done. Taken off later, its unmap set
+					//vol1 to -inf after another sender had moved up to vol1.
+					if(this.findSndModNdef(trackType, trackNum, slotNum).notNil, {
+						this.unmodSend(trackType, trackNum, slotNum, -inf, funcThis);
+					}, funcThis);
 				});
 			}, {
-				funcThis.(setThisVal);
+				//(a preset sets the level itself, after)
+				this.bus(trackNum, busNum, val, trackType, setVal: presetMode.not);
 			});
 			if(presetMode.not, {
-				if(dirMaster, {
+				case
+				{ dirMaster == true } {
 					if(this.outputSettings[trackIndex] == '', {
 						this.setTrackOut(trackType, trackNum, 1);
 					});
-				}, {
+				}
+				{ dirMaster == false } {
 					if(this.outputSettings[trackIndex] == 'master', {
 						this.setTrackOut(trackType, trackNum, 0);
 					});
-				});
+				};
 			});
 		}, {
 			"Track not found".radwarn;

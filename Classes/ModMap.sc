@@ -59,6 +59,9 @@ ModMap : Radicles {
 				value ?? {value = modNodes[index][3]};
 					(ndef.cs ++ ".xset(" ++ key.cs ++ ", " ++ value.cs ++ ");").radcode;
 				(modNodes[index][0].cs ++ ".clear(" ++ fadeTime.cs ++ ");").radcode;
+				//the mixer's strip records forget it (a send's modulator): with
+				//none left, the next one made takes the same name (5b)
+				Radicles.aZ !? {|az| az.prModGone(modNodes[index][0]) };
 				modNodes.removeAt(index);
 				modInfoArr.removeAt(index);
 		});

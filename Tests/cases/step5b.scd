@@ -344,7 +344,8 @@
 // ---- Possibly an older fault: a modulated send cleared, another sender moves up ----
 // Track 1 (vol1, modulated) and track 2 (vol2) send to bus 1. `snd t 1 1 0`
 // takes the modulator off in a routine of its own, after the send is gone
-// and track 2's level has moved to vol1: the late unmap may set vol1.
+// and track 2's level has moved to vol1: the late unmap set vol1 (found in
+// the review of piece 4). Since piece 5 the send goes once its modulator is off.
 ~radTest.("send-level-kept-when-a-modulated-send-before-it-is-cleared",
 	setup: ["start 2 1", "snd t 1 1 1 -6", "snd t 2 1 1 -9", "sndset t 1 1 sin"],
 	cmds: [["snd t 1 1 0", 3]],
@@ -355,8 +356,7 @@
 		{ mods.notEmpty } { "bus 1's input is still modulated: " ++ mods.collect{|m| m[0..2] }.cs }
 		{ true }
 	},
-	snapshot: false,
-	known: "found in the review of 5b piece 4 (11 Dec 2026): the late unmap sets vol1, now track 2's, to -inf; not fixed there"
+	snapshot: false
 );
 
 // ---- A load tells what it changed (Federico, 11 Dec 2026) ----
@@ -499,8 +499,7 @@
 		var found = ~rad5bSourceLines.({|code| code.contains("setBusIns.(") });
 		found.isEmpty or: { "the send menu worked outside AssemblageGUI.sc: " ++ found.join("; ") }
 	},
-	snapshot: false, docCheck: false,
-	known: "5b piece 5: setSend chooses in the window's send menu"
+	snapshot: false, docCheck: false
 );
 
 // ---- Piece 5: a send is made by the engine, window or no window ----

@@ -19,7 +19,8 @@
 		popupmenusize, mixInputLabels, trackInputSel, inputArray,
 		numBuses, thisInputLabel, busInLabels, maxBusIn, knobFunc, busInSettings,
 		guiFunc, fltMenuWindow, oldMixerWin, slotsSizeArr, sumWidth, spaceGap,
-		sumHeight, inKnob, gapHeight, peakMax, inKnobArr, inputMenuArr, soloButtonFunc, listener;
+		sumHeight, inKnob, gapHeight, peakMax, inKnobArr, inputMenuArr, soloButtonFunc, listener,
+		menuNames, showSends;
 
 		this.updateMixInfo; //update info
 
@@ -825,15 +826,41 @@
 			});
 		};
 
-		setBusIns = {arg trackInd=0, slotInd=0, busInNum=1;
-			var thisMenu, thisString;
-			thisMenu = sendsMenuArr[trackInd][slotInd];
-			if(busInNum == 0, {
-				thisString = "";
-			}, {
-				thisString = ("bus" ++ busInNum).asString;
+		//5b piece 5: the engine makes and clears the sends (setSend, window
+		//or no window) and tells (changed(\strip, name, \sends)); the menus
+		//and knobs are shown again from the strips' records, without their
+		//actions. A strip whose sends fill its menus: the window is rebuilt
+		//with one more, as it was when the last menu was chosen.
+		menuNames = mixTrackNames.copy;
+		showSends = {var labels, full = false;
+			if(mixerWin.notNil and: { mixerWin.isClosed.not }, {
+				labels = this.getBusInLabels;
+				sendsMenuArr.do{|menus, index|
+					var name = menuNames[index], buses;
+					buses = (labels !? { labels.detect{|item| item[0] == name } } !? {|item| item[1] }) ? [];
+					if(buses.size >= menus.size, { full = true });
+					menus.do{|menu, ind|
+						var bus = buses[ind], knob = sendsKnobArr[index][ind], str, value;
+						if(menu.isClosed.not and: { knob.isClosed.not }, {
+							if(bus.notNil, {
+								str = "bus" ++ bus.asString.divNumStr[1];
+								value = menu.items.indexOfEqual(str);
+								//(a bus the menu does not offer: the window is rebuilt)
+								if(value.isNil, { full = true });
+								if(menu.value != (value ? 0), { menu.value = value ? 0 });
+								busInSettings[index][ind] = str;
+								knobFunc.(knob, name, bus);
+							}, {
+								if(menu.value != 0, { menu.value = 0 });
+								busInSettings[index][ind] = nil;
+								knob.value = 0;
+								knob.action = {};
+							});
+						});
+					};
+				};
+				if(full, { this.refreshMixGUI });
 			});
-			thisMenu.valueAction = thisMenu.items.indexOfEqual(thisString);
 		};
 
 		setKnobIns = {arg trackInd=0, slotInd=0, value=0;
@@ -843,70 +870,45 @@
 			thisMenu.value = thisSpec.unmap(value);
 		};
 
+		//a choice in a send menu calls the engine as `snd` does, with the menu
+		//as source (5b piece 5); the strip's output is left as it is
 		sendsMenuArr.do{|item, index|
 			item.do{|it, ind|
 				it.srcAction = {arg menu;
-					var thisBusItem, thisTrackLabel, thisBusNum, busInBool1, busInBool2;
-
+					var name, type, num, chosen, current, slot;
 					scrollPoint = mixerWin.visibleOrigin;
-
-					thisBusNum = menu.item.divNumStr[1];
-					thisTrackLabel = mixTrackNames[index].asString.divNumStr[0].asSymbol;
-
-					if(([''] ++ mixTrackNames).includesEqual(it.item.asSymbol).not, {
+					name = menuNames[index];
+					#type, num = name.asString.divNumStr;
+					type = type.asSymbol;
+					chosen = menu.item;
+					//the send this menu shows (the strip's send in this slot)
+					current = busInSettings[index][ind];
+					if(([''] ++ mixTrackNames).includesEqual(chosen.asSymbol).not, {
+						//a bus that is not there yet: made first, then the send
 						this.autoAddTrack(\bus, systemChanNum, action: {
-							{var trackorbusIndex;
-								trackorbusIndex = mixTrackNames[index].asString.divNumStr[1];
-								this.setSend(thisTrackLabel, trackorbusIndex, ind+1, thisBusNum);
+							{
+								this.setSend(type, num, ind+1, chosen.divNumStr[1]);
 							}.defer;
 						});
 					}, {
-						thisBusItem = busInSettings[index][ind];
-						thisTrackLabel = mixTrackNames[index].asString.divNumStr;
-						if(menu.item == "", {
-							busInSettings[index][ind] = nil;
-						}, {
-							busInSettings[index][ind] = menu.item;
-						});
-						/*busInSettings[index][ind] = menu.item;*/
-						busInBool1 = busInSettings[index].select({|item, index| index != ind})
-						.includesEqual(it.item);
-						busInSettings[index].collect({|item|
-							if(item.notNil, {item.asSymbol}, {item});
-						});
-						busInBool2 =  busInSettings[index].collect({|item|
-							if(item.notNil, {item.asSymbol}, {item});
-						}).includes(this.outputSettings[index]);
-						if((busInBool1).or(busInBool2), {
+						case
+						{ chosen == (current ? "") } { showSends.() }
+						{ chosen != "" and: {
+							this.prSendAt(name, chosen.asSymbol).notNil
+							or: { this.outputSettings[index] == chosen.asSymbol } } } {
 							"This bus is already assigned to this track".radwarn;
-							sendsMenuArr[index][ind].value = 0;
-							sendsKnobArr[index][ind].value = 0;
-							sendsKnobArr[index][ind].action = {};
-						}, {
-							if(((thisBusItem.isNil).or(thisBusItem == "")).not, {
-								if(busInSettings[index].includesEqual(thisBusItem).not, {
-									//remove
-									thisBusNum = thisBusItem.divNumStr[1];
-									this.removeBus(thisTrackLabel[1], thisBusNum,
-										thisTrackLabel[0].asSymbol);
-								});
+							showSends.();
+						}
+						{
+							//the send this menu showed goes, by its slot now
+							if(current.notNil, {
+								slot = this.prSendBuses(name).indexOf(current.divNumStr[1]);
+								if(slot.notNil, { this.setSend(type, num, slot + 1, 0, dirMaster: nil) });
 							});
-							if(menu.item != "", {
-								thisBusNum = menu.item.divNumStr[1];
-								this.bus(thisTrackLabel[1], thisBusNum, -inf,
-									thisTrackLabel[0].asSymbol, {
-										{knobFunc.(sendsKnobArr[index][ind],
-											mixTrackNames[index],
-											("busIn" ++ thisBusNum).asSymbol);
-										if(ind == (sends-1), { this.refreshMixGUI; });
-										}.defer;
-								});
-							}, {
-								sendsKnobArr[index][ind].value = 0;
-								sendsKnobArr[index][ind].action = {};
-								if(ind == (sends-2), { this.refreshMixGUI; });
+							if(chosen != "", {
+								this.setSend(type, num, ind+1, chosen.divNumStr[1], dirMaster: nil);
 							});
-						});
+						};
 					});
 				};
 			};
@@ -1133,8 +1135,10 @@
 		listener = {|az, what, name, key|
 			if(what == \strip, {
 				{
-					this.prShowStrip(name, key);
-					if(key == \solo, { soloButtonFunc.() });
+					if(key == \sends, { showSends.() }, {
+						this.prShowStrip(name, key);
+						if(key == \solo, { soloButtonFunc.() });
+					});
 				}.defer;
 			});
 		};
