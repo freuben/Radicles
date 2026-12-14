@@ -53,7 +53,9 @@
 
 // today's spacing: a definition from Main gives the plain function stored in
 // SynthFiles character for character, and the specs stored in SpecFiles
-// (passed before the change too: it guards what must not move)
+// (passed before the change too: it guards what must not move). Since
+// piece 6 Main is unit files, so both sides come from the definition; what
+// Main gave before is guarded by main-units-read-back.
 ~radTest.("spec-main-unit-as-stored",
 	check: {
 		var def = SynthDefFile.read(\filter, \pch), got = def.spec;
@@ -763,5 +765,84 @@
 		{ true }
 	},
 	teardown: ~radUnitLibClean,
+	snapshot: false
+);
+
+// ---- piece 6: Main converted ----
+// Every unit of Main reads back from its own unit file (Files/<Type>/) as it
+// read from Main's old files in v0.7.0 (Tests/fixtures/main-units-v0.7.0.scd):
+// the same plain function, apart from spaces at the ends of lines (43 units'
+// copies had them, two with a non-breaking space), the same specs and the
+// same description; no other names are listed. What was decided differs:
+// sinekey and sinekey2 have `->` for `=>` before lag, so lag has its own
+// range and sinekey2's inv3 the range of its definition (11 Dec 2026); pch3,
+// harm and harm2 have a description; the 134 old RAVE block entries with no
+// definition are gone (12 Dec 2026). Main's old files of units are gone.
+~radMainBefore = { (Radicles.mainPath +/+ "Tests/fixtures/main-units-v0.7.0.scd").load };
+// a text without the spaces (and non-breaking spaces) at the ends of lines
+~radLineEnds = {|text|
+	var nbsp = String.newFrom([194.asAscii, 160.asAscii]);
+	text.split($\n).collect{|line|
+		var again = true;
+		while { again } {
+			again = false;
+			if(line.notEmpty and: { line.last.isSpace }, { line = line.drop(-1); again = true });
+			if(line.endsWith(nbsp), { line = line.drop(-2); again = true });
+		};
+		line
+	}.join("\n")
+};
+~radMainDecided = (
+	specs: (
+		sinekey: "[['key', [0, 23], {|val| val.round(1)}], ['oct', [0.25, 4]], ['phase', [-6.2831853071796, 6.2831853071796]], ['mul', [0, 1]], ['lag', [0, 0.1]]]",
+		sinekey2: "[['key', [0, 23], {|val| val.round(1)}], ['oct', [0.25, 4]], ['phase', [-6.2831853071796, 6.2831853071796]], ['mul', [0, 1]], ['lag', [0, 0.1]], ['inv1', [-24, 24], {|val| val.round(12)}], ['inv2', [-24, 24], {|val| val.round(12)}], ['inv3', [-24, 24], {|val| val.round(12)}]]"
+	),
+	// the plain function: lag's default is 0.01 (the spec is taken out)
+	func: (sinekey: ["lag = 0.01 => [0,0.1]", "lag = 0.01 "], sinekey2: ["lag = 0.01 => [0,0.1]", "lag = 0.01 "]),
+	desc: (
+		pch3: "pitch shifter following the pitch of a sound input, scaled by its amplitude",
+		harm: "harmoniser: four pitch shifters, each with its own settings",
+		harm2: "harmoniser: four pitch shifters sharing one window, dispersion and lag"
+	)
+);
+~radTest.("main-units-read-back",
+	code: { Radicles.selLibs(["Main"]) },
+	check: {
+		var before = ~radMainBefore.(), excl = Radicles.excludeLibs, problems = [], files = Radicles.mainPath +/+ "Files";
+		before.do{|entry|
+			var class = entry[0], key = entry[1], func = entry[2], specs = entry[3], desc = entry[4], got;
+			~radMainDecided[\func][key] !? {|fix| func = func.replace(fix[0], fix[1]) };
+			specs = ~radMainDecided[\specs][key] ? specs;
+			desc = desc ? ~radMainDecided[\desc][key];
+			if(File.exists(files +/+ class.asString.firstToUpper +/+ (key ++ ".scd")).not, {
+				problems = problems.add(class ++ " " ++ key ++ ": no unit file") });
+			got = SynthFile.read(class, key, excl).cs;
+			if(~radLineEnds.(got) != ~radLineEnds.(func), {
+				problems = problems.add(class ++ " " ++ key ++ ": function " ++ got.cs) });
+			got = SpecFile.read(class, key, false, excl).cs;
+			if(got != specs, { problems = problems.add(class ++ " " ++ key ++ ": specs " ++ got) });
+			got = DescriptionFile.read(class, key, false, excl);
+			if(got != desc, { problems = problems.add(class ++ " " ++ key ++ ": description " ++ got.cs) });
+		};
+		ModFile.unitTypes.do{|class|
+			var names = before.select{|entry| entry[0] == class }.collect{|entry| entry[1] }.sort;
+			[SynthDefFile, SynthFile, SpecFile, DescriptionFile].do{|reader|
+				var got = (reader.read(class, exclude: excl) ? []).copy.sort;
+				if(got != names, { problems = problems.add(reader.name ++ " " ++ class ++ " names: "
+					++ got.difference(names).cs ++ " more, " ++ names.difference(got).cs ++ " missing") });
+			};
+		};
+		["SynthDefFiles", "DescriptionFiles"].do{|folder|
+			if(File.exists(files +/+ folder), { problems = problems.add(folder ++ " is still there") }) };
+		["SynthFiles", "SpecFiles"].do{|folder|
+			ModFile.unitTypes.do{|class|
+				if(File.exists(files +/+ folder +/+ (class.asString.firstToUpper ++ ".scd")), {
+					problems = problems.add(folder +/+ class.asString.firstToUpper ++ ".scd is still there") }) } };
+		case
+		{ before.size != 139 } { "the record of before has " ++ before.size ++ " units" }
+		{ problems.notEmpty } { problems.size.asString ++ " problems: " ++ problems.keep(12).join("; ") }
+		{ ~radSaid.notEmpty } { "said: " ++ ~radSaid.cs }
+		{ true }
+	},
 	snapshot: false
 );
