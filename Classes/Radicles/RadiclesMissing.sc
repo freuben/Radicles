@@ -9,7 +9,10 @@
 // files it names, and says which of them are not on this Mac:
 //   a sound file (play:, cue:) in SoundFiles/Play/<folder>, found by its
 //     name without the extension, as a block finds it; a recording kept
-//     with a block preset is one of these (folder: 'recordings')
+//     with a block preset is one of these (folder: 'recordings'). A block
+//     that plays with PV_PlayBuf (playpv, looppv) reads its file from
+//     SoundFiles/Play/scpv/<folder> (BStore.setBufferID, getDirPath): its
+//     file is looked for there
 //   an impulse response (ir:, or [\convrev, name, size] in older presets)
 //     in SoundFiles/IR/<name>.wav
 // Older presets keep a sound file by its name only ([\play, \audio, name]),
@@ -20,8 +23,10 @@
 // No preset names a model: models are loaded by command (rave 1 3) and an
 // effect uses the one loaded (Radicles.modelNum), so none are checked.
 // Files are read with RadLiteral: a preset is only ever data, never run.
-// It changes and copies nothing. What it says is not generated code
-// (Radicles.say, like "blk 2 waits for blk 1").
+// When no preset is found at all, it says that nothing was checked (never
+// an all-clear); when the performer has none but a library has, it says so
+// first, then what the libraries' presets need. It changes and copies nothing. What it says is not
+// generated code (Radicles.say, like "blk 2 waits for blk 1").
 //   Radicles.missing                     says the list (and answers it)
 //   Radicles.missing(files, libs)        for other folders (the tests)
 
@@ -42,15 +47,18 @@
 
 	// what is missing: (files: [[shown path, [who, ...]], ...] (with their
 	// folder), loose: [[name, [who, ...]], ...] (older presets, no folder),
-	// unread: [shown path of a preset file, ...]), each sorted
+	// unread: [shown path of a preset file, ...]), each sorted; presets: how
+	// many preset files were found (read or not), own: how many of them are
+	// the performer's, shown: the performer's presets folder as it is shown
 	*missingFind {arg files, libs;
-		var needs = (), loose = (), unread = [], sources, note, play, playDirs, hasFile, listing = ();
+		var needs = (), loose = (), unread = [], sources, note, play, playDirs, hasFile, listing = (), presets = 0, own = 0;
 		if(files.isNil or: { libs.isNil }, {
 			if(filesPath.isNil or: { libPath.isNil }, { this.new });
 			files = files ? filesPath;
 			libs = libs ? libPath;
 		});
-		files = files.asString.withoutTrailingSlash;
+		// (no files folder: one that is nowhere, so nothing is found in it)
+		files = (files ? "/nonexistent/RadiclesFiles").asString.withoutTrailingSlash;
 		play = files +/+ "SoundFiles" +/+ "Play";
 		// the presets folders: [folder, shown as, library or nil]
 		sources = [[files +/+ "Settings" +/+ "Presets", "RadiclesFiles/Settings/Presets", nil]]
@@ -75,7 +83,8 @@
 			.collect{|dir| dir.folders.collect(_.fullPath) }.flatten(1);
 			dirs.collect(_.withoutTrailingSlash)
 		}.value;
-		// one file a preset names: kind \play (folder nil: kept without one) or \ir
+		// one file a preset names: kind \play or \scpv (folder nil: kept
+		// without one) or \ir
 		note = {|who, kind, name, folder|
 			var shown, there;
 			name = name.asString;
@@ -86,6 +95,7 @@
 				if(there.not, { needs[shown.asSymbol] = (needs[shown.asSymbol] ? Set[]).add(who) });
 			}
 			{ folder.notNil } {
+				if(kind == \scpv, { folder = "scpv/" ++ folder.asString });
 				shown = "SoundFiles/Play/" ++ folder.asString ++ "/" ++ name;
 				there = hasFile.(play +/+ folder.asString, name);
 				if(there.not, { needs[shown.asSymbol] = (needs[shown.asSymbol] ? Set[]).add(who) });
@@ -100,6 +110,8 @@
 			var whoFor = {|words| if(lib.isNil, { words }, { words ++ " (" ++ lib ++ ")" }) };
 			var read = {|path, shown|
 				var data = this.prMissingRead(path);
+				presets = presets + 1;
+				if(lib.isNil, { own = own + 1 });
 				if(data == \unread, { unread = unread.add(shown); nil }, { data })
 			};
 			// the older presets: [[key, data], ...] in <Kind>.scd
@@ -149,13 +161,26 @@
 		^(
 			files: needs.keys.asArray.sort.collect{|key| [key.asString, needs[key].asArray.sort] },
 			loose: loose.keys.asArray.sort.collect{|key| [key.asString, loose[key].asArray.sort] },
-			unread: unread.sort
+			unread: unread.sort,
+			presets: presets,
+			own: own,
+			shown: sources[0][1]
 		)
+	}
+
+	// what missing says when the performer's presets folder holds no preset:
+	// shown is that folder as shown; libraries: whether a library's presets
+	// were checked (the wording is not yet agreed: it is here only)
+	*prMissingNoPresets {arg shown, libraries = false;
+		^"missing: no presets found in " ++ shown ++ ". "
+		++ if(libraries, { "Only the libraries' presets were checked." }, { "Nothing was checked." })
 	}
 
 	// the lines for what missingFind found
 	*prMissingWords {arg found;
 		var lines = [], rows, width, many = {|n, one, more| n.asString ++ " " ++ if(n == 1, { one }, { more }) };
+		if(found[\presets] == 0, { ^[this.prMissingNoPresets(found[\shown])] });
+		if(found[\own] == 0, { lines = lines.add(this.prMissingNoPresets(found[\shown], true)) });
 		rows = found[\files].collect{|item| [item[0], item[1]] }
 		++ found[\loose].collect{|item| ["SoundFiles/Play/*/" ++ item[0], item[1]] };
 		width = rows.collect{|row| row[0].size }.maxItem ? 0;
@@ -223,21 +248,39 @@
 
 	*prMissingIsName {arg value; ^value.isKindOf(Symbol) or: { value.isString } }
 
+	// whether the block def plays its sound file with PV_PlayBuf, so reads it
+	// from Play/scpv/<folder>: as Block.play reads the def and
+	// BStore.setBufferID decides (PlayBuf.ar first). A def not on this Mac:
+	// false, said nothing
+	*prMissingIsScpv {arg def;
+		var func = SynthFile.new(\synth, \block, (excludeLibs ? []).reject{|lib| lib == "Main" })
+		.read(def.asSymbol, false), string;
+		if(func.isNil, { ^false });
+		string = func.cs;
+		^string.find("PlayBuf.ar(").isNil and: { string.find("PV_PlayBuf").notNil }
+	}
+
 	// the files a preset's data names, each given to func: func.(\play, name,
-	// folder) (folder nil when the preset keeps none) or func.(\ir, name)
+	// folder) (folder nil when the preset keeps none; \scpv for the sound file
+	// of a block whose def plays with PV_PlayBuf) or func.(\ir, name). scpv:
+	// inside such a block
 	//   (play: name, folder: f), (cue: name, folder: f)   a unit's sound file
 	//   (ir: name)                                         a unit's impulse response
 	//   [\convrev, name, size]                             an older preset's
 	//   [\play, \audio, name], [\cue, \cue1, name]         an older preset's sound file
-	*prMissingScan {arg data, func;
+	*prMissingScan {arg data, func, scpv = false;
 		case
 		{ data.isKindOf(Dictionary) } {
+			if(scpv.not and: { data[\kind] == \block } and: { this.prMissingIsName(data[\def]) }, {
+				scpv = this.prMissingIsScpv(data[\def]) });
 			[\play, \cue].do{|key|
 				var name = data[key];
-				if(this.prMissingIsName(name), { func.(\play, name, data[\folder]) });
+				if(this.prMissingIsName(name), {
+					func.(if(scpv and: { key == \play } and: { data[\folder].notNil }, { \scpv }, { \play }),
+						name, data[\folder]) });
 			};
 			if(this.prMissingIsName(data[\ir]), { func.(\ir, data[\ir]) });
-			data.do{|value| this.prMissingScan(value, func) };
+			data.do{|value| this.prMissingScan(value, func, scpv) };
 		}
 		{ data.isArray and: { data.isString.not } } {
 			case
@@ -245,7 +288,7 @@
 				func.(\ir, data[1]) }
 			{ data.size == 3 and: { [\play, \cue].includes(data[0]) } and: { this.prMissingIsName(data[2]) } } {
 				func.(\play, data[2], nil) };
-			data.do{|value| this.prMissingScan(value, func) };
+			data.do{|value| this.prMissingScan(value, func, scpv) };
 		};
 	}
 }
