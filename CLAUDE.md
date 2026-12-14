@@ -28,12 +28,29 @@ session, builder sessions, reviewer sessions. He is in touch twice a day.
   with a recommended answer. **What he approves on the list is the go-ahead
   for the day;** his answers to its questions count too. Anything not on the
   list is still ideation: no code, no branches, no pull requests.
-- **During the day.** No interruptions. A decision that is his (behaviour a
-  performer notices, a name, anything hard to undo) goes on the evening list
-  with a recommended answer, and the session takes other work. The one
-  exception: something broken on `master` or on his Mac.
-- **Evening.** One report from the lead, also kept as `docs/daily/<date>.md`
-  (public: write it knowing that):
+  - **The list is a queue longer than the day,** in plan order, sized in
+    hours: a piece takes about 2 to 2.5 hours from brief to reviewed, so a
+    day is three to four main-line pieces and a side line. Reviews of
+    finished work take minutes and do not fill a day.
+  - **Every question the day needs is on it** (wording, names, models, the
+    Mac's time, overnight runs). Think the day through first.
+  - The briefing ends when he has answered.
+- **During the day: 7 to 8 hours of work, and no messages.** No progress
+  notes, no "the review is back", no questions. A decision that is his
+  (behaviour a performer notices, a name, anything hard to undo) goes on the
+  evening list with a recommended answer, and the work carries on. The one
+  exception: something broken on `master` or on his Mac. If he writes,
+  answer that and nothing more.
+  - **Building does not wait for his yes.** A piece a performer would
+    notice is finished, reviewed and held as a draft pull request, and the
+    next piece is built on top of it. A "no" means rework; that is accepted.
+  - **The day does not end when the list does.** Carry on in plan order
+    with pieces that follow a decided note, held as drafts. Never write the
+    evening report early.
+  - Stagger cloud runs, the main line first.
+- **Evening.** At about 18:00 (or the time he names), not when the work
+  runs out. One report from the lead, also kept as `docs/daily/<date>.md`
+  (public: write it knowing that); it ends with the usage figures:
   1. **Try this:** one list for the whole day, in an order that plays
      through, about ten minutes, saying what he should hear or see. A
      skipped day carries over.
@@ -50,7 +67,8 @@ session, builder sessions, reviewer sessions. He is in touch twice a day.
 
 **Three lines of work.**
 
-- **The main line:** step 5b, then step 6 (sessions). One piece at a time.
+- **The main line:** step 5b, then step 6 (sessions). One builder at a
+  time, several pieces a day, each built on the one before.
 - **Side lines:** real development in files the main line does not touch,
   each with its own design note, merged into `dev`. Two sessions never
   write the same files. First: library files, one file per unit.
@@ -105,7 +123,7 @@ request. The rule: the cheapest model whose result can be checked.
 
 | Role | Model | What it does |
 | --- | --- | --- |
-| Lead | Fable | plans the day, writes briefs, checks results against the code and the test runs (a report is not proof), merges, writes the evening report, raises releases |
+| Lead | Fable in the morning, Opus in the day | plans the day, writes briefs, checks results against the code and the test runs (a report is not proof), merges, writes the evening report, raises releases |
 | Designer | Fable | design notes, anything that changes the plan |
 | Builder | Opus | builds one piece from a decided note or a clear brief, test first; starts its own cloud runs |
 | Builder, hard engine pieces | Fable | turn-taking, anything asynchronous, the hard parts of sessions; the lead decides which |
@@ -113,6 +131,11 @@ request. The rule: the cheapest model whose result can be checked.
 | Chores | a smaller model | watching test runs, collecting results, copying snapshots |
 
 - A piece Opus has failed twice goes up to Fable, not a third try.
+- **Fable is kept for what needs it.** Federico selects Fable in the lead's
+  chat for the morning conversation and Opus once the list is approved;
+  a fresh lead chat each morning, from the last evening report. Reviews get
+  narrow briefs that say what not to read. A piece with clear tests for
+  "done" is built by Opus and reviewed by Fable, whatever its note says.
 - Sessions are short and start from a written brief that names the files
   and what done looks like. No session waits idle for a test run; cloud
   runs are checked every few minutes, never watched continuously (that
