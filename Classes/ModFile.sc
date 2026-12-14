@@ -51,7 +51,10 @@ ModFile : Radicles {var <filePath, <libArr, <libRoots, fileKind, unitType;
 					and: { ModFile.unitTypes.includes(class.asString.toLower.asSymbol) } } }, {
 				^nil
 			});
+			// (answered nil: falling off the end answered the ModFile itself,
+			// taken for a path, an error after the warning)
 			"Class not found".radwarn;
+			^nil
 		});
 	}
 

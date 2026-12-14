@@ -849,7 +849,8 @@
 
 // a mistyped type on Main is said: since Main became unit files (piece 6) it
 // has no Files/SynthDefFiles, and the readers answered nil without the
-// "Class not found" warning they gave before (decided 14 Dec 2026)
+// "Class not found" warning they gave before (decided 14 Dec 2026). They
+// answer nil, with no error after the warning.
 ~radTest.("main-mistyped-type-warns",
 	code: { Radicles.selLibs(["Main"]) },
 	check: {
@@ -859,8 +860,10 @@
 			["SpecFile", { SpecFile.read(\blockk, \sine, false, excl) }],
 			["DescriptionFile", { DescriptionFile.read(\blockk, \sine, false, excl) }]
 		].do{|entry|
+			var got;
 			~radSaid = [];
-			entry[1].value;
+			got = entry[1].value;
+			if(got.notNil, { problems = problems.add(entry[0] ++ " answered " ++ got.cs) });
 			if(~radSaid.any{|said| said.contains("Class not found") }.not, {
 				problems = problems.add(entry[0] ++ " said " ++ ~radSaid.cs) });
 		};
