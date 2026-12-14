@@ -6,6 +6,7 @@ index, so a decision can be found without reading a conversation.
 
 | Date | Decision | Where |
 | --- | --- | --- |
+| 12 Dec 2026 | The stable version also warns `// !! the stable folder has edits` when its folder is at a release tag but tracked code is edited; not at a tag and edited, only the tag warning is said. | `design/one-mac-two-versions.md` |
 | 11 Dec 2026 | Step 6, sessions: a session is a folder under `Settings/Sessions`; `load name` brings everything back; loading over a session asks nothing and saves the old one only with a second name (`load gig2 gig1`), keeping a hidden copy; autosave on by default; after a server crash it rebuilds by itself once, and `recover` is typed for the rest; live recordings are written to disk and deleted when freed; own Ndefs kept as code. A language-crash takeover is a prototype after piece 9. | `design/step6-sessions.md`, #164 |
 | 11 Dec 2026 | Release v0.7.0 on 12 Dec from that day's `dev` (5b pieces 1–3, library files 1–5, one-Mac 1–3 and the startup line); rehearse on it 13–15 Dec with v0.6.0 as the fallback; freeze from 16 Dec for the gig on 19 Dec; two Macs until after the gig. | evening report 11 Dec |
 | 11 Dec 2026 | While Fable is unavailable (until 14 Dec), work that needs Fable (5b pieces 4–7 and every review) waits; nothing merges on another model's review. | evening report 11 Dec |
