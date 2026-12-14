@@ -502,3 +502,86 @@
 	snapshot: false, docCheck: false,
 	known: "5b piece 5: setSend chooses in the window's send menu"
 );
+
+// ---- Piece 5: a send is made by the engine, window or no window ----
+// setSend always does the work itself (it used to choose in the window's
+// send menu when the window was open) and then tells what changed:
+// changed(\strip, name, \sends), once per command, for the strip whose sends
+// or send levels it changed. The mixer window is one listener (it shows the
+// send menus and knobs again); here a listener stands in for it.
+~radTest.("send-changes-are-told",
+	setup: ["start 2 1"],
+	code: {
+		~rad5bResult = ~rad5bTyped.(["snd t 1 1 1 -6", "snd t 1 1 1 -9", "snd t 2 1 1 -3", "snd t 1 1 0", "snd t 9 1 1 -6"]);
+	},
+	check: {
+		var expected = [
+			[[\strip, \track1, \sends]], [[\strip, \track1, \sends]], [[\strip, \track2, \sends]],
+			[[\strip, \track1, \sends]],
+			[]  // no track 9: nothing changed, nobody told
+		];
+		var told = ~rad5bResult.collect{|r| r[\told].select{|t| t[0] == \strip } };
+		var wrong = told.detectIndex{|t, i| t != expected[i] };
+		case
+		{ wrong.notNil } { "'" ++ ~rad5bResult[wrong][\cmd] ++ "' told " ++ ~rad5bResult[wrong][\told].cs }
+		{ Ndef(\busIn1).get(\vol1) != -3 } { "track 2's send level (vol1): " ++ Ndef(\busIn1).get(\vol1).cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// ---- A send's modulator taken off by its number (review of piece 4) ----
+// `unmod mod 1` (ModMap.unmapAt) takes the modulator off without the send's
+// record knowing. With no modulator left, the next one made takes the same
+// name (mod1): here track 2's volume. Removing track 1 then cleared it.
+~radTest.("send-mod-unmapped-by-number-leaves-the-record",
+	setup: ["start 2 1", "snd t 1 1 1 -6", ["sndset t 1 1 sin", 2]],
+	code: {
+		var az = Radicles.aZ, posted = List.new, before = Radicles.postCapture;
+		~rad5bSendMod = az.findSndModNdef(\track, 1, 1);
+		Radicles.cW.callFunc("unmod mod 1"); ~rad5bQuiet.(2);
+		~rad5bAfterUnmod = az.findSndModNdef(\track, 1, 1);
+		Radicles.cW.callFunc("vol t 2 sin"); ~rad5bQuiet.(2);
+		~rad5bVolMod = (ModMap.modNodes ? []).detect{|m| m[1] == Ndef(\track2) } !? {|m| m[0] };
+		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
+		Radicles.cW.callFunc("t rm 1"); ~rad5bQuiet.(2);
+		Radicles.postCapture = before;
+		~rad5bPosted = posted.asArray;
+	},
+	check: {
+		var clears = ~rad5bPosted.select{|line| line.beginsWith("Ndef('mod") and: { line.contains(".clear(") } };
+		case
+		{ ~rad5bSendMod.isNil } { "the send was not modulated" }
+		{ ~rad5bAfterUnmod.notNil } { "the send's record still has its modulator: " ++ ~rad5bAfterUnmod.cs }
+		{ ~rad5bVolMod.isNil } { "track 2's volume was not modulated: " ++ (ModMap.modNodes ? []).collect{|m| m[0..2] }.cs }
+		{ Radicles.aZ.mixTrackNames.includes(\track1) } { "track 1 was not removed" }
+		{ clears.notEmpty } { "modulators cleared with track 1: " ++ clears.cs }
+		{ ~rad5bVolMod.source.isNil } { "track 2's modulator was cleared: " ++ ~rad5bVolMod.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// the same for a modulator whose target has gone (ModMap.clearLooseMods,
+// as clearing an effect's modulators runs it): the send's record forgets it
+~radTest.("send-mod-cleared-as-loose-leaves-the-record",
+	setup: ["start 2 1", "snd t 1 1 1 -6", ["sndset t 1 1 sin", 2]],
+	code: {
+		var az = Radicles.aZ, cond = Condition(false);
+		~rad5bSendMod = az.findSndModNdef(\track, 1, 1);
+		// the send's input goes from under its modulator, as a cleared Ndef would
+		Ndef(\busIn1).source = nil;
+		ModMap.clearLooseMods({ cond.test = true; cond.signal });
+		Radicles.await(cond, "clearing the loose modulators");
+		~rad5bQuiet.(1);
+		~rad5bAfterLoose = az.findSndModNdef(\track, 1, 1);
+	},
+	check: {
+		case
+		{ ~rad5bSendMod.isNil } { "the send was not modulated" }
+		{ (ModMap.modNodes ? []).any{|m| m[0] === ~rad5bSendMod } } { "the modulator is still mapped" }
+		{ ~rad5bAfterLoose.notNil } { "the send's record still has its modulator: " ++ ~rad5bAfterLoose.cs }
+		{ true }
+	},
+	snapshot: false, docCheck: false
+);
