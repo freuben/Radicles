@@ -471,6 +471,38 @@
 	snapshot: false
 );
 
+// `blk 5 sine` on a number that is not there yet makes block 5 and starts
+// it; `blk add`, given in the same moment, takes the same number (5) and
+// makes its block a moment later. The block made first is kept: the start
+// still shows as playing on it, and block 5 is listed once.
+~radTest.("block-add-while-the-same-number-is-made-and-started",
+	setup: ["start 4"],
+	code: {
+		var made = false, before = Radicles.postCapture, t0;
+		Radicles.postCapture = {|str, channel, source|
+			if(str.asString.contains("Ndef.ar('block5'"), { made = true });
+			before.value(str, channel, source) };
+		Block.play(5, \sine);
+		t0 = Main.elapsedTime;
+		//block 5 is being made: then blk add, which takes number 5 too
+		while({ made.not and: { (Main.elapsedTime - t0) < 5 } }, { 0.001.wait });
+		Radicles.postCapture = before;
+		~rad5bAddMade = made;
+		Block.add(1);
+		~rad5bQuiet.(2);
+	},
+	check: {
+		var keys = Block.ndefs.collect(_.key), live = {|n| Block.indexOfBlock(n) !? {|i| Block.liveBlocks[i] } };
+		case
+		{ ~rad5bAddMade.not } { "block 5 was not being made" }
+		{ keys != [\block1, \block2, \block3, \block4, \block5] } { "blocks: " ++ keys.cs }
+		{ Ndef(\block5).source.isNil } { "block 5 has nothing in it" }
+		{ live.(5).isNil or: { live.(5)[1] != \sine } } { "block 5 is not listed as sine: " ++ Block.liveBlocks.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
 // ---- Piece 3: the engine tells what changed on a strip ----
 // mute, solo and rec do the work themselves, window or no window, and then
 // tell their dependants: changed(\strip, name, key). The mixer window is one
