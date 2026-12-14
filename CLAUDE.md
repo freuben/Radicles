@@ -208,8 +208,8 @@ Tests/ci/run-headless.sh [check|update] [case] [test]
   signature in the call window); `Classes/Assemblage/` the mixer engine and GUI;
   `Classes/Block.sc` sources; `Classes/RadDoc.sc`, `RadUnit*.sc` the document
   model (units, presets, chains, strips, tracks, morphs, libraries).
-- `Files/` is the Main library (SynthDefFiles with `->` specs; SynthFiles are
-  derived). Other libraries are in the RadiclesLibs repo; selected with `imp`
+- `Files/` is the Main library: one file per unit, `Files/<Type>/<name>.scd`
+  (`desc:`, `def:` with `->` specs, `specs:`). Other libraries are in the RadiclesLibs repo; selected with `imp`
   (`Radicles.excludeLibs`). The performer's data (presets, sound files,
   settings) is in RadiclesFiles, outside this repo (`Radicles.filesPath`).
 - **Commands generate code.** Everything a command does is posted and run

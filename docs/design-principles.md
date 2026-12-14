@@ -146,12 +146,11 @@ The type (`filter`, `block`), name, function, ControlSpecs after `->` and descri
 
 | Where | What it holds | Who edits it |
 | --- | --- | --- |
-| `Files/SynthDefFiles/` | Source definitions for filters, blocks and spaces, with `->` specs | Users and developers |
-| `Files/SynthFiles/` | The same functions with specs stripped, derived from the source | Generated |
-| `Files/SpecFiles/`, `Files/DescriptionFiles/` | ControlSpecs and descriptions, per type | Generated or hand-edited |
+| `Files/Block/`, `Files/Filter/`, `Files/Space/` | One file per unit: its description and its definition with `->` specs (`design/library-files.md`); the plain function and the specs are worked out from it when it is read | Users and developers |
+| `Files/SynthFiles/Point.scd`, `Files/SpecFiles/Common.scd` | Point synths; common ControlSpecs | Users and developers |
 | `Files/ControlFiles/Modulation.scd` | Modulators and machine listening functions | Users and developers |
 | `Files/DataFiles/` | Wavetables, patterns, sampler data | Users |
-| RadiclesLibs (`imp SpectraLib`, `imp UserLib`) | Extra libraries of effects and blocks in the same formats | Anyone; a user's own work lands in UserLib |
+| RadiclesLibs (`imp SpectraLib`, `imp UserLib`) | Extra libraries of effects and blocks, still in the old format (SynthDefFiles with `->` specs) until they are converted after the 19 Dec gig (`design/library-files.md`, piece 7) | Anyone; a user's own work lands in UserLib |
 | `RadiclesFiles/SoundFiles/Play/0–9` | Uncompressed sound files for `pl` and `lp`, in numbered folders | Users |
 | `RadiclesFiles/SoundFiles/Record` | Recordings and written buffers, timestamped | Generated |
 | `RadiclesFiles/Models/` | Neural models: RAVE, MSPrior, AFTER, Music2Latent, StableAudio | Users |

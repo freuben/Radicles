@@ -1,8 +1,8 @@
 # Library files: one file per unit
 
 Status: **Decided in part, 10 Dec 2026: questions 1 and 2 are answered (at
-the end) and pieces 1 to 5 may be built; questions 3 to 8 are still open.
-Model: Fable.**
+the end) and pieces 1 to 5 may be built; question 6 answered 11 and 12 Dec
+(at the end), piece 6 built 12 Dec. Model: Fable.**
 The first side line. It builds on Federico's draft of the same name
 (`draft-library-files.md`, 23 Nov): everything decided or observed there is
 kept. Where this note proposes something different or new it says
@@ -221,7 +221,8 @@ Each is one PR. Opus builds; a fresh Fable session reviews 2, 3 and 6
    lead.
 6. **Main converted.** No new behaviour: the whole suite, with no snapshot
    changed, is the test. Needs the answers to question 6. Opus runs the
-   converter; Fable reads the list.
+   converter; Fable reads the list. **Built 12 Dec 2026** (see "Piece 6, as
+   built" below).
 7. **RadiclesLibs converted** (PR there, old files kept); after the
    release, the PR that removes them. Opus.
 
@@ -282,8 +283,50 @@ Each is one PR. Opus builds; a fresh Fable session reviews 2, 3 and 6
    that cannot read unit files (the performance Mac's `master`) keeps every
    unit. Main is never written here (piece 6 converts it).
 
-Questions 3, 4 and 6 to 8 are still open. None of them stops pieces 1 to 5; until
+Questions 3, 4, 7 and 8 were open here (3 and 4 were decided 11 Dec, see
+`docs/decisions.md`; question 6 is answered below). None of them stops pieces 1 to 5; until
 they are answered the pieces follow the recommended answers (the
 converter's name, old files still read), and each can be changed before
 piece 6. Piece 6 (Main converted) waits for question 6, which gets its
 full list from piece 1.
+
+## Federico's answers on question 6 (11 and 12 Dec 2026)
+
+- (a) The RAVE effects' `sig` specs move into `specs:` when RadiclesLibs is
+  converted (piece 7); they are not in Main.
+- (b) `sinekey` and `sinekey2`: `=>` becomes `->`, and each slider gets its
+  own range: `lag` `[0, 0.1]`, `sinekey2`'s `inv3` the range of its
+  definition, `[-24, 24]` in steps of 12 (11 Dec).
+- (c) Every RAVE entry in Main is old and deprecated: dropped (12 Dec).
+- (d) The three effects get a description after all (12 Dec): `pch3`
+  "pitch shifter following the pitch of a sound input, scaled by its
+  amplitude", `harm` "harmoniser: four pitch shifters, each with its own
+  settings", `harm2` "harmoniser: four pitch shifters sharing one window,
+  dispersion and lag".
+
+## Piece 6, as built (12 Dec 2026)
+
+- Main's 139 units (38 blocks, 84 effects, 17 spaces) are unit files in
+  `Files/Block/`, `Files/Filter/` and `Files/Space/`, written by the piece 4
+  converter's own steps (`ModFile.prConvertUnit`, `ModFile.prWriteUnit`)
+  from a one-off script; `SynthDefFile.convert` still refuses Main. Each
+  file was read back and checked against the old files before writing.
+- Removed: `SynthDefFiles/`, `DescriptionFiles/`, and `Block.scd`,
+  `Filter.scd`, `Space.scd` of `SynthFiles/` and `SpecFiles/`. Kept:
+  `SynthFiles/Point.scd`, `SpecFiles/Common.scd`, `ControlFiles/`,
+  `DataFiles/`.
+- Dropped: the 134 RAVE block entries of `SpecFiles/Block.scd` and
+  `DescriptionFiles/Block.scd` (no definition anywhere). Main had no other
+  RAVE entry.
+- Posted code: 43 units' plain functions lose the spaces at the ends of
+  lines that their old copies had (two of them, `chr1` and `chr2`, a
+  non-breaking space). The test snapshots already ignore ordinary trailing
+  spaces; the non-breaking one shows in three snapshots. `sinekey` and
+  `sinekey2` post `lag = 0.01` and get `lag`'s slider and ramp.
+- **(new)** `test1` and `test2` (test blocks): their old copies had other
+  line breaks in the argument list than their definitions. Only the line
+  breaks of the definitions were changed, so their plain functions and
+  specs read exactly as before.
+- The test `main-units-read-back` (`library-files`) compares every Main unit
+  with a record of what the old files gave
+  (`Tests/fixtures/main-units-v0.7.0.scd`).

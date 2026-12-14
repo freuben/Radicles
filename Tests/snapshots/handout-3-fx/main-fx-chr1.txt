@@ -8,7 +8,7 @@ var input, sig, modulators, numDelays;
 numDelays = 12;
 input = Ndef.ar('inTrack1', 1) * numDelays.reciprocal;
 modulators = Array.fill(numDelays, {arg i;
-LFPar.kr(speed * rrand(0.94, 1.06), ph_diff * i, depth.lag(lagTime), predelay.lag(lagTime));}); 
+LFPar.kr(speed * rrand(0.94, 1.06), ph_diff * i, depth.lag(lagTime), predelay.lag(lagTime));});
 sig = DelayC.ar(input, 2.0, modulators);
 sig = sig.sum;
 sig = sig * 3;
