@@ -234,6 +234,46 @@
 	teardown: { ~radMissClean.() }
 );
 
+// sessions (step 6 piece 6): the sound files a session's blocks play and the
+// recordings it names (buffers: (rec: N, file: name), kept in
+// SoundFiles/Play/recordings, piece 7a) are checked like the presets'. A
+// recording is sound, not in git: it is copied by hand. The autosave is not
+// a session of the performer's and is not read.
+~radMissSession = {|blocks, buffers|
+	"// Radicles session · format 1 · made up for the tests\n(format: 1, type: \\session, session: (" ++
+	"libraries: [\"Main\"], order: [\\track1, \\master], blocks: (" ++ blocks ++ "), buffers: [" ++ buffers ++ "]))\n"
+};
+~radTest.("missing-session",
+	code: {
+		~radMissMake.(~radMissPresent ++ [
+			["RadiclesFiles/SoundFiles/Play/recordings/gig1_at2.wav", "x"],
+			["RadiclesFiles/Settings/Sessions/gig1/session.scd", ~radMissSession.(
+				"block1: (kind: \\block, def: \\loop, buffer: (play: \\drums1, folder: 0)), " ++
+				"block2: (kind: \\block, def: \\loop, buffer: (play: \\gone1, folder: 0))",
+				"(play: \\drums1, folder: 0), (rec: 1, seconds: 2, file: \\gig1_at1), (rec: 2, seconds: 2, file: \\gig1_at2)")],
+			// an @ buffer that kept no recording names no file
+			["RadiclesFiles/Settings/Sessions/gig2/session.scd", ~radMissSession.(
+				"block1: (kind: \\block, def: \\loop, buffer: (rec: 1))", "(rec: 1, seconds: 2)")],
+			["RadiclesFiles/Settings/Sessions/autosave/session.scd", ~radMissSession.(
+				"block1: (kind: \\block, def: \\loop, buffer: (play: \\gone2, folder: 0))", "")]
+		]);
+		~radMissRun.();
+	},
+	check: {
+		var ok = ~radMissCheck.(), lines = ~radMissLines ? [];
+		case
+		{ ok != true } { ok }
+		{ lines.any{|line| line.contains("gig1_at1") && line.contains("session gig1") }.not } {
+			"the recording the session names is not said: " ++ lines.cs }
+		{ lines.any{|line| line.contains("gone1") && line.contains("session gig1") }.not } {
+			"the sound file the session's block plays is not said: " ++ lines.cs }
+		{ lines.any{|line| line.contains("gig1_at2") || line.contains("gone2") || line.contains("autosave") } } {
+			"a file that is there, or the autosave's, is said: " ++ lines.cs }
+		{ true }
+	},
+	teardown: { ~radMissClean.() }
+);
+
 // the command, on the folders in use: it says its answer and posts no code
 // (what it says depends on the Mac, so the snapshot holds none of it)
 ~radTest.("missing-command",
