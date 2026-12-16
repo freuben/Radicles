@@ -2,6 +2,59 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 	// the Play folder each sound file was read from: [type, format, name] -> folder (step 6 piece 2)
 	classvar <readFolders;
 	classvar <>samplerFormat=\audio, <>diskStart=0, <>diskBufSize=1, <>cueCount=1, <>allocCount=1;
+	classvar userCounts;
+
+	// Users of a buffer (step 6, piece 3; C8): each block start that takes a
+	// buffer holds it, and lets it go when it is cancelled, stopped or
+	// replaced. The last to let go frees it, at once and in the same moment
+	// it is taken off the lists, so no start can be handed a buffer that is
+	// being freed. Counted by the Buffer itself: after a server restart a
+	// buffer of the same file is another one, and letting go of the old one
+	// does nothing. Buffers no block holds (record buffers, effects' buffers)
+	// are freed as before, by what owns them.
+	*users {arg buf;
+		^if(buf.isNil or: { userCounts.isNil }, { 0 }, { userCounts[buf] ? 0 })
+	}
+
+	*hold {arg buf;
+		if(buf.notNil, {
+			userCounts = userCounts ?? { IdentityDictionary.new };
+			userCounts[buf] = (userCounts[buf] ? 0) + 1;
+		});
+	}
+
+	// free: false when a block is removed or cleared: it stops counting, but
+	// the buffer stays until another user lets it go (as before)
+	*letGo {arg buf, free = true;
+		var count;
+		if(buf.notNil and: { userCounts.notNil } and: { userCounts[buf].notNil }, {
+			count = userCounts[buf] - 1;
+			if(count > 0, { userCounts[buf] = count }, {
+				userCounts.removeAt(buf);
+				if(free, { this.prFree(buf) });
+			});
+		});
+	}
+
+	// off the lists and freed (the posted code as before: ~buffer0.free;
+	// ~buffer0 = nil;), if Radicles still holds it
+	*prFree {arg buf;
+		var storeIndex, bufIndex;
+		storeIndex = (stores ? []).indexOf(buf);
+		if(storeIndex.notNil and: { storeIDs[storeIndex][0] == \bstore }, { this.removeAt(storeIndex) });
+		bufIndex = (BufferSystem.bufferArray ? []).indexOf(buf);
+		if(bufIndex.notNil, { BufferSystem.freeAt(bufIndex) });
+	}
+
+	// the server started again: its buffers are gone (BufferSystem)
+	*prForget {
+		var keep = (storeIDs ? []).collect{|id| id[0] != \bstore };
+		stores = (stores ? []).select{|item, i| keep[i] };
+		storeIDs = (storeIDs ? []).select{|item, i| keep[i] };
+		if(stores.isEmpty, { stores = nil; storeIDs = nil });
+		userCounts = nil;
+		readFolders = nil;
+	}
 
 	// folder: the Play folder to read a sound file from, when it is not the
 	// one in use (a load carries its own: 5a, part 4)
@@ -30,7 +83,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			filesInFolder = PathName(path).files.collect{|item| item.fileNameWithoutExtension.asSymbol;};
 			if(filesInFolder.includes(settings), {
 				typeStore = this.addPlay(settings, path, {|buf|
-					if(typeStore.notNil, {
+					if(typeStore.notNil and: { buf.notNil }, {
 						boolean = this.store(\bstore, type, format, settings);
 						if(boolean, {
 							stores = stores.add(buf);
@@ -47,7 +100,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 		}
 		{type == \sampler} {
 			typeStore = this.addSampler(settings, path, {|buf|
-				if(typeStore.notNil, {
+				if(typeStore.notNil and: { buf.notNil }, {
 					boolean = this.store(\bstore, type, format, settings);
 					if(boolean, {
 						stores = stores.add(buf);
@@ -66,7 +119,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					typeStore.bufnum).radshow;
 			}, {
 				typeStore = this.addAlloc(path, function: {|buf|
-					if(typeStore.notNil, {
+					if(typeStore.notNil and: { buf.notNil }, {
 						boolean = this.store(\bstore, type, format, path);
 						if(boolean, {
 							stores = stores.add(buf);
@@ -88,7 +141,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 						typeStore.bufnum).radshow;
 				}, {
 					typeStore = this.addCue(settings, path, function: {|buf|
-						if(typeStore.notNil, {
+						if(typeStore.notNil and: { buf.notNil }, {
 							boolean = this.store(\bstore, type, format, settings);
 							if(boolean, {
 								stores = stores.add(buf);
@@ -107,7 +160,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 			/*filesInFolder = PathName(path).files.collect{|item| item.fileNameWithoutExtension.asSymbol};
 			if(filesInFolder.includes(settings), {*/
 				typeStore = this.addIR(settings, path, {|buf|
-					if(typeStore.notNil, {
+					if(typeStore.notNil and: { buf.notNil }, {
 						boolean = this.store(\bstore, type, format, settings);
 						if(boolean, {
 							stores = stores.add(buf);
@@ -168,22 +221,27 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 	}
 
 	*remove {arg type, format, settings, action;
-		var bstoreIDs, bstoreIndex, bstores, thisBStore, freeBufArr, cond;
+		var bstoreIDs, bstoreIndex, bstores, thisBStore, freeBufArr, cond, bufIndex;
 		{
 			cond = Condition(false);
-			bstoreIDs = this.bstoreIDs;
-			bstores = this.bstores;
+			//(every path calls action: a buffer that is not there, forgotten
+			//when the server started again, is done at once: step 6, piece 3)
+			bstoreIDs = this.bstoreIDs ? [];
+			bstores = this.bstores ? [];
 			if(type == \alloc, {
-				bstoreIndex = bstoreIDs.flop[1].indexOfEqual(format);
+				bstoreIndex = if(bstoreIDs.isEmpty, { nil }, { bstoreIDs.flop[1].indexOfEqual(format) });
 			}, {
 				bstoreIndex = bstoreIDs.indexOfEqual([type, format, settings]);
 			});
-			if(bstoreIndex.notNil, {
+			if(bstoreIndex.isNil, { action.() }, {
 				thisBStore = bstores[bstoreIndex];
 				case
 				{ [\play, \alloc, \cue, \ir].includes(type)} {
-					BufferSystem.freeAt(BufferSystem.bufferArray.indexOf(thisBStore), {
-						cond.test = true; cond.signal;
+					bufIndex = (BufferSystem.bufferArray ? []).indexOf(thisBStore);
+					if(bufIndex.notNil, {
+						BufferSystem.freeAt(bufIndex, { cond.test = true; cond.signal });
+					}, {
+						cond.test = true;
 					});
 					this.removeAt(bstoreIndex);
 					Radicles.await(cond, "freeing a buffer");
@@ -202,6 +260,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 					Radicles.await(cond, "freeing buffers");
 					action.();
 				}
+				{ action.() };
 			});
 		}.radfork;
 	}

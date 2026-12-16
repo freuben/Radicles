@@ -1,35 +1,146 @@
 BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	<tags, countTag=0, <bufAlloc, <>defaultPath,
-	<>postWin, countCue=0,  <>bufcount=0;
+	<>postWin, countCue=0,  <>bufcount=0, <generation=0, runNums;
 
-	*bufferCount {
-		if(bufcount < server.options.numBuffers, {
-			bufcount = bufcount + 1;
-		}, {
+	// the server started again (after a crash, or a reboot): the buffers it
+	// held are gone, so the lists forget them (a sound file is read again
+	// when it is played, instead of "File already allocated" handing back a
+	// buffer that is not there), and it is said (step 6, piece 3; C8)
+	*initClass {
+		Class.initClassTree(ServerBoot);
+		ServerBoot.add(this);
+	}
+
+	*doOnServerBoot {arg srv;
+		var names, recs;
+		if(srv === (server ? Server.default), {
+			names = (tags ? []).collect(_.asString);
+			bufferArray = nil;
+			globVarArray = nil;
+			tags = nil;
 			bufcount = 0;
+			generation = generation + 1;
+			runNums = nil;
+			BStore.prForget;
+			//(the effects' and the recorder's lists name buffers too)
+			aZ !? {|mixer| mixer.prForgetBuffers };
+			recs = Block.prForgetBuffers;
+			if(names.notEmpty or: { recs > 0 }, {
+				Radicles.say("the server started again: the buffers it held are gone"
+					++ if(names.notEmpty, { " (" ++ names.join(", ") ++ ")" }, { "" })
+					++ "; a sound file is read again when it is played"
+					++ if(recs > 0, { "; the record buffers (@) are gone too: @ makes them again" }, { "" }));
+			});
 		});
 	}
 
+	// the next buffer number: counting up from the last one taken, the first
+	// that is free in the server's allocator, which then holds it (a buffer
+	// of one's own, Buffer.alloc, can never be given it); past the last
+	// number it goes on from the first. nil (and said) when none is free.
+	// The posted code keeps its form: ~buffer3 = Buffer.read(s, ..., bufnum: 3)
+	*bufferCount {
+		^this.prRun(1)
+	}
+
+	// n numbers in a row, all free, held in the allocator one by one (each is
+	// freed by its own Buffer.free): wavetable sets (VOsc) read consecutive
+	// numbers. The first of them, or nil (and said).
+	*prRun {arg n = 1;
+		var alloc = server.bufferAllocator, first, last, starts, start, taken;
+		first = alloc.pos;
+		last = alloc.addrOffset + alloc.size - 1;
+		//(every number of the range is tried as a start, from the count on,
+		//wrapping: a start past last - n + 1 is skipped)
+		starts = last - first + 1;
+		if(bufcount < first or: { bufcount > last }, { bufcount = first });
+		starts.do{|i|
+			var candidate;
+			if(start.isNil, {
+				candidate = first + ((bufcount - first + i) % (last - first + 1));
+				if(candidate + n - 1 <= last, {
+					taken = [];
+					n.do{|k|
+						if(taken.size == k and: { alloc.reserve(candidate + k, 1, false).notNil }, {
+							taken = taken.add(candidate + k) });
+					};
+					if(taken.size == n, { start = candidate }, { taken.do{|num| alloc.free(num) } });
+				});
+			});
+		};
+		if(start.isNil, {
+			Radicles.problem("no free buffer number on the server" ++ if(n > 1, { " (" ++ n ++ " in a row)" }, { "" }));
+		}, {
+			bufcount = if(start + n - 1 >= last, { first }, { start + n });
+		});
+		^start
+	}
+
+	// a run of n numbers held for buffers about to be allocated with them
+	// (alloc's bufnum): a wavetable set. The first, or nil.
+	*reserveRun {arg n;
+		var start = this.prRun(n);
+		if(start.notNil, {
+			runNums = runNums ?? { IdentitySet.new };
+			n.do{|k| runNums.add(start + k) };
+		});
+		^start
+	}
+
+	// numbers of a run that were not used (a start cancelled) go back. gen:
+	// the generation it was reserved in; after a restart the numbers are not
+	// this server's to free (they may be another buffer's now)
+	*releaseRun {arg start, n, gen;
+		if(start.notNil and: { runNums.notNil } and: { gen.isNil or: { gen == generation } }, {
+			n.do{|k|
+				if(runNums.includes(start + k), {
+					runNums.remove(start + k);
+					server.bufferAllocator.free(start + k);
+				});
+			};
+		});
+	}
+
+	// bufnum, if it was held for this buffer by reserveRun; else the next
+	*prTake {arg bufnum;
+		^if(bufnum.notNil and: { runNums.notNil } and: { runNums.includes(bufnum) }, {
+			runNums.remove(bufnum);
+			bufnum
+		}, { this.bufferCount })
+	}
+
+	// what a load gives back: nothing if the server started again while it
+	// loaded (the buffer was asked of the server that is gone; the lists were
+	// emptied, so it is not in them). No free is sent: on the new server its
+	// number may be another buffer's.
+	*prCurrent {arg result, gen;
+		^if(gen == generation, { result }, {
+			Radicles.say("a buffer loading when the server started again was dropped");
+			nil
+		})
+	}
+
 	*read {arg pathName, function, channels;
-		var buffer, globVar;
+		var buffer, globVar, num, gen;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
-					globVar = "~buffer" ++ bufcount;
+					gen = generation;
+					num = this.bufferCount;
+					globVar = "~buffer" ++ num;
 					globVarArray = globVarArray.add(globVar);
 					if(channels.isNil, {
 						(globVar ++ " = " ++ "Buffer.read(s, " ++ pathName.cs ++
-							", bufnum: " ++ bufcount ++ ");").radcode;
+							", bufnum: " ++ num ++ ");").radcode;
 					}, {
 						(globVar ++ " = " ++ "Buffer.readChannel(s, " ++ pathName.cs ++
-							", bufnum: " ++ bufcount ++ ", channels: " ++ channels ++ ");")
+							", bufnum: " ++ num ++ ", channels: " ++ channels ++ ");")
 						.radcode;
 					});
 					buffer = globVar.interpret;
 					bufferArray = bufferArray.add(buffer);
-					this.bufferCount;
 					if(channels.isNil, {
 						tags = tags.add(this.pathToTag(pathName));
 					}, {
@@ -38,52 +149,57 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					});
 					Radicles.sync(server);
 					bufAlloc = false;
-					function.(buffer);
+					function.(this.prCurrent(buffer, gen));
 				}.radfork;
 			});
 		}, {"Server not running".radwarn});
 	}
 
 	*readAll {arg pathArr, function, channelsArr;
-		var buffer, returnArray, globVar;
+		var buffer, returnArray, globVar, num, gen;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
+					gen = generation;
+					//(stopped if the server started again during a load: the rest
+					//would go to the new server and lists, and be dropped; step 6, piece 3)
 					pathArr.do{|item, index|
-						globVar = "~buffer" ++ bufcount;
-						globVarArray = globVarArray.add(globVar);
-						if(channelsArr.isNil, {
-							(globVar ++ " = " ++ "Buffer.read(s, " ++ item.cs ++
-								", bufnum: " ++ bufcount ++ ");").radcode;
-						}, {
-							if(channelsArr[index].isNil, {
+						if(gen == generation, {
+							num = this.bufferCount;
+							globVar = "~buffer" ++ num;
+							globVarArray = globVarArray.add(globVar);
+							if(channelsArr.isNil, {
 								(globVar ++ " = " ++ "Buffer.read(s, " ++ item.cs ++
-									", bufnum: " ++ bufcount ++ ");").radcode;
+									", bufnum: " ++ num ++ ");").radcode;
 							}, {
-								(globVar ++ " = " ++ "Buffer.readChannel(s, " ++ item.cs ++
-									", bufnum: " ++ bufcount ++ ", channels: " ++
-									channelsArr[index] ++ ");").radcode;
+								if(channelsArr[index].isNil, {
+									(globVar ++ " = " ++ "Buffer.read(s, " ++ item.cs ++
+										", bufnum: " ++ num ++ ");").radcode;
+								}, {
+									(globVar ++ " = " ++ "Buffer.readChannel(s, " ++ item.cs ++
+										", bufnum: " ++ num ++ ", channels: " ++
+										channelsArr[index] ++ ");").radcode;
+								});
 							});
-						});
-						buffer = globVar.interpret;
-						bufferArray = bufferArray.add(buffer);
-						this.bufferCount;
-						if(channelsArr.isNil, {
-							tags = tags.add(this.pathToTag(item));
-						}, {
-							if(channelsArr[index].isNil, {
+							buffer = globVar.interpret;
+							bufferArray = bufferArray.add(buffer);
+							if(channelsArr.isNil, {
 								tags = tags.add(this.pathToTag(item));
 							}, {
-								tags = tags.add((this.pathToTag(item) ++  channelsArr[index])
-									.asSymbol);
+								if(channelsArr[index].isNil, {
+									tags = tags.add(this.pathToTag(item));
+								}, {
+									tags = tags.add((this.pathToTag(item) ++  channelsArr[index])
+										.asSymbol);
+								});
 							});
+							returnArray = returnArray.add(buffer);
+							Radicles.sync(server);
 						});
-						returnArray = returnArray.add(buffer);
-						Radicles.sync(server);
 					};
-					function.(returnArray);
+					function.(this.prCurrent(returnArray, gen));
 					bufAlloc = false;
 				}.radfork;
 			});
@@ -147,8 +263,8 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 		^selectedPath;
 	}
 
-	*alloc {arg numFrames, numChannels, function;
-		var buffer, globVar;
+	*alloc {arg numFrames, numChannels, function, bufnum;
+		var buffer, globVar, num, gen;
 		this.new;
 		numFrames ?? {numFrames = 44100};
 		numChannels ?? {numChannels = 1};
@@ -156,18 +272,19 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
-					globVar = "~buffer" ++ bufcount;
+					gen = generation;
+					num = this.prTake(bufnum);
+					globVar = "~buffer" ++ num;
 					globVarArray = globVarArray.add(globVar);
 					(globVar ++ " = " ++ "Buffer.alloc(s, " ++ numFrames ++ ", " ++
-						numChannels ++ ", bufnum: " ++ bufcount ++ ");").radcode;
+						numChannels ++ ", bufnum: " ++ num ++ ");").radcode;
 					buffer = globVar.interpret;
 					bufferArray = bufferArray.add(buffer);
-					this.bufferCount;
 					tags = tags.add( ("alloc" ++ countTag).asSymbol );
 					countTag = countTag + 1;
 					Radicles.sync(server);
 					bufAlloc = false;
-					function.(buffer);
+					function.(this.prCurrent(buffer, gen));
 				}.radfork;
 			});
 		}, {
@@ -176,29 +293,36 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	}
 
 	*allocAll {arg argArr, function;
-		var buffer, returnArr, globVar;
+		var buffer, returnArr, globVar, num, gen, run;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
-					argArr.do{|item|
-						item[0] ?? {item[0] = 44100};
-						item[1] ?? {item[1] = 1};
-						globVar = "~buffer" ++ bufcount;
-						globVarArray = globVarArray.add(globVar);
-						(globVar ++ " = " ++ "Buffer.alloc(s, " ++ item[0] ++ ", " ++
-							item[1] ++ ", bufnum: " ++ bufcount ++ ");").radcode;
-						buffer = globVar.interpret;
-						bufferArray = bufferArray.add(buffer);
-						this.bufferCount;
-						tags = tags.add( ("alloc" ++ countTag).asSymbol );
-						countTag = countTag + 1;
-						returnArr = returnArr.add(buffer);
-						Radicles.sync(server);
+					gen = generation;
+					//(in a row, for wavetable sets: each one still held by its own number)
+					run = this.prRun(argArr.size);
+					//(stopped if the server started again during a load: the rest
+					//would go to the new server and lists, and be dropped; step 6, piece 3)
+					argArr.do{|item, index|
+						if(gen == generation, {
+							item[0] ?? {item[0] = 44100};
+							item[1] ?? {item[1] = 1};
+							num = if(run.notNil, { run + index }, { this.bufferCount });
+							globVar = "~buffer" ++ num;
+							globVarArray = globVarArray.add(globVar);
+							(globVar ++ " = " ++ "Buffer.alloc(s, " ++ item[0] ++ ", " ++
+								item[1] ++ ", bufnum: " ++ num ++ ");").radcode;
+							buffer = globVar.interpret;
+							bufferArray = bufferArray.add(buffer);
+							tags = tags.add( ("alloc" ++ countTag).asSymbol );
+							countTag = countTag + 1;
+							returnArr = returnArr.add(buffer);
+							Radicles.sync(server);
+						});
 					};
 					bufAlloc = false;
-					function.(returnArr);
+					function.(this.prCurrent(returnArr, gen));
 				}.radfork;
 			});
 		}, {
@@ -207,28 +331,29 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	}
 
 	*cue {arg pathName, startFrame=0, bufSize=1, function;
-		var buffer, chanNum, cueSize, globVar;
+		var buffer, chanNum, cueSize, globVar, num, gen;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
+					gen = generation;
 					chanNum = this.fileNumChannels(pathName);
 					cueSize = 32768*bufSize;
-					globVar = "~buffer" ++ bufcount;
+					num = this.bufferCount;
+					globVar = "~buffer" ++ num;
 					globVarArray = globVarArray.add(globVar);
 					(globVar ++ " = " ++ "Buffer.cueSoundFileBuf(s, " ++ pathName.cs ++
 						", " ++ startFrame ++ ", " ++ chanNum ++  ", " ++ cueSize ++
-						", bufnum: " ++ bufcount ++ ");").radcode;
+						", bufnum: " ++ num ++ ");").radcode;
 					buffer = globVar.interpret;
 					bufferArray = bufferArray.add(buffer);
-					this.bufferCount;
 					tags = tags.add(("disk" ++ countCue ++ "_" ++
 						this.pathToTag(pathName)).asSymbol);
 					countCue = countCue + 1;
 					Radicles.sync(server);
 					bufAlloc = false;
-					function.(buffer);
+					function.(this.prCurrent(buffer, gen));
 				}.radfork;
 			});
 		}, {"Server not running".radwarn});
@@ -236,46 +361,52 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 
 	*cueAll {arg arr, function;
 		//arr: [ [path1, [startFrame1, bufSize1], [path2, [startFrame2, bufSize2]...]
-		var buffer, returnArray, file, chanNum, newArr, globVar, cueSize;
+		var buffer, returnArray, file, chanNum, newArr, globVar, cueSize, num, gen;
 		this.new;
 		if(server.serverRunning, {
 			server.makeBundle(nil, {
 				{
 					bufAlloc = true;
+					gen = generation;
+					//(stopped if the server started again during a load: the rest
+					//would go to the new server and lists, and be dropped; step 6, piece 3)
 					arr.do{|item|
-						chanNum = this.fileNumChannels(item[0]);
-						if(item[1].notNil, {
-							newArr = item[1];
-						}, {
-							newArr = [0,1];
+						if(gen == generation, {
+							chanNum = this.fileNumChannels(item[0]);
+							if(item[1].notNil, {
+								newArr = item[1];
+							}, {
+								newArr = [0,1];
+							});
+							cueSize = 32768*newArr[1];
+							num = this.bufferCount;
+							globVar = "~buffer" ++ num;
+							globVarArray = globVarArray.add(globVar);
+							(globVar ++ " = " ++ "Buffer.cueSoundFileBuf(s, " ++ item[0].cs ++
+								", " ++ newArr[0] ++ ", " ++ chanNum ++  ", " ++ cueSize ++
+								", bufnum: " ++ num ++ ");").radcode;
+							buffer = globVar.interpret;
+							bufferArray = bufferArray.add(buffer);
+							tags = tags.add(("disk" ++ countCue ++ "_" ++
+								this.pathToTag(item[0])).asSymbol);
+							countCue = countCue + 1;
+							returnArray = returnArray.add(buffer);
+							Radicles.sync(server);
 						});
-						cueSize = 32768*newArr[1];
-						globVar = "~buffer" ++ bufcount;
-						globVarArray = globVarArray.add(globVar);
-						(globVar ++ " = " ++ "Buffer.cueSoundFileBuf(s, " ++ item[0].cs ++
-							", " ++ newArr[0] ++ ", " ++ chanNum ++  ", " ++ cueSize ++
-							", bufnum: " ++ bufcount ++ ");").radcode;
-						buffer = globVar.interpret;
-						bufferArray = bufferArray.add(buffer);
-						this.bufferCount;
-						tags = tags.add(("disk" ++ countCue ++ "_" ++
-							this.pathToTag(item[0])).asSymbol);
-						countCue = countCue + 1;
-						returnArray = returnArray.add(buffer);
-						Radicles.sync(server);
 					};
-					function.(returnArray);
+					function.(this.prCurrent(returnArray, gen));
 					bufAlloc = false;
 				}.radfork;
 			});
 		}, {"Server not running".radwarn});
 	}
 
-	*add {arg arg1, arg2, function;
+	// bufnum: for an allocation, a number held for it by reserveRun
+	*add {arg arg1, arg2, function, bufnum;
 		var getPath, getIndex, getBufferPaths, cueBool, buffunction, readChanBuf;
 		if(arg1.isNumber, {
 			//allocate buffer: arg1: frames, arg2: channels, arg3: bufnum
-			this.alloc(arg1, arg2, function)
+			this.alloc(arg1, arg2, function, bufnum)
 		}, {
 			//read buffer: arg1: fileName, arg2: pathDir
 			arg2 ?? {arg2 = defaultPath};
@@ -576,13 +707,13 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 					}.radfork;
 					});
 				}, {
-					"Index not found".radwarn;
+					"Index not found".radwarn; action.();
 				});
 			}, {
-				"Buffers system is empty".radwarn;
+				"Buffers system is empty".radwarn; action.();
 			});
 		}, {
-			"No buffers found".radwarn;
+			"No buffers found".radwarn; action.();
 		});
 	}
 

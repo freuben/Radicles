@@ -1,6 +1,6 @@
 Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 	<>recbuffers, <recNdefs, <recBlocks, <recBlockCount=1, <recBufInfo, timeInfo,
-	<pattCount=1, startTickets, <>wavetableSize=2048, liveBuffers, positionBuses, making;
+	<pattCount=1, startTickets, <>wavetableSize=2048, liveBuffers,positionBuses, making, heldBufs, leaving;
 
 	// One record per block, kept by its tag (5b, piece 6,
 	// docs/design/step5b-structure-by-name.md): block3: (ndef:, channels:,
@@ -170,6 +170,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 			string = (ndef.cs ++ ".clear(" ++ Radicles.ownFade(ndef.key) ++ ");");
 			string.radcode;
 			Radicles.forgetHeldFades([ndef.key]); //nothing to put back on a block that is gone
+			this.prDropHeld([rec[\live]]); //no longer a user of its buffer (step 6, piece 3)
 			blockRecords.removeAt(ndef.key);
 			RadUnit.syncBlocks; //document (step 2)
 			if(aZ.notNil, { aZ.refreshSourceSlots; { aZ.refreshFunc }.defer });
@@ -190,7 +191,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 				"Block Number not Found".radwarn;
 			});
 		};
-		newArr.do{|tag| blockRecords.removeAt(tag) };
+		newArr.do{|tag| this.prDropHeld([blockRecords[tag] !? {|rec| rec[\live] }]); blockRecords.removeAt(tag) };
 		RadUnit.syncBlocks; //document (step 2)
 	}
 
@@ -199,6 +200,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 			string = (item.cs ++ ".clear;");
 			string.radcode;
 		};
+		this.prDropHeld((blockRecords ? ()).values.collect{|rec| rec[\live] });
 		blockRecords = IdentityDictionary.new;
 		blockCount = 1;
 		liveBuffers = nil;
@@ -208,6 +210,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 
 	*clear {
 		"Ndef.clear;".radcode;
+		this.prDropHeld((blockRecords ? ()).values.collect{|rec| rec[\live] });
 		blockRecords = IdentityDictionary.new;
 		blockCount = 1;
 		liveBuffers = nil;
@@ -257,7 +260,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 		var blockFunc, rec, ndefCS, blockFuncString,
 		storeType, dataString, cond, bufferArr, bufferID, bufInfo, bstoreSize, bufStrings, bufLoaded, bufWait,
 		pattArr, extraPattCount, bufIndex, bufString, bufIDs, extraArgsBool, thisExcludeLibs,
-		startKey, ticket, cancelStart;
+		startKey, ticket, cancelStart, held, finished = false, takeBuf, prevEntry, letGoAll, run, runSize, runGen;
 		// names as symbols, as the call window passes them: a String block
 		// name found no definition (nothing played), and a String buffer was
 		// taken for an array of buffers (one per letter)
@@ -272,26 +275,34 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 			if(rec.notNil, {
 				startKey = rec[\ndef].key;
 				ticket = this.newStartTicket(startKey);
-				// a start cancelled while loading frees what it loaded (unless a
-				// live block uses it), leaves the Ndef alone and says so
+				// the buffers this start takes are held (BStore.hold) until it
+				// is cancelled, stopped or replaced (step 6, piece 3). One that
+				// arrives after the start ended is let go at once.
+				held = List.new;
+				takeBuf = {|buf|
+					BStore.hold(buf);
+					if(finished, { BStore.letGo(buf) }, { held.add(buf) });
+				};
+				// a start cancelled while loading lets go of what it loaded (it
+				// is freed unless another block holds it), leaves the Ndef alone
+				// and says so
+				letGoAll = {
+					finished = true;
+					held.do{|buf| BStore.letGo(buf) };
+					held.clear;
+					//(numbers held for a wavetable set and not used go back, also
+					//when the start failed between holding and using them)
+					BufferSystem.releaseRun(run, runSize, runGen);
+					run = nil;
+				};
 				cancelStart = {
-					var ids, registered, inUse;
 					("// " ++ startKey ++ ": " ++ blockName ++ " " ++ (buffer ? "")
 						++ " cancelled while loading").radcode;
-					if(bufferID.notNil, {
-						ids = if(bufferID.rank <= 1, { [bufferID] }, { bufferID });
-						// the buffer is registered a moment after the server sync:
-						// wait for it (up to 5 s), then free it unless a live block uses it
-						registered = { ids.every{|id| (BStore.bstoreIDs ? []).includesEqual(id) } };
-						50.do{ if(registered.value.not, { 0.1.wait }) };
-						inUse = (this.liveBlocks ? []).select(_.notNil).collect{|item| item[2] };
-						if(inUse.includesEqual(bufferID).not, {
-							ids.do{|id| BStore.removeID(id) };
-						});
-					});
+					letGoAll.value;
 					action.();
 				};
-				{ Radicles.guard("starting block " ++ block, action, {
+				//(a start that fails lets go of what it took, too)
+				{ Radicles.guard("starting block " ++ block, { letGoAll.value; action.() }, {
 					rec[\cond] = Condition(false);
 					if((blockName == 'pattern').not, {
 						thisExcludeLibs = excludeLibs;
@@ -312,6 +323,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 										BStore.add(storeType, bufInfo, {arg buf;
 											bufLoaded = true;
 											if(buf.notNil, {
+											takeBuf.(buf);
 											bufString = BufferSystem.getGlobVar(buf);
 											/*bufIndex = BufferSystem.bufferArray.indexOf(buf);
 											bufString = BufferSystem.globVarArray[bufIndex];*/
@@ -359,16 +371,23 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 										//for multiple wavetables with consecutive buffer allocation:
 										if(data.notNil, {
 											/*"if this is a wavetable then alloc consecutive buffers".postln;*/
+											//numbers in a row, held for this set (step 6, piece 3)
+											runGen = BufferSystem.generation;
+											runSize = bufferID.size;
+											run = BufferSystem.reserveRun(runSize);
+											if(run.notNil, { bstoreSize = run }, {
 											if(BStore.bstores.notNil, {
 												bstoreSize = BStore.bstores.collect({|item| item.bufnum}).maxItem+1;
 											}, {
 												bstoreSize = 0;
+											});
 											});
 											bufferID = bufferID.collect({|item, index| item = [item[0], item[1], item[2]
 												++ [1, bstoreSize+index] ] });
 										});
 										Radicles.sync(server);
 										BStore.addAll(bufferID, {arg buf;
+										buf.do{|item| if(item.notNil, { takeBuf.(item) }) };
 											//all the buffers, as an array (vosc reads buffer[0]
 											//and buffer.size); before Oct 2026 only the last one
 											bufStrings = bufferID.collect({|item| BStore.buffStrByID(item) });
@@ -398,6 +417,9 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 											});
 										}, folder);
 										Radicles.await(cond, "loading the block's buffers");
+										//(numbers of the run not used go back)
+										BufferSystem.releaseRun(run, runSize, runGen);
+										run = nil;
 										Radicles.sync(server);
 										/*nodeTime.wait;*/
 										/*"this buffer array that need to be allocated".postln;*/
@@ -438,14 +460,6 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 						rec[\cond].wait;
 					});
 					if(this.isCurrentStart(startKey, ticket).not, { cancelStart.value }, {
-						if(rec[\live].notNil, {
-							if((rec[\live][2] == bufferID).not, {
-								/*"free buffer from play".postln;*/
-									if(blockFunc.notNil, {
-								this.buffree(rec, rec[\ndef].fadeTime*2);
-								});
-							});
-						});
 						//each parameter that can travel gets its ramp, built in and off
 						//(docs/design/lags-blocks-effects.md); another block in this
 						//number does not inherit which parameters were on
@@ -506,13 +520,23 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 											and: { names.includes((name ++ "Ramp").asSymbol) } }]);
 								});
 								rec[\ndef].put(0, blockFunc, extraArgs: extraArgs);
+								//what played before lets go of its buffers when it has
+								//faded out (the same file played again is held by this
+								//start too, so it stays: step 6, piece 3)
+								prevEntry = rec[\live];
 								rec[\live] = [startKey, blockName, bufferID, data];
+								finished = true;
+								heldBufs = heldBufs ?? { IdentityDictionary.new };
+								if(held.notEmpty, { heldBufs[rec[\live]] = held.asArray; held = List.new });
+								if(prevEntry.notNil, { this.prLetGoAfter(prevEntry, rec[\ndef].fadeTime*2) });
 								//document (step 2): the buffer by what it is, then the unit
 								this.prSetBufferForm(startKey, blockName, bufferID ?? {
 									if(buffer.isArray and: { [\alloc, \play, \cue].includes(buffer[0]) }, { buffer }) }, folder);
 								RadUnit.sync(startKey);
 								if(aZ.notNil, { aZ.updateSourceWin(startKey); aZ.refreshSourceSlots });
 							});
+							//(a start that put nothing in lets go of what it took)
+							letGoAll.value;
 							action.();
 						}, { cancelStart.value });
 					});
@@ -647,32 +671,59 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 
 	// block: the block's record (or its place in the lists, as before)
 	*buffree {arg block=0, fadeOut, func;
-		var thisBuffer, entry;
+		var entry;
 		//what the block was playing when it was stopped: if it has been
 		//started again by the time the fade is over, that is another entry
 		entry = if(block.isKindOf(Event), { block[\live] }, { this.liveBlocks[block] });
-		thisBuffer = entry[2];
+		this.prLetGoAfter(entry, fadeOut, func);
+	}
+
+	// what a block played lets go of its buffers when its fade is over: each
+	// is freed when nothing else holds it, another block or a start still
+	// loading (step 6, piece 3; before, it was freed unless a live block
+	// played it at that moment)
+	*prLetGoAfter {arg entry, fadeOut, func;
+		leaving = (leaving ?? { IdentitySet.new }).add(entry);
 		{
-			var others;
+			var bufs;
 			//the fade starts one server latency after it is asked for, so it
 			//ends that much later: freeing the buffer at fadeOut cut its tail
 			((fadeOut ? 0) + (server.latency ? 0.2) + 0.1).wait;
-			if(thisBuffer.notNil, {
-				//free it unless something else plays it: another block, or
-				//this block started again with the same file
-				others = (this.liveBlocks ? []).select{|item|
-					item.notNil and: { item !== entry } and: { item[2] == thisBuffer } };
-				if(others.isEmpty, {
-					Radicles.sync(server);
-					if(thisBuffer.rank <= 1, {
-						BStore.removeID(thisBuffer);
-					}, {
-						thisBuffer.do{|item| BStore.removeID(item);};
-					});
-				});
+			bufs = heldBufs !? {|dict| dict[entry] };
+			if(bufs.notNil, {
+				Radicles.sync(server);
+				//(taken off at once: letting go twice is letting go once)
+				heldBufs.removeAt(entry);
+				bufs.do{|buf| BStore.letGo(buf) };
 			});
+			leaving !? {|set| set.remove(entry) };
 			func.(entry);
 		}.fork;
+	}
+
+	// a block removed or cleared stops counting as a user of its buffers;
+	// they stay until another user lets them go (as before). One that was
+	// stopped and is fading out still lets go when its fade is over.
+	*prDropHeld {arg entries;
+		entries.do{|entry|
+			if(entry.notNil and: { (leaving ? []).includes(entry).not }, {
+				(heldBufs !? {|dict| dict.removeAt(entry) }).do{|buf| BStore.letGo(buf, false) };
+			});
+		};
+	}
+
+	// the server started again (BufferSystem): the buffers are gone, and so
+	// are the record buffers (@). Returns how many there were.
+	*prForgetBuffers {
+		var count = (recbuffers ? []).size;
+		heldBufs = nil;
+		leaving = nil;
+		recbuffers = nil;
+		recBufInfo = nil;
+		recNdefs = nil;
+		recBlocks = nil;
+		recBlockCount = 1;
+		^count
 	}
 
 	// time: for this move only (a parameter that is on travels over its own)
