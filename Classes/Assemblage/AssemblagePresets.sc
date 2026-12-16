@@ -633,7 +633,9 @@
 		^[arr2 ,arr4].flop;
 	}
 
+	// every send taken off; each strip that sent is told once, at the end
 	removeAllSends {arg refresh=false, action;
+		var told = [];
 		{
 			this.getBusInLabels.postln;
 			this.getBusInLabels.do{|item|
@@ -643,10 +645,12 @@
 					var thisBusNum;
 					thisBusNum = it.asString.divNumStr[1];
 					"should post send remove".postln;
-					this.removeBus(trackInform[1], thisBusNum, trackInform[0]);
+					this.removeBus(trackInform[1], thisBusNum, trackInform[0], tell: false);
 					Radicles.sync(server);
 				};
+				told = told.add(item[0].asSymbol);
 			};
+			told.do{|name| this.changed(\strip, name, \sends) };
 			if(refresh, { {this.refreshMixGUI}.defer });
 			action.();
 		}.radfork
@@ -675,6 +679,9 @@
 				});
 			};
 			Radicles.sync(server);
+			//each strip whose sends were made is told once, now that the
+			//levels are set (5b piece 5): the window shows them once
+			busSettings.do{|item| this.changed(\strip, item[0].asSymbol, \sends) };
 			if(refresh, { {this.refreshMixGUI}.defer });
 			action.();
 		}.radfork

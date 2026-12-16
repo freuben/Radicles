@@ -22,6 +22,87 @@
 	check: { (Ndef(\busIn3).get(\vol1) == -12) or: { "vol1: " ++ Ndef(\busIn3).get(\vol1) } }
 );
 
+// 5b piece 5: a send is made by the engine, window or no window. A send
+// chosen in a strip's send menu calls the engine as `snd` does: the same
+// code is posted (apart from the source), and the send is in the engine.
+// A typed `snd` is shown: the menu shows the bus, the knob the level.
+
+// a strip's send menus and knobs in the window, by its name
+~radSendViews = {|name|
+	Radicles.aZ.instVarAt(\stripViews) !? {|v| v[name] } !? {|v| [v[\sendMenus], v[\sendKnobs]] }
+};
+// choose a bus (a String, "" for none) in a strip's send menu, as a click does
+~radSendChoose = {|name, slot, item|
+	{ var menu = ~radSendViews.(name)[0][slot - 1]; menu.valueAction = menu.items.indexOfEqual(item) }
+};
+
+~radTest.("gui-send-menu-chosen",
+	setup: ["start 2 1", "mix"],
+	code: {
+		var type = {|cmd| { Radicles.cW.callFunc(cmd) } };
+		1.wait;
+		~radChosen = ~radStripRun.([~radSendChoose.(\track1, 1, "bus1")]);
+		~radChosenSends = Radicles.aZ.stripAt(\track1, \sends) !? {|s| s.keys.asArray };
+		~radChosen = ~radChosen ++ ~radStripRun.([~radSendChoose.(\track1, 1, "")]);
+		~radChosenAfter = Radicles.aZ.stripAt(\track1, \sends);
+		Radicles.cW.callFunc("nomix"); 2.wait;
+		~radTyped = ~radStripRun.(["snd t 1 1 1", "snd t 1 1 0"].collect(type));
+	},
+	check: {
+		var lines = {|r| r[\posted].collect(_[0]) }, sources = {|rs| rs.collect{|r| r[\posted].collect(_[1]) }.flat.asSet };
+		var i;
+		case
+		{ ~radSendViews.(\track1).isNil } { "no send menus for track1" }
+		{ ~radChosenSends != [\bus1] } { "after choosing bus1, track1 sends to " ++ ~radChosenSends.cs }
+		{ ~radChosenAfter.notNil } { "after choosing none, track1 sends to " ++ ~radChosenAfter.cs }
+		{ (i = ~radChosen.detectIndex{|r, i| lines.(r) != lines.(~radTyped[i]) }).notNil } {
+			"chosen in the menu, posted " ++ lines.(~radChosen[i]).cs ++ "; typed " ++ lines.(~radTyped[i]).cs }
+		{ lines.(~radChosen[0]).isEmpty } { "choosing bus1 posted nothing" }
+		{ sources.(~radChosen) != Set[\menu] } { "chosen, sources " ++ sources.(~radChosen).cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);
+
+// a typed snd is shown in the window: the menu shows the bus, the knob the level
+~radTest.("gui-snd-shown",
+	setup: ["start 2 2", "mix"],
+	cmds: [["snd t 1 1 2 -6", 2]],
+	check: {
+		var views = ~radSendViews.(\track1), spec = Radicles.aZ.getSpec(\bus2, \volume).asSpec;
+		case
+		{ views.isNil } { "no send menus for track1" }
+		{ views[0][0].item != "bus2" } { "the first send menu shows " ++ views[0][0].item.cs }
+		{ (views[1][0].value - spec.unmap(-6)).abs > 1e-4 } {
+			"the knob shows " ++ spec.map(views[1][0].value) ++ " dB, the send is at " ++ Ndef(\busIn2).get(\vol1) }
+		{ views[0][1].item != "" } { "the second send menu shows " ++ views[0][1].item.cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);
+
+// a bus not made yet, chosen in a menu that shows a send: the bus is made and
+// takes that send's place, as before
+~radTest.("gui-send-menu-new-bus-replaces",
+	setup: ["start 2 1", "mix", ["snd t 1 1 1 -6", 2]],
+	code: {
+		1.wait;
+		~radSendChoose.(\track1, 1, "bus2").value;
+		8.wait;
+	},
+	check: {
+		var sends = Radicles.aZ.stripAt(\track1, \sends) !? {|s| s.keys.asArray };
+		case
+		{ Radicles.aZ.mixTrackNames.includes(\bus2).not } { "bus 2 was not made: " ++ Radicles.aZ.mixTrackNames.cs }
+		{ sends != [\bus2] } { "track1 sends to " ++ sends.cs }
+		{ true }
+	},
+	snapshot: false,
+	gui: true
+);
+
 // 5b piece 3: mute, solo and rec do the work in the engine, window or no
 // window; the window is told and shows it, and its buttons call the engine
 // as a command does. What is posted is the same with the window open or

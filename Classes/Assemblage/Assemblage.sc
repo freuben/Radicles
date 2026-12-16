@@ -2,7 +2,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	<trackCount=1, <busCount=1, <space, <masterNdefs, <>masterSynth,
 	<trackNames, <>masterInput, <filters, <filterBuff , <>mixerWin,
 	<setVolSlider, <mixTrackNames, <>systemChanNum, <mixTrackNdefs, <basicFont,
-	<sysChans, <sysPan, <setBusIns, <setKnobIns, <setPanKnob, <strips,
+	<sysChans, <sysPan, <setKnobIns, <setPanKnob, <strips,
 	<filtersWindow, <scrollPoint, <winRefresh=false, <fxsNum,
 	recBStoreArr, <>mastOutArr, <screenBounds, <mastOutWin, <oiIns, <oiOuts,
 	<>recInputArr, <winDirRec, <muteButArr, <recButArr, <soloButArr, <spaceButArr,
@@ -1081,7 +1081,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		});
 	}
 
-	bus {arg trackNum=1, busNum=1, mix=1, trackType=\track, action, setVal=true;
+	// tell: false when the caller tells once itself (a preset load, after it
+	// has set the levels)
+	bus {arg trackNum=1, busNum=1, mix=1, trackType=\track, action, setVal=true, tell=true;
 		var numChan, busTag, ndefCS1, ndefCS2, levelCS, funcBus, senders,
 		argIndex, thisBusLabel, added = false, rise = false, busName, trackKey;
 		//5b: the send is kept in the sender's record, by the bus's name
@@ -1183,6 +1185,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					Radicles.sync(server);
 					levelCS.value.radcode;
 				});
+				//5b piece 5: the send is made or its level moved: tell (the
+				//mixer window shows the strip's sends again)
+				if(tell, { this.changed(\strip, trackKey, \sends) });
 			});
 			action.();
 		}.radfork;
@@ -1191,7 +1196,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	// 5b: the send leaves the sender's record. `leaving` is the record of a
 	// strip that is being removed (removeTrack has taken it out of `strips`
 	// already): its send is read from there.
-	removeBus {arg trackNum= 1, busNum=1, trackType=\track, clearTrack=false, leaving;
+	removeBus {arg trackNum= 1, busNum=1, trackType=\track, clearTrack=false, leaving, tell=true;
 		var oldLabel, newLabelArr, spaceBusNum, spaceBusLabel,
 		spaceInNdef, spaceInSel, spaceInInd, thisBusIndLabel, trackKey, oldLabelArr, busName;
 		oldLabel = ("busIn" ++ busNum).asSymbol;
@@ -1259,6 +1264,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					this.input(spaceInSel, \bus, busNum);
 				});
 			});
+			//5b piece 5: the send is gone: tell (unless the caller tells once)
+			if(tell, { this.changed(\strip, trackKey, \sends) });
 		}, {
 			"Bus not found".radwarn;
 		});
@@ -1388,7 +1395,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	saveVars {
 		^[inputs, space, masterNdefs, masterSynth, trackNames, masterInput, this.busArr,
 			filters, filterBuff, mixerWin, setVolSlider, mixTrackNames, systemChanNum, mixTrackNdefs,
-			basicFont, sysChans, sysPan, setBusIns, setKnobIns, setPanKnob, 	this.outputSettings, filtersWindow,
+			basicFont, sysChans, sysPan, setKnobIns, setPanKnob, 	this.outputSettings, filtersWindow,
 			scrollPoint, fxsNum, this.soloStates, this.muteStates, this.recStates, recBStoreArr, mastOutArr, screenBounds,
 			mastOutWin, oiIns, oiOuts, recInputArr, winDirRec, muteButArr, recButArr, soloButArr, spaceButArr,
 			recordingButton, recordingValBut, setOutputMenu, setInputMenu, trackDataArr,
@@ -1399,7 +1406,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		tracks=nil; specs=nil; inputs=nil; space=nil; masterNdefs=nil; masterSynth=nil;
 		trackNames=nil; masterInput=nil; filters=nil; filterBuff=nil; mixerWin=nil;
 		setVolSlider=nil; mixTrackNames=nil; systemChanNum=nil; mixTrackNdefs=nil;
-		basicFont=nil; sysChans=nil; sysPan=nil; setBusIns=nil; setKnobIns=nil; setPanKnob=nil;
+		basicFont=nil; sysChans=nil; sysPan=nil; setKnobIns=nil; setPanKnob=nil;
 		strips=nil; filtersWindow=nil; scrollPoint=nil; fxsNum=nil;
 		recBStoreArr=nil; mastOutArr=nil; screenBounds=nil;
 		mastOutWin=nil; oiIns=nil; oiOuts=nil; recInputArr=nil; winDirRec=nil; muteButArr=nil;

@@ -537,7 +537,9 @@
 		this.prAddModSend(trackType, trackNum, sendSlot, nil);
 	}
 
-	unmodSend {arg trackType, trackNum, sendSlot, value;
+	// action: called when the modulation is off (on every path), so a caller
+	// can go on after it (setSend clears the send only then)
+	unmodSend {arg trackType, trackNum, sendSlot, value, action;
 		var trackKey, indArr, busInArr, slotArr, volArg, thisBusIn, modifier, modNdef;
 		busInArr = this.prepareModSend(trackType, trackNum, sendSlot);
 		//(the send's modulator now: the send may be gone when the routine runs)
@@ -571,9 +573,11 @@
 					Radicles.sync(server);
 					this.refreshFunc;
 				});
+				action.();
 			}.radfork(AppClock);
 		}, {
 			"Track and slot numers don't match active send".radwarn;
+			action.();
 		});
 	}
 

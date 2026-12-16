@@ -344,7 +344,8 @@
 // ---- Possibly an older fault: a modulated send cleared, another sender moves up ----
 // Track 1 (vol1, modulated) and track 2 (vol2) send to bus 1. `snd t 1 1 0`
 // takes the modulator off in a routine of its own, after the send is gone
-// and track 2's level has moved to vol1: the late unmap may set vol1.
+// and track 2's level has moved to vol1: the late unmap set vol1 (found in
+// the review of piece 4). Since piece 5 the send goes once its modulator is off.
 ~radTest.("send-level-kept-when-a-modulated-send-before-it-is-cleared",
 	setup: ["start 2 1", "snd t 1 1 1 -6", "snd t 2 1 1 -9", "sndset t 1 1 sin"],
 	cmds: [["snd t 1 1 0", 3]],
@@ -355,8 +356,7 @@
 		{ mods.notEmpty } { "bus 1's input is still modulated: " ++ mods.collect{|m| m[0..2] }.cs }
 		{ true }
 	},
-	snapshot: false,
-	known: "found in the review of 5b piece 4 (11 Dec 2026): the late unmap sets vol1, now track 2's, to -inf; not fixed there"
+	snapshot: false
 );
 
 // ---- A load tells what it changed (Federico, 11 Dec 2026) ----
@@ -499,6 +499,124 @@
 		var found = ~rad5bSourceLines.({|code| code.contains("setBusIns.(") });
 		found.isEmpty or: { "the send menu worked outside AssemblageGUI.sc: " ++ found.join("; ") }
 	},
-	snapshot: false, docCheck: false,
-	known: "5b piece 5: setSend chooses in the window's send menu"
+	snapshot: false, docCheck: false
+);
+
+// ---- Piece 5: a send is made by the engine, window or no window ----
+// setSend always does the work itself (it used to choose in the window's
+// send menu when the window was open) and then tells what changed:
+// changed(\strip, name, \sends), once per command, for the strip whose sends
+// or send levels it changed. The mixer window is one listener (it shows the
+// send menus and knobs again); here a listener stands in for it.
+~radTest.("send-changes-are-told",
+	setup: ["start 2 1"],
+	code: {
+		~rad5bResult = ~rad5bTyped.(["snd t 1 1 1 -6", "snd t 1 1 1 -9", "snd t 2 1 1 -3", "snd t 1 1 0", "snd t 9 1 1 -6"]);
+	},
+	check: {
+		var expected = [
+			[[\strip, \track1, \sends]], [[\strip, \track1, \sends]], [[\strip, \track2, \sends]],
+			[[\strip, \track1, \sends]],
+			[]  // no track 9: nothing changed, nobody told
+		];
+		var told = ~rad5bResult.collect{|r| r[\told].select{|t| t[0] == \strip } };
+		var wrong = told.detectIndex{|t, i| t != expected[i] };
+		case
+		{ wrong.notNil } { "'" ++ ~rad5bResult[wrong][\cmd] ++ "' told " ++ ~rad5bResult[wrong][\told].cs }
+		{ Ndef(\busIn1).get(\vol1) != -3 } { "track 2's send level (vol1): " ++ Ndef(\busIn1).get(\vol1).cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// ---- A send's modulator taken off by its number (review of piece 4) ----
+// `unmod mod 1` (ModMap.unmapAt) takes the modulator off without the send's
+// record knowing. With no modulator left, the next one made takes the same
+// name (mod1): here track 2's volume. Removing track 1 then cleared it.
+~radTest.("send-mod-unmapped-by-number-leaves-the-record",
+	setup: ["start 2 1", "snd t 1 1 1 -6", ["sndset t 1 1 sin", 2]],
+	code: {
+		var az = Radicles.aZ, posted = List.new, before = Radicles.postCapture;
+		~rad5bSendMod = az.findSndModNdef(\track, 1, 1);
+		Radicles.cW.callFunc("unmod mod 1"); ~rad5bQuiet.(2);
+		~rad5bAfterUnmod = az.findSndModNdef(\track, 1, 1);
+		Radicles.cW.callFunc("vol t 2 sin"); ~rad5bQuiet.(2);
+		~rad5bVolMod = (ModMap.modNodes ? []).detect{|m| m[1] == Ndef(\track2) } !? {|m| m[0] };
+		Radicles.postCapture = {|str, channel, source| posted.add(str); before.value(str, channel, source) };
+		Radicles.cW.callFunc("t rm 1"); ~rad5bQuiet.(2);
+		Radicles.postCapture = before;
+		~rad5bPosted = posted.asArray;
+	},
+	check: {
+		var clears = ~rad5bPosted.select{|line| line.beginsWith("Ndef('mod") and: { line.contains(".clear(") } };
+		case
+		{ ~rad5bSendMod.isNil } { "the send was not modulated" }
+		{ ~rad5bAfterUnmod.notNil } { "the send's record still has its modulator: " ++ ~rad5bAfterUnmod.cs }
+		{ ~rad5bVolMod.isNil } { "track 2's volume was not modulated: " ++ (ModMap.modNodes ? []).collect{|m| m[0..2] }.cs }
+		{ Radicles.aZ.mixTrackNames.includes(\track1) } { "track 1 was not removed" }
+		{ clears.notEmpty } { "modulators cleared with track 1: " ++ clears.cs }
+		{ ~rad5bVolMod.source.isNil } { "track 2's modulator was cleared: " ++ ~rad5bVolMod.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// the same for a modulator whose target has gone (ModMap.clearLooseMods,
+// as clearing an effect's modulators runs it): the send's record forgets it
+~radTest.("send-mod-cleared-as-loose-leaves-the-record",
+	setup: ["start 2 1", "snd t 1 1 1 -6", ["sndset t 1 1 sin", 2]],
+	code: {
+		var az = Radicles.aZ, cond = Condition(false);
+		~rad5bSendMod = az.findSndModNdef(\track, 1, 1);
+		// the send's input goes from under its modulator, as a cleared Ndef would
+		Ndef(\busIn1).source = nil;
+		ModMap.clearLooseMods({ cond.test = true; cond.signal });
+		Radicles.await(cond, "clearing the loose modulators");
+		~rad5bQuiet.(1);
+		~rad5bAfterLoose = az.findSndModNdef(\track, 1, 1);
+	},
+	check: {
+		case
+		{ ~rad5bSendMod.isNil } { "the send was not modulated" }
+		{ (ModMap.modNodes ? []).any{|m| m[0] === ~rad5bSendMod } } { "the modulator is still mapped" }
+		{ ~rad5bAfterLoose.notNil } { "the send's record still has its modulator: " ++ ~rad5bAfterLoose.cs }
+		{ true }
+	},
+	snapshot: false, docCheck: false
+);
+
+// ---- A preset load tells the sends once (review of piece 5) ----
+// The load takes every send off, then makes the preset's sends and sets
+// their levels. It tells once per strip after taking them off, and once per
+// strip after the levels are set (it told once per send, and before the
+// levels: the window was rebuilt mid-load and its knobs showed the levels
+// the sends were made with).
+~radTest.("a-load-tells-the-sends-once",
+	setup: ["start 2 2", "snd t 1 1 1 -6", "snd t 1 2 2 -9", "snd t 2 1 1 -12"],
+	code: {
+		var az = Radicles.aZ, events = List.new, before = Radicles.postCapture, listener;
+		az.writeTracksPreset('radtest_5b5'); 1.wait;
+		Radicles.cW.callFunc("snd t 1 1 1 -20"); 1.wait;
+		listener = {|obj, what, name, key| if(what == \strip and: { key == \sends }, { events.add([\told, name]) }) };
+		az.addDependant(listener);
+		Radicles.postCapture = {|str, channel, source| events.add([\posted, str]); before.value(str, channel, source) };
+		az.loadTracksPreset('radtest_5b5');
+		~rad5bQuiet.(3);
+		Radicles.postCapture = before;
+		az.removeDependant(listener);
+		~rad5bEvents = events.asArray;
+	},
+	check: {
+		var told = ~rad5bEvents.select{|e| e[0] == \told }.collect(_[1]);
+		var lastTold = ~rad5bEvents.indexOf(~rad5bEvents.reverse.detect{|e| e[0] == \told });
+		var lastLevel = ~rad5bEvents.indexOf(~rad5bEvents.reverse.detect{|e| e[0] == \posted and: { e[1].beginsWith("Ndef('busIn") } and: { e[1].contains(".set(") } });
+		case
+		{ [\track1, \track2].any{|name| told.count{|t| t == name } != 2 } or: { told.size != 4 } } { "told: " ++ told.cs }
+		{ lastLevel.isNil or: { lastTold.isNil } or: { lastTold < lastLevel } } {
+			"told before the levels were set: " ++ ~rad5bEvents.cs }
+		{ Ndef(\busIn1).get(\vol1) != -6 } { "track 1's send level: " ++ Ndef(\busIn1).get(\vol1).cs }
+		{ true }
+	},
+	teardown: { try { PresetFile.remove(\tracks, 'radtest_5b5', false, path: 0, post: false) } },
+	snapshot: false
 );
