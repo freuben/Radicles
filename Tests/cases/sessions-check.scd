@@ -136,3 +136,94 @@
 		RadUnit.sessionDevices = nil;
 		if(~radChkLoaded == true, { ~radSessionClean.(["radaudit_chkmiss"]) });
 	});
+
+// 4. A controller mapped with its own mul (review of piece 6): the session
+// keeps the range with mul applied, and the load maps it with mul 1. The
+// check does not compare mul, add, min, val and warp, so a clean load is
+// identical. (No command maps with mul: the mapping is made as code.)
+~radTest.("chkmul-save",
+	setup: ["start 2"],
+	code: {
+		"HIDMap.map(Ndef('track2'), 'volume', 'midicc', [-90, 6], 19, nil, 2);".radcode;
+		1.wait;
+		Radicles.cW.callFunc("save radaudit_chkmul");
+		3.wait;
+	},
+	check: {
+		var path = RadUnit.sessionPath(\radaudit_chkmul);
+		var text = File.exists(path).if({ File.readAllString(path) }, { "" });
+		~radChkMulSaved = text.contains("mul: 2");
+		~radChkMulSaved or: { "the session does not keep the mapping's mul: " ++ text.keep(-400) }
+	},
+	snapshot: false,
+	teardown: { if(~radChkMulSaved != true, { ~radSessionClean.(["radaudit_chkmul"]) }) });
+~radTest.("chkmul-load",
+	setup: [["load radaudit_chkmul", 15]],
+	check: {
+		var identical = ~radFpIdentical.("radaudit_chkmul");
+		~radChkLoaded = true;
+		case
+		{ identical != true } { identical }
+		{ (HIDMap.hidInfoArr ? []).size != 1 } { "the mapping did not come back" }
+		{ true }
+	},
+	snapshot: false,
+	teardown: { if(~radChkLoaded == true, { ~radSessionClean.(["radaudit_chkmul"]) }) });
+
+// 5. A block that plays with PV_PlayBuf (looppv) reads its file from
+// Play/scpv/<folder> (review of piece 6): a clean load is identical, and
+// missing does not list the file. The test writes its own file there
+// (a copy of drums1, named radtest_scpv1) and removes it at the end.
+~radChkPvFile = { Radicles.filesPath +/+ "SoundFiles/Play/scpv/0/radtest_scpv1.wav" };
+~radChkPvMake = {
+	var path = ~radChkPvFile.();
+	File.mkdir(path.dirname);
+	if(File.exists(path).not, {
+		("cp " ++ (Radicles.filesPath +/+ "SoundFiles/Play/0/drums1.wav").shellQuote ++ " " ++ path.shellQuote).systemCmd });
+};
+~radTest.("chkpv-save",
+	setup: ["start 2"],
+	code: {
+		~radChkPvMake.();
+		Radicles.cW.callFunc("blk 1 looppv radtest_scpv1");
+		4.wait;
+		Radicles.cW.callFunc("save radaudit_chkpv");
+		3.wait;
+	},
+	check: {
+		var path = RadUnit.sessionPath(\radaudit_chkpv);
+		var text = File.exists(path).if({ File.readAllString(path) }, { "" });
+		~radChkPvSaved = text.contains("radtest_scpv1") and: { text.contains("looppv") };
+		~radChkPvSaved or: { "the session does not hold the looppv block and its file" }
+	},
+	snapshot: false,
+	teardown: {
+		if(~radChkPvSaved != true, {
+			~radSessionClean.(["radaudit_chkpv"]);
+			File.delete(~radChkPvFile.());
+		})
+	});
+~radTest.("chkpv-load",
+	code: {
+		~radChkPvMake.();
+		Radicles.cW.callFunc("load radaudit_chkpv");
+		15.wait;
+		~radChkPvMissing = Radicles.missingLines;
+	},
+	check: {
+		var identical = ~radFpIdentical.("radaudit_chkpv");
+		~radChkLoaded = true;
+		case
+		{ ~radChkNotes.("radaudit_chkpv").isEmpty } { "the session did not load" }
+		{ identical != true } { identical }
+		{ ~radChkPvMissing.any{|line| line.contains("radtest_scpv1") } } {
+			"missing lists the scpv file: " ++ ~radChkPvMissing.cs }
+		{ true }
+	},
+	snapshot: false,
+	teardown: {
+		if(~radChkLoaded == true, {
+			~radSessionClean.(["radaudit_chkpv"]);
+			File.delete(~radChkPvFile.());
+		})
+	});
