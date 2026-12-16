@@ -4,8 +4,8 @@
 // back as data only (the file is never run), written to a temporary file
 // and then moved into place. `load` with no name lists both kinds: the
 // session folders and the old sessions (Settings/Presets/Radicles.scd).
-// Loading from the new file is piece 5: `load name` still loads the old
-// entry, which `save` still writes.
+// Loading the folder is piece 5 (sessions-step6.scd); `save` still writes
+// the old entry beside it.
 
 // the session file's text as a snapshot: what changes with the day, the Mac
 // or the version (the date, Radicles' version, the sample rate, the number
@@ -55,7 +55,7 @@
 		{ (session[\blocks] ? ())[\block1].isNil } { "blocks: " ++ session[\blocks].cs }
 		{ (session[\times] ? ())[\mixLag] != 0.2 } { "times: " ++ session[\times].cs }
 		{ session[\made].isNil or: { session[\made][\radicles].isString.not } } { "made: " ++ session[\made].cs }
-		//(the old entry is still written: load reads it until piece 5)
+		//(the old entry is still written, beside the folder that load reads)
 		{ PresetFile.read(\radicles, 'radtest_session').isNil } { "the old session entry was not written" }
 		{ text.contains(Radicles.filesPath) } { "a path in the file" }
 		{ true }
