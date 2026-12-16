@@ -52,6 +52,8 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	}
 
 	*start {
+		//the live recordings a SuperCollider that no longer runs left (step 6 piece 7a)
+		try { RadRecordings.cleanAtStart };
 		this.callWindow;
 		this.synthDefsPn;
 		this.raveFunc;

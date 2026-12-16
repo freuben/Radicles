@@ -892,6 +892,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 				recNdefs.removeAt(recindex);
 				recBlocks.removeAt(recindex);
 				fadeTime.yield;
+				RadRecordings.freed(recbuffers[recindex]);
 				BStore.removeID(recbuffers[recindex]);
 				recbuffers.removeAt(recindex);
 				recBufInfo.removeAt(recindex);
@@ -910,6 +911,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 			recBlocks = [];
 			fadeTime.yield;
 			recbuffers.do{|item|
+				RadRecordings.freed(item);
 				bstoreIndeces = bstoreIndeces.add(BStore.bstoreIDs.indexOfEqual(item));
 			};
 			bstoreIndeces.postln;
@@ -962,6 +964,8 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 						blockFuncString ++ ");").radshow;
 					//replace out with cs string using presetToNdef
 					recNdefs[blockIndex].put(0, blockFunc);
+					//(written to disk when it ends: step 6 piece 7a, RadRecordings)
+					RadRecordings.started(recbuffers[blockIndex], recBufData[0], recType == \recloop);
 					if(xfade, {
 						setArg = ".xset";
 					}, {
@@ -998,6 +1002,8 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 	*loopTimer {arg block=1;
 		var elapsedTime, blockindex;
 		(recNdefs[timeInfo[0]-1].cs.replace(")", "") ++ ", 0)").radcode;
+		//the recording is stopped: written to disk (step 6 piece 7a)
+		RadRecordings.ended(recbuffers[timeInfo[0]-1]);
 		if(recBufInfo[timeInfo[0]-1][2] == \audio, {
 			elapsedTime = (Main.elapsedTime - timeInfo[1]);
 			blockindex = block-1;

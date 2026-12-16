@@ -56,7 +56,7 @@
 		case
 		{ ~radRecWhile.notEmpty } { "a file was written while it recorded: " ++ ~radRecWhile.collect(_.basename).cs }
 		{ ~radRecAfter.size != 1 } { "after the recording: " ++ ~radRecAfter.size ++ " files, not 1" }
-		{ (buf = Buffer.read(Server.default, ~radRecAfter[0]); Server.default.sync; ~radBufPeak.(buf)) < 0.01 } {
+		{ (buf = Buffer.read(Server.default, ~radRecAfter[0]); Server.default.sync; 0.3.wait; ~radBufPeak.(buf)) < 0.01 } {
 			buf.free; "the file holds silence" }
 		{ buf.free; true }
 	}

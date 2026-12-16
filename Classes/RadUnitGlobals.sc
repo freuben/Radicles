@@ -98,8 +98,10 @@
 
 	// the buffers Radicles holds (BStore), by what they are: a sound file by
 	// name and Play folder, an @ buffer by its number and its size (seconds,
-	// channels, format: what `@` was given, so a session can make it again,
-	// empty; step 6, piece 5); others by type, format and settings
+	// channels, format: what `@` was given, so a session can make it again;
+	// step 6, piece 5) and the kept file its sound came from (file: its name
+	// in SoundFiles/Play/recordings; piece 7a); others by type, format and
+	// settings
 	*readBuffers {
 		^(BStore.bstoreIDs ? []).collect{|id|
 			//(a sound file's folder: the one it was read from, not the one in use)
@@ -109,6 +111,8 @@
 				(Block.recBufInfo ? [])[form[\rec] - 1] !? {|info|
 					[\seconds, \channels, \format, \frameSize, \hopSize].do{|key, index|
 						info[index] !? {|value| form[key] = this.plain(value) } } };
+				//its sound, when it came from a kept file (a session's: piece 7a)
+				RadRecordings.keptName(id) !? {|name| form[\file] = name };
 			});
 			if(form.isKindOf(Dictionary), { form }, {
 				(type: id[0], format: this.plain(id[1]), settings: this.plain(id[2])) })

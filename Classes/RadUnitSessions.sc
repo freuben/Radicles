@@ -154,6 +154,9 @@
 			^nil
 		});
 		path = this.sessionPath(name);
+		//the live recordings in `@` buffers are kept beside the sound files
+		//(recordings/<name>_at1.wav) and named (step 6 piece 7a)
+		(data[\session] ? ())[\buffers] !? {|buffers| RadRecordings.keepForSession(name, buffers) };
 		answer = this.prOwnStack({ this.sessionText(data) });
 		if(answer[1].notNil, {
 			("Session " ++ name ++ " not written: " ++ this.prErrorWords(answer[1])).radwarn;
