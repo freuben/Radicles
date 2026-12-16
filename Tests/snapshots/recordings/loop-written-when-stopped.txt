@@ -11,7 +11,7 @@ Ndef('recblock1', {arg recLevel=1 , preLevel=0 , fade=0.01 ;
 >> <code>
 == radpost ==
 Ndef('recblock1', 0)
-~buffer0.write("<RadiclesFiles>/SoundFiles/Record/live_<pid>_<date_time>_1.wav", "wav", "float");
+~buffer0.write("<RadiclesFiles>/SoundFiles/Record/live/live_<pid>_<date_time>_1.wav", "wav", "float");
 ~position2 = Bus.control(s, 1);
 Ndef('block2', {arg rate = 1, triggerRate = 1, startPos = 0, mul = 1, rateLag = 0, rateRamp = 0, triggerRateLag = 0, triggerRateRamp = 0, startPosLag = 0, startPosRamp = 0, mulLag = 0, mulRamp = 0;
     {arg rate=1 , triggerRate=1 , startPos=0 , mul=1 ;
