@@ -748,11 +748,26 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		^if(key == item[1], { item }, { item.copy.put(1, key) })
 	}
 
-	* loadPreset {arg presetName, playblks=false;
+	// load name: a session folder (Settings/Sessions/<name>, step 6 piece
+	// 5: RadUnitSessionLoad.sc) is built in the order of the design note,
+	// sources playing unless nosrc (11 Dec 2026). A session with no folder
+	// (saved before step 6: an entry in Settings/Presets/Radicles.scd) loads
+	// as it did, below: playblks (load name run) starts its blocks.
+	// Either only on a fresh start (loading over a running session is
+	// piece 7).
+	* loadPreset {arg presetName, playblks=false, nosrc=false;
 		var firstArr, dataArr, cond, modSettings, mixSettings, fxSettings,
 		arrSettings, prepSettings, trackInfoArr, extraArgs, modMixSettings,
 		busSettings, outSettings, ioSettings, assemblageArr, hidArr,
 		cmdArr, string, mixView;
+		if(RadUnit.sessionExists(presetName), {
+			RadUnit.loadSession(presetName, nosrc.not);
+			^this
+		});
+		if((PresetFile.read(\radicles) ? []).includes(presetName.asSymbol).not, {
+			("No session " ++ presetName).radwarn;
+			^this
+		});
 		{
 			firstArr = PresetFile.read(\radicles, presetName);
 			assemblageArr = firstArr[0];
@@ -895,16 +910,27 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		if(cW.text.isKindOf(View), { cW.text.select(string.size, string.size) });
 	}
 
+	// run: the sources of a session loaded with nosrc (RadUnitSessionLoad.sc);
+	// else the blocks of an old session loaded without them
 	* runLiveBlocks {
+		if(RadUnit.runSessionSources, { ^this });
 		if(liveBlockArr.notNil, {
 			liveBlockArr[0].flop[0].do{|item, index|
-				if(item.notNil, {
+				//(a block that plays nothing has no values kept: it posted
+				//"Message 'setnnil' not understood")
+				if(item.notNil and: { liveBlockArr[1][index].notNil }, {
 					("Ndef(" ++ item.cs ++ ").setn" ++
 						liveBlockArr[1][index].cs.replace("[", "(").replace("]", ")"))
 					.radcode;
 				});
 			};
 			liveBlockArr[0].do{|item|
+				//(an old session does not say which pattern a block played: it
+				//posted "Message 'at' not understood". It is said and left out)
+				if(item.notNil and: { item[1] == \pattern }, {
+					("an old session does not keep which pattern " ++ item[0] ++ " played: left out").radwarn;
+					item = nil;
+				});
 				if(item.notNil, {
 					item[0] = item[0].asString.divNumStr[1];
 					if(item[2].notNil, {

@@ -12,11 +12,17 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	stripViews, stripListener, sendPlaces=0, sendCount=0;
 	classvar specPaths, <>specPathSteps = 30, unitTimesFound, <unitTouched;
 
-	*new {arg trackNum=1, busNum=0, chanNum=1, spaceType, memSize, action;
-		^super.new.initAssemblage(trackNum, busNum, chanNum, spaceType, memSize, action);
+	// stripList (a session's load, step 6 piece 5): the strips by name, in
+	// the mixer's order, each [type, number, channels, spaceType]
+	// ([\track, 3, 1, \pan2]), instead of trackNum tracks and busNum buses
+	// numbered from 1: a session keeps its strips' names, gaps included
+	// (track1, track3). The mixer is then made without playing its master:
+	// the load plays it when everything is built.
+	*new {arg trackNum=1, busNum=0, chanNum=1, spaceType, memSize, action, stripList;
+		^super.new.initAssemblage(trackNum, busNum, chanNum, spaceType, memSize, action, stripList);
 	}
 
-	initAssemblage {arg trackNum=1, busNum=0, chanNum=2, spaceType, memSize, action;
+	initAssemblage {arg trackNum=1, busNum=0, chanNum=2, spaceType, memSize, action, stripList;
 		var chanMaster, chanTrack, chanBus, spaceMaster, spaceTrack, spaceBus, inArr;
 		RadUnit.syncAll(this); //document (step 1): a new mixer starts with no effects
 		//(the boot calls back outside the command: the command's turn waits
@@ -54,11 +60,20 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					spaceMaster = spaceType[2];
 				});
 				this.addTrack(\master, chanMaster.max(2), spaceMaster, masterSynth);
+				if(stripList.notNil, {
+					stripList.do{|strip|
+						this.addTrack(strip[0], strip[2] ? 1, strip[3], nil, nil, strip[1]);
+					};
+					//(the next track or bus added takes the number after the highest)
+					trackCount = this.updateTrackCount(\track);
+					busCount = this.updateTrackCount(\bus);
+				}, {
 				if(trackNum != 0, {
 					this.addTracks(trackNum, \track, chanTrack, spaceTrack);
 				});
 				if(busNum != 0, {
 					this.addTracks(busNum, \bus, chanBus, spaceBus);
+				});
 				});
 				tracks.do{|item|
 					this.autoRoute(item);
@@ -66,7 +81,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				Radicles.sync(server);
 				this.inputMaster;
 				Radicles.sync(server);
-				this.play;
+				this.play(stripList.isNil);
 				this.updateMixInfo;
 				RadUnit.syncStrips(this); //document (step 3): the strips
 				oiIns = Ndef(\spaceMaster).numChannels;
@@ -97,11 +112,13 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		^this.get(\track);
 	}
 
-	play {
+	// monitor false: the limiter only; the master is played later (a
+	// session's load plays it when everything is built)
+	play {arg monitor = true;
 		{
 			"Ndef('spaceMaster')[1] = \\filter -> {arg in; (in).clip2};".radcode;
 			Radicles.sync(server);
-			"Ndef('spaceMaster').play;".radcode;
+			if(monitor, { "Ndef('spaceMaster').play;".radcode });
 		}.radfork;
 	}
 
@@ -128,7 +145,8 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		^chanNum;
 	}
 
-	addTrack {arg type=\track, chanNum=1, spaceType, trackSynth;
+	// number (a session's load): the strip's number, instead of the next one
+	addTrack {arg type=\track, chanNum=1, spaceType, trackSynth, unused, number;
 		var trackInTag, trackTag, spaceTag, ndefCS, ndefCS1, ndefCS2, trackInSynth,
 		spaceSynth, trackInSpecs, spaceSpecs, trackSpecs, thisTrackInfo;
 		if([\track, \bus, \master].includes(type), {
@@ -162,14 +180,17 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 
 			case
 			{type == \track} {
+				if(number.notNil, { trackCount = number.asInteger });
 				trackTag = (type.asString ++ trackCount).asSymbol;
 				trackCount = trackCount + 1;
 			}
 			{type == \bus} {
+				if(number.notNil, { busCount = number.asInteger });
 				trackTag = (type.asString ++ busCount).asSymbol;
 				busCount = busCount + 1;
 				//busArr, worked out from the records, has a place more
-				sendPlaces = sendPlaces + 1;
+				//(a place for every bus number up to this one)
+				sendPlaces = if(number.notNil, { max(sendPlaces, number.asInteger) }, { sendPlaces + 1 });
 			}
 			{type == \master} {
 				trackTag = (type.asString).asSymbol;

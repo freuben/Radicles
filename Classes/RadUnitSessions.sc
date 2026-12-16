@@ -1,6 +1,7 @@
 // Radicles: the session folder (step 6, piece 4; docs/design/step6-sessions.md,
-// "The design", 2). `save name` writes, beside the old entry that `load`
-// still reads (until piece 5):
+// "The design", 2). `save name` writes, beside the old entry (which `load`
+// reads only for a session that has no folder; loading a folder is piece 5,
+// RadUnitSessionLoad.sc):
 //   <RadiclesFiles>/Settings/Sessions/<name>/session.scd
 // the whole document, read from the running system, in the readable form
 // of presets:
@@ -41,9 +42,59 @@
 	// the session as it is written: the document, values read from the
 	// running system now (RadDoc.current is not changed)
 	*sessionData {|az|
-		var data = this.refresh(RadDoc.current.copy, az).data.copy;
+		var data = this.refresh(RadDoc.current.copy, az).data.copy, blocks;
 		data.removeAt(\format);
+		blocks = this.sessionBlocks(data[\blocks]);
+		if(blocks.notEmpty, { data[\blocks] = blocks });
 		^(format: RadDoc.formatVersion, type: \session, session: data)
+	}
+
+	// every block of the session, by its name (step 6, piece 5): the playing
+	// blocks as the document has them (units: a new Event, the document's
+	// own is not changed), with their channels; a block playing a pattern
+	// by what was typed for it (pattern: its name, names or own list; it
+	// starts from its beginning); a block that plays nothing (stopped, or
+	// never started) with the values it keeps, and the definition it played
+	// last. The document itself holds only the playing blocks.
+	*sessionBlocks {|units|
+		var blocks = ();
+		(Block.blocks ? []).do{|pair|
+			var tag = pair[0], channels = pair[1], unit, pattern, live, args, last;
+			unit = (units ? ())[tag];
+			pattern = Block.patternOf(tag);
+			case
+			{ unit.isKindOf(Dictionary) } {
+				unit = unit.copy;
+			}
+			{ pattern.notNil } {
+				live = (Block.liveBlocks ? []).detect{|item| item.notNil and: { item[0] == tag } };
+				unit = (kind: \pattern, pattern: this.plain(pattern));
+				live !? { live[3] } !? {|data| unit[\data] = this.plain(data) };
+			}
+			{
+				unit = (kind: \block, stopped: true);
+				last = Block.lastDefs !? {|defs| defs[tag] } !? {|entry| entry[0] };
+				if(last.isKindOf(Symbol), { unit[\def] = last });
+				args = this.stoppedArgs(tag);
+				if(args.notEmpty, { unit[\args] = args });
+			};
+			unit[\channels] = channels;
+			blocks[tag] = unit;
+		};
+		^blocks
+	}
+
+	// the values a block that plays nothing keeps (its Ndef's own settings:
+	// numbers only)
+	*stoppedArgs {|tag|
+		var space = Ndef.all.at(Server.default.name), proxy, args = (), internal;
+		proxy = space !? { space.envir[tag.asSymbol] };
+		if(proxy.isNil or: { proxy.nodeMap.isNil }, { ^args });
+		internal = proxy.internalKeys ? [];
+		proxy.nodeMap.keysValuesDo{|key, value|
+			if(value.isNumber and: { internal.includes(key).not }, { args[key] = value });
+		};
+		^args
 	}
 
 	// the file's text: the header line, then the data

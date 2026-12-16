@@ -110,7 +110,11 @@
 		});
 	}
 
-	mapOutFunc {var mastOutArr2, funcSource, hadLimiter, kept;
+	// action: called when the outputs are made. play false: the outputs are
+	// made without being played (a session's load plays the master when
+	// everything is built)
+	mapOutFunc {arg action, play = true;
+		var mastOutArr2, funcSource, hadLimiter, kept;
 		{mastOutArr2 = {0!oiOuts} ! oiIns;
 			oiIns.collect{|item| item }.do{|it, ind| mastOutArr2[ind][it] = 1 };
 			if(Ndef(\masterOut).source.isNil, {
@@ -135,13 +139,14 @@
 						Radicles.sync(server);
 						"Ndef('spaceMaster')[1] = \\filter -> {arg in; (in).clip2};".radcode;
 					});
-					"Ndef('masterOut').play;".radcode;
+					if(play, { "Ndef('masterOut').play;".radcode });
 					"Ndef('masterOut').reshaping = 'elastic';".radcode;
 					this.mastOutSynth;
 				});
 			}, {
 				this.mastOutSynth;
 			});
+			action.value;
 		}.radfork(AppClock);
 	}
 

@@ -97,13 +97,19 @@
 	}
 
 	// the buffers Radicles holds (BStore), by what they are: a sound file by
-	// name and Play folder, an @ buffer by its number or size; others by
-	// type, format and settings
+	// name and Play folder, an @ buffer by its number and its size (seconds,
+	// channels, format: what `@` was given, so a session can make it again,
+	// empty; step 6, piece 5); others by type, format and settings
 	*readBuffers {
 		^(BStore.bstoreIDs ? []).collect{|id|
 			//(a sound file's folder: the one it was read from, not the one in use)
 			var form = if(id.isArray and: { [\play, \cue, \alloc].includes(id[0]) }, {
 				Block.bufferForm(id, BStore.readFolders !? {|folders| folders[id] }) });
+			if(form.isKindOf(Dictionary) and: { form[\rec].notNil }, {
+				(Block.recBufInfo ? [])[form[\rec] - 1] !? {|info|
+					[\seconds, \channels, \format, \frameSize, \hopSize].do{|key, index|
+						info[index] !? {|value| form[key] = this.plain(value) } } };
+			});
 			if(form.isKindOf(Dictionary), { form }, {
 				(type: id[0], format: this.plain(id[1]), settings: this.plain(id[2])) })
 		}

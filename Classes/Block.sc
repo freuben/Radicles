@@ -1,6 +1,7 @@
 Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 	<>recbuffers, <recNdefs, <recBlocks, <recBlockCount=1, <recBufInfo, timeInfo,
-	<pattCount=1, startTickets, <>wavetableSize=2048, liveBuffers,positionBuses, making, heldBufs, leaving;
+	<pattCount=1, startTickets, <>wavetableSize=2048, liveBuffers,positionBuses, making, heldBufs, leaving,
+	pattSpecs;
 
 	// One record per block, kept by its tag (5b, piece 6,
 	// docs/design/step5b-structure-by-name.md): block3: (ndef:, channels:,
@@ -107,13 +108,18 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 	// number order. It is connected to the track with its number when that
 	// track exists and nothing feeds it (as start sets blocks up); otherwise
 	// it is left unconnected, and a note says so. Call inside a Routine.
-	*make {arg block;
+	// A session's load (step 6, piece 5) gives the block's channels as they
+	// were saved (chans) and connects the blocks itself, by the strips'
+	// inputs (connect false: not connected here, and no note).
+	*make {arg block, chans, connect = true;
 		var tag, ndef, channels = 1, trackKey, connected = false;
 		block = block.asInteger;
 		tag = ("block" ++ block).asSymbol;
 		trackKey = ("track" ++ block).asSymbol;
+		if(chans.notNil, { channels = chans }, {
 		if(aZ.notNil and: { (aZ.trackNames ? []).includes(trackKey) }, {
 			channels = Ndef(("inTrack" ++ block).asSymbol).numChannels ? 1;
+		});
 		});
 		("Ndef.ar(" ++ tag.cs ++ ", " ++ channels.cs ++ ");").radcode;
 		Radicles.sync(server);
@@ -122,14 +128,14 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 		ndef = Ndef(tag);
 		this.prNewRecord(ndef, channels);
 		blockCount = max(blockCount, block + 1);
-		if(aZ.notNil and: { (aZ.trackNames ? []).includes(trackKey) }
+		if(connect and: { aZ.notNil } and: { (aZ.trackNames ? []).includes(trackKey) }
 			and: { RadUnit.readInput(trackKey, aZ).isNil }, {
 			aZ.input(ndef, \track, block);
 			Radicles.sync(server);
 			connected = true;
 			{ aZ.refreshFunc }.defer;
 		});
-		if(connected.not, {
+		if(connect and: { connected.not }, {
 			("// " ++ tag ++ " is not connected to a track (blk " ++ block ++ " <> 1 connects it to track 1)").radcode;
 		});
 		^ndef
@@ -525,6 +531,12 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 								//start too, so it stays: step 6, piece 3)
 								prevEntry = rec[\live];
 								rec[\live] = [startKey, blockName, bufferID, data];
+								//a pattern is kept by what was typed for it (its name,
+								//names or own list), so a session can start it again
+								//(step 6, piece 5: nothing else says which pattern plays)
+								pattSpecs = pattSpecs ?? { IdentityDictionary.new };
+								if(blockName == \pattern, { pattSpecs[startKey] = extraArgs }, {
+									pattSpecs.removeAt(startKey) });
 								finished = true;
 								heldBufs = heldBufs ?? { IdentityDictionary.new };
 								if(held.notEmpty, { heldBufs[rec[\live]] = held.asArray; held = List.new });
@@ -1247,6 +1259,14 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 		{ form[\rec].notNil } { this.recBuf(form[\rec]) }
 		{ form[\alloc].notNil } { form[\alloc] }
 		{ nil };
+	}
+
+	// what was typed for the pattern a block plays (pn 1 test1: \test1; a
+	// list of names; a list of pairs), or nil when it plays no pattern
+	*patternOf {arg key;
+		var rec = blockRecords !? {|recs| recs[key.asSymbol] };
+		if(rec.isNil or: { rec[\live].isNil } or: { rec[\live][1] != \pattern }, { ^nil });
+		^pattSpecs !? {|specs| specs[key.asSymbol] }
 	}
 
 	// the buffer form of a playing block (the unit's buffer), or nil
