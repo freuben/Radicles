@@ -20,8 +20,7 @@
 // 1. Strip names with a gap: after `t rm 2` the mixer has track1 and track3.
 // Today `save` keeps only the count, so `load` gives track1 and track2.
 // Made to pass by piece 5 (the ordered build, strips by name).
-~radAuditPair.("gap", ["start 3", ["t rm 2", 3], "vol t 3 -7", "pan t 1 0.25"],
-	known: "step 6 piece 5: strip names with a gap (track1, track3) come back as track1, track2");
+~radAuditPair.("gap", ["start 3", ["t rm 2", 3], "vol t 3 -7", "pan t 1 0.25"]);
 
 // 2. A pattern playing (it starts again from its beginning).
 // Made to pass by piece 5 (patterns in the session, by name and data).
