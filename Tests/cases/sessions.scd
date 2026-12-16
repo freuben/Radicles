@@ -51,8 +51,7 @@
 ~radAuditPair.("solo", ["start 2", "solo t 1"]);
 
 // 11. Selected libraries
-~radAuditPair.("libs", ["start 2", "imp [Main, MarkLib]"],
-	known: "selected libraries are not saved (Sessions and Scenes)");
+~radAuditPair.("libs", ["start 2", "imp [Main, MarkLib]"]);
 
 // 12. Loading into a session that is already running (different layout and effects)
 ~radAuditPair.("over", ["start 2 1", "fx t 1 pch", "vol t 2 -12"],
