@@ -313,6 +313,108 @@ run "$REHEARSED" --dry-run
 run "$RELEASE" v0.2.0 --dry-run
 [ $code -ne 0 ] && has "$out" "c.scd" && [ "$(fingerprint)" = "$fp" ] && pass "release --dry-run with a library preset: stops as the real run would, unchanged" || fail "dry run lib preset: exit $code: $out"
 
+echo "== 9. GitHub out of reach, and other things found in review (16 Dec)"
+offline() { mv "$T/remotes/$1.git" "$T/remotes/$1.away"; }
+online() { mv "$T/remotes/$1.away" "$T/remotes/$1.git"; }
+LP="FedLib/Settings/Presets/units/filter/lpf"
+# A library rehearsal branch whose push failed is pushed by the next run.
+setup
+echo "lib preset b" > "$STABLE/RadiclesLibs/$LP/b.scd"
+offline RadiclesLibs; run "$REHEARSED"; online RadiclesLibs
+[ $code -ne 0 ] && has "$out" "Could not push" && pass "libraries offline: stops, says the push failed" || fail "libraries offline: exit $code: $out"
+lb=$(g "$STABLE/RadiclesLibs" symbolic-ref -q --short HEAD)
+st=$(state)
+run "$RELEASE" v0.2.0 --leave-rehearsal-branches
+[ $code -ne 0 ] && has "$out" "$lb" && has "$out" "not on GitHub" && [ "$(state)" = "$st" ] \
+  && pass "release will not leave a branch that is not on GitHub, nothing changed" || fail "release leaving an unpushed branch: exit $code: $out"
+run "$REHEARSED"
+[ $code -eq 0 ] && [ -n "$lb" ] && [ "$(at "$T/remotes/RadiclesLibs.git" "$lb")" = "$(head_of "$STABLE/RadiclesLibs")" ] \
+  && pass "libraries: the next run pushes the branch" || fail "libraries rerun: exit $code, branch '$lb' not on GitHub: $out"
+run "$RELEASE" v0.2.0 --leave-rehearsal-branches
+[ $code -eq 0 ] && pass "then the release leaves it, as asked" || fail "release after push: exit $code: $out"
+# The same for the files' rehearsal branch after going back.
+setup
+run "$RELEASE" v0.2.0; run "$RELEASE" v0.1.0
+echo "preset one, on stage" > "$STABLE/RadiclesFiles/Settings/Presets/units/filter/lpf/one.scd"
+offline RadiclesFiles; run "$REHEARSED"; online RadiclesFiles
+[ $code -ne 0 ] && pass "files while back, offline: stops" || fail "files while back offline: exit $code: $out"
+run "$REHEARSED"
+fb=$(g "$STABLE/RadiclesFiles" symbolic-ref -q --short HEAD)
+[ $code -eq 0 ] && [ -n "$fb" ] && [ "$(at "$T/remotes/RadiclesFiles.git" "$fb")" = "$(head_of "$STABLE/RadiclesFiles")" ] \
+  && pass "files while back: the next run pushes the branch" || fail "files while back rerun: exit $code, '$fb': $out"
+# On master: fetch fails, then push fails; the next run gets the presets there.
+setup
+echo "offline preset" > "$STABLE/RadiclesFiles/Settings/Presets/units/filter/lpf/off.scd"
+offline RadiclesFiles; run "$REHEARSED"; online RadiclesFiles
+[ $code -ne 0 ] && has "$out" "Could not reach GitHub" && g "$STABLE/RadiclesFiles" log -1 --format=%s | grep -q '^Rehearsal' \
+  && pass "fetch fails: stops, the presets are a commit" || fail "fetch fails: exit $code: $out"
+chmod -R a-w "$T/remotes/RadiclesFiles.git"; run "$REHEARSED"; chmod -R u+w "$T/remotes/RadiclesFiles.git"
+[ $code -ne 0 ] && has "$out" "Could not push" && pass "push fails: stops, says so" || fail "push fails: exit $code: $out"
+run "$REHEARSED"
+[ $code -eq 0 ] && [ "$(g "$T/remotes/RadiclesFiles.git" show master:Settings/Presets/units/filter/lpf/off.scd 2>/dev/null)" = "offline preset" ] \
+  && pass "the next run pushes them" || fail "rerun after push failure: exit $code: $out"
+# A preset name with a space is in Settings.
+setup
+echo "spaced" > "$STABLE/RadiclesFiles/Settings/Presets/units/filter/lpf/my preset.scd"
+run "$REHEARSED"
+[ $code -eq 0 ] && [ "$(g "$T/remotes/RadiclesFiles.git" show "master:Settings/Presets/units/filter/lpf/my preset.scd" 2>/dev/null)" = "spaced" ] \
+  && pass "a preset name with a space: committed and pushed" || fail "space in name: exit $code: $out"
+# git status failing never reads as "no changes".
+setup
+echo "not an index" > "$STABLE/Radicles/.git/index"; fp=$(fingerprint)
+run "$RELEASE" v0.2.0
+[ $code -ne 0 ] && has "$out" "Could not read" && [ "$(fingerprint)" = "$fp" ] && pass "git status fails: stops, nothing changed" || fail "status fails: exit $code: $out"
+# A release to a tag older than the newest on master: the files would be ahead of the code.
+setup
+for r in Radicles RadiclesLibs RadiclesFiles; do echo x >> "$W/$r/three"; commit_all "$W/$r" third; q "$W/$r" tag -a v0.3.0 -m v0.3.0; q "$W/$r" push -q origin --all; q "$W/$r" push -q origin --tags; done
+st=$(state)
+run "$RELEASE" v0.2.0
+[ $code -ne 0 ] && has "$out" "v0.3.0" && [ "$(state)" = "$st" ] && pass "forward to a tag that is not the newest: stops, names the newer one, nothing changed" \
+  || fail "forward to v0.2.0 with v0.3.0 on master: exit $code, files at $(g "$STABLE/RadiclesFiles" describe --tags 2>/dev/null): $out"
+# A conflict after leaving an older release: the files go back where they were.
+setup
+echo "mine" > "$STABLE/RadiclesFiles/Settings/Presets/units/filter/lpf/one.scd"; commit_all "$STABLE/RadiclesFiles" "local, not pushed"
+q "$STABLE/RadiclesFiles" checkout --detach v0.1.0
+echo "other" > "$W/RadiclesFiles/Settings/Presets/units/filter/lpf/one.scd"; commit_all "$W/RadiclesFiles" other; q "$W/RadiclesFiles" push -q origin master
+before=$(head_of "$STABLE/RadiclesFiles")
+run "$RELEASE" v0.2.0
+[ $code -ne 0 ] && has "$out" "both" && [ "$(head_of "$STABLE/RadiclesFiles")" = "$before" ] && ! g "$STABLE/RadiclesFiles" symbolic-ref -q HEAD >/dev/null \
+  && clean "$STABLE/RadiclesFiles" && pass "conflict: the files are back where they were (no branch, v0.1.0)" \
+  || fail "conflict: files left on '$(g "$STABLE/RadiclesFiles" symbolic-ref -q --short HEAD)': exit $code: $out"
+# A merge that fails without a conflict says so, not "both sides".
+setup
+touch "$STABLE/RadiclesFiles/.git/index.lock"
+run "$RELEASE" v0.2.0
+[ $code -ne 0 ] && ! has "$out" "both sides" && has "$out" "index.lock" && [ "$(head_of "$STABLE/Radicles")" = "$(at "$STABLE/Radicles" v0.1.0)" ] \
+  && pass "release: a merge failure that is not a conflict has its own message" || fail "release merge failure: exit $code: $out"
+run "$REHEARSED"
+[ $code -ne 0 ] && ! has "$out" "both sides" && has "$out" "index.lock" && pass "i-rehearsed: the same" || fail "i-rehearsed merge failure: exit $code: $out"
+rm -f "$STABLE/RadiclesFiles/.git/index.lock"
+# The dev files: uncommitted, on another branch, a conflict: the stable part is done, the rest left for the lead.
+setup
+dev_before=$(at "$T/remotes/RadiclesFiles.git" dev)
+echo "trying dev" > "$DEVFILES/Settings/Presets/units/filter/lpf/trying.scd"
+echo "stage" > "$STABLE/RadiclesFiles/Settings/Presets/units/filter/lpf/stage.scd"
+run "$REHEARSED"
+[ $code -eq 0 ] && has "$out" "left for the lead" && [ -f "$DEVFILES/Settings/Presets/units/filter/lpf/trying.scd" ] \
+  && [ "$(at "$T/remotes/RadiclesFiles.git" dev)" = "$dev_before" ] && [ -n "$(g "$T/remotes/RadiclesFiles.git" log --format=%s master | grep '^Rehearsal')" ] \
+  && pass "dev files with uncommitted presets: stable part done, dev left for the lead" || fail "dirty dev files: exit $code: $out"
+setup
+q "$DEVFILES" checkout -b trying-something
+echo "stage" > "$STABLE/RadiclesFiles/Settings/Presets/units/filter/lpf/stage.scd"
+run "$REHEARSED"
+[ $code -eq 0 ] && has "$out" "left for the lead" && has "$out" "trying-something" && [ "$(g "$DEVFILES" symbolic-ref -q --short HEAD)" = trying-something ] \
+  && pass "dev files on another branch: left for the lead" || fail "dev files off branch: exit $code: $out"
+setup
+q "$W/RadiclesFiles" checkout dev; echo "one, on dev" > "$W/RadiclesFiles/Settings/Presets/units/filter/lpf/one.scd"
+commit_all "$W/RadiclesFiles" "dev change"; q "$W/RadiclesFiles" push -q origin dev
+dev_before=$(at "$T/remotes/RadiclesFiles.git" dev)
+echo "one, on stage" > "$STABLE/RadiclesFiles/Settings/Presets/units/filter/lpf/one.scd"
+run "$REHEARSED"
+[ $code -eq 0 ] && has "$out" "left for the lead" && has "$out" "one.scd" && [ ! -e "$DEVFILES/.git/MERGE_HEAD" ] && clean "$DEVFILES" \
+  && [ "$(at "$T/remotes/RadiclesFiles.git" dev)" = "$dev_before" ] && pass "a conflict between master and dev: no half-done merge, left for the lead" \
+  || fail "dev merge conflict: exit $code: $out"
+
 echo
 [ $failures -eq 0 ] && echo "All passed." || echo "$failures failed."
 exit $((failures > 0))
