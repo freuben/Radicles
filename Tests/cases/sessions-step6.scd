@@ -68,6 +68,96 @@
 // passing (outputs, mapouts with the master).
 ~radAuditPair.("outputs", ["start 3", "outmenu t 2 0", ["mapouts [2,1]", 2]]);
 
+// ---- piece 5: `load` on a fresh start, the ordered build ----
+
+// 7a. `load name` alone brings everything back, sources playing (11 Dec
+// 2026: `load name run` means the same), and says where it is: the eight
+// stage lines in order, then that it is loaded, in SuperCollider's post
+// window (heard here as notes; they are not generated code).
+~radAuditPair.("plain", ["start 2 1", "blk 1 sine", "blkset 1 freq 330", ["lp 2 drums1", 3],
+	"fx t 1 pch", "vol t 2 -7", "snd t 1 1 1 -6"],
+	[["load radaudit_plain", 15]],
+	loadCheck: {
+		var head = "load radaudit_plain: ", lines, stages;
+		lines = ~radNotes.select{|line| line.beginsWith(head) };
+		stages = lines.select{|line| line.contains(" of 8, ") }.collect{|line| line.keep(head.size + 6) };
+		case
+		{ stages != (1..8).collect{|n| head ++ n ++ " of 8" } } {
+			"the stage lines are not 1 to 8 in order: " ++ lines.cs }
+		{ lines.isEmpty or: { lines.last.beginsWith(head ++ "loaded").not } } {
+			"the last line does not say it is loaded: " ++ lines.cs }
+		{ true }
+	});
+
+// 7b. `load name nosrc` builds everything but starts no source; `run`
+// starts them, and then the session is as it was saved.
+~radTest.("nosrc-save",
+	setup: ["start 2", "blk 1 sine", "blkset 1 freq 330", ["lp 2 drums1", 3], "fx t 2 pch", ["save radaudit_nosrc", 2]],
+	check: { ~radAuditSaved = true; ~radFpSave.("nosrc") },
+	teardown: {
+		if(~radAuditSaved != true, {
+			try { PresetFile.remove(\radicles, \radaudit_nosrc, false, path: 0, post: false) };
+			~radSessionFolderClean.("radaudit_nosrc") }) });
+~radTest.("nosrc-load",
+	setup: [["load radaudit_nosrc nosrc", 15]],
+	code: {
+		var envir = Ndef.dictFor(Server.default).envir;
+		~radNosrcBefore = [\block1, \block2].collect{|key| envir[key] !? {|proxy| proxy.source.notNil } };
+		~radNosrcFx = Radicles.aZ !? {|az| (az.filters ? []).size };
+		Radicles.cW.callFunc("run");
+		6.wait;
+	},
+	check: {
+		var same;
+		case
+		{ ~radNosrcBefore != [false, false] } {
+			"after load nosrc the blocks are there and play nothing: [false, false]; got " ++ ~radNosrcBefore.cs }
+		{ ~radNosrcFx != 1 } { "after load nosrc the effect is there: 1; got " ++ ~radNosrcFx.cs }
+		{ (same = ~radFpCompare.("nosrc")) != true } { same }
+		{ true }
+	},
+	//(what run posts is the blocks' own code, snapshotted in their own tests)
+	snapshot: false);
+
+// 7c. A session saved before step 6 (an entry in Settings/Presets/Radicles.scd,
+// no session folder) still loads as it did. The save test removes the
+// folder `save` wrote, so only the old entry is left.
+~radTest.("old-save",
+	setup: ["start 2 1", "vol t 1 -8", "fx t 2 pch", "snd t 1 1 1 -6", ["save radaudit_old", 2]],
+	check: {
+		~radAuditSaved = true;
+		~radSessionFolderClean.("radaudit_old");
+		~radFpSave.("old")
+	},
+	teardown: {
+		if(~radAuditSaved != true, {
+			try { PresetFile.remove(\radicles, \radaudit_old, false, path: 0, post: false) };
+			~radSessionFolderClean.("radaudit_old") }) });
+~radTest.("old-load",
+	setup: [["load radaudit_old run", 15]],
+	check: {
+		var same = ~radFpCompare.("old");
+		case
+		{ same != true } { same }
+		{ ~radNotes.any{|line| line.contains(" of 8, ") } } {
+			"an old session was loaded as a session folder (it has none)" }
+		{ true }
+	});
+
+// 7d. The code a load posts, stage by stage (commands generate code): a
+// small session, its load as the snapshot.
+~radTest.("load-code-save",
+	setup: ["start 1 1", "blk 1 sine", "blkset 1 freq 330", "fx t 1 pch", "fxset t 1 1 pitchRatio 0.5",
+		"vol t 1 -6", "snd t 1 1 1 -9", ["save radaudit_code", 2]],
+	check: { ~radAuditSaved = true; ~radFpSave.("code") },
+	teardown: {
+		if(~radAuditSaved != true, {
+			try { PresetFile.remove(\radicles, \radaudit_code, false, path: 0, post: false) };
+			~radSessionFolderClean.("radaudit_code") }) });
+~radTest.("load-code",
+	cmds: [["load radaudit_code", 15]],
+	check: { ~radFpCompare.("code") });
+
 // 8. The sound server is killed (not quit) while a session plays: Radicles
 // must start it again and rebuild the session as it was (same fingerprint)
 // with sound on its tracks. Only this test's server is killed: the one on the

@@ -173,6 +173,9 @@
 		data[1][2] = ~radSbnOldBuses.();
 		data[3] = [[[Ndef(\busIn1), \vol2, \osc, [-60, 0], ['/radtestsbn']]], data[3][1]];
 		PresetFile.write(\radicles, 'radtest_sbn_session', data, false, path: 0, post: false);
+		//an old session has no session folder: `load` reads a folder first
+		//(step 6, piece 5), so the one `save` wrote is removed
+		~radSessionFolderClean.('radtest_sbn_session');
 		~radSbnSaved = true;
 	},
 	check: { ~radSbnSaved == true },
