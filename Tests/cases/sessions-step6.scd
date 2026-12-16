@@ -33,8 +33,7 @@
 // Made to pass by piece 5 (stopped blocks in the session). The note says
 // they come back today: in the cloud (14 Dec) the load posts "Message
 // 'setnnil' not understood" and the stopped block's values are lost.
-~radAuditPair.("stopped", ["start 2", "blk 1 sine", "blkset 1 freq 330", "blk 2 sinekey", ["st 1", 2]],
-	known: "step 6 piece 5: a stopped block loses its values (load posts an error)");
+~radAuditPair.("stopped", ["start 2", "blk 1 sine", "blkset 1 freq 330", "blk 2 sinekey", ["st 1", 2]]);
 
 // 4. An `@` buffer (a recording buffer, kept by its size) played by a block.
 // Made to pass by piece 5 (buffers: `@` buffers by size).
