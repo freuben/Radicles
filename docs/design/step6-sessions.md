@@ -84,8 +84,11 @@ strip names with a gap. After `t rm 2` the mixer has `track1` and `track3`;
 
 Also: a controller line that triggers commands is saved as the code of the
 function made from it, and that code is run on load; the line that was
-typed is not kept. Patterns and stopped blocks come back today (from the
-live-block list) but are not in the document.
+typed is not kept. Patterns and stopped blocks are saved today (from the
+live-block list) but do not come back: loading a pattern posts `Message 'at'
+not understood`, a stopped block `Message 'setnnil' not understood` and
+loses its values (found by the step 6 piece 1 tests, 14 Dec 2026); piece 5
+brings them back.
 
 **A server crash today** (C8). SuperCollider the language survives, with
 every Ndef's function and values and all of Radicles' lists. The server
