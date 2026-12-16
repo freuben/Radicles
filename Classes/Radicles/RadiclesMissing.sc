@@ -169,6 +169,14 @@
 			sessions = sessions + 1;
 			data = this.prMissingRead(path);
 			if(data == \unread, { unread = unread.add("RadiclesFiles/Settings/Sessions/" ++ session ++ "/session.scd") }, {
+				//(of the session's buffers list only the recordings: its sound
+				//files are checked through the blocks that play them, which say
+				//whether a file is in Play/<folder> or Play/scpv/<folder>)
+				if(data.isKindOf(Dictionary) and: { data[\session].isKindOf(Dictionary) } and: {
+					data[\session][\buffers].isArray }, {
+					data[\session][\buffers] = data[\session][\buffers].select{|form|
+						form.isKindOf(Dictionary) and: { form[\rec].notNil } };
+				});
 				this.prMissingScan(data, {|kind, name, folder| note.(who, kind, name, folder) }) });
 		};
 		^(

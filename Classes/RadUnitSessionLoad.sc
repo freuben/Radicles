@@ -46,7 +46,8 @@
 // connected (stage 8: it is mapped all the same, and answers once one is).
 // The check after the load (piece 6; the note's "The design", 5): the
 // running system is read into a session, as save reads it, and compared
-// with the file, value by value (RadDoc.diff, numbers within 1e-4):
+// with the file, value by value (RadDoc.diff; numbers within 1e-4 of the
+// larger; a controller's mul, add, min, val and warp are not compared):
 //   load gig1: loaded, all settings identical (7.4 s)
 // or each setting that differs, one line each, then how many:
 //   load gig1: track2.fx.1.args.pitchRatio: saved 0.5, now 1
@@ -263,7 +264,8 @@
 		var words = if(waiting, { "loaded without its sources" }, { "loaded" }), time = " (" ++ seconds ++ " s)";
 		var differ = checked !? { checked[\differ] };
 		words = case
-		{ differ.isNil } { words ++ time ++ "; the check after the load was not made" }
+		//(that the check was not made is said once, where it failed)
+		{ differ.isNil } { words ++ time }
 		{ differ > 0 } { words ++ time ++ "; " ++ differ ++ if(differ == 1, { " setting differs" }, { " settings differ" })
 			++ " from the file" ++ if(checked[\left] == true, { ", besides what was left out above" }, { "" }) }
 		{ checked[\left] == true } { words ++ ", all settings identical except what was left out above" ++ time }
@@ -393,7 +395,7 @@
 				("Ndef(" ++ tag.cs ++ ").set(" ++ pairs.collect(_.cs).join(", ") ++ ");").radcode;
 			});
 			//(and the definition it played last, which a later save keeps)
-			if(unit[\def].isKindOf(Symbol) and: { (Block.lastDefs ? ())[tag].isNil }, {
+			if(unit[\def].isKindOf(Symbol), {
 				Block.rememberDef(tag, unit[\def]) });
 		}
 		//a pattern, from its beginning
@@ -639,14 +641,16 @@
 	// missingFile, as missing finds them). Each is said; such a block is made
 	// and plays nothing, such an effect is left out. Answers what was left
 	// out: (blocks: [number, ...], fx: [[strip name, slot], ...],
-	// controllers: [], filled in by stage 8)
+	// files: [[name, folder], ...] the sound files found missing (folder as
+	// a String, or nil), controllers: [], filled in by stage 8)
 	*prSessionLacks {|name, strips, order, blocks|
-		var lacks = (blocks: [], fx: [], controllers: []), head = "load " ++ name ++ ": ", missingIn, are;
+		var lacks = (blocks: [], fx: [], files: [], controllers: []), head = "load " ++ name ++ ": ", missingIn, are;
 		missingIn = {|unit|
 			var found = [];
 			Radicles.prMissingScan(unit, {|kind, file, folder|
-				Radicles.missingFile(kind, file, folder) !? {|shown| if(found.includesEqual(shown).not, {
-					found = found.add(shown) }) } });
+				Radicles.missingFile(kind, file, folder) !? {|shown|
+					if(kind != \ir, { lacks[\files] = lacks[\files].add([file.asString, folder !? { folder.asString }]) });
+					if(found.includesEqual(shown).not, { found = found.add(shown) }) } });
 			found.sort
 		};
 		are = {|found| found.join(", ") ++ if(found.size == 1, { " is" }, { " are" }) ++ " not on this Mac: " };
@@ -697,8 +701,22 @@
 		saved = session.deepCopy;
 		this.prCheckMade(name, saved[\made] ? (), now[\made] ? ());
 		[\made, \callWindow].do{|key| saved.removeAt(key); now.removeAt(key) };
+		// a controller's mul, add, min, val and warp: the file keeps its range
+		// with them applied, and the load maps that range with none
+		[saved, now].do{|side|
+			if(side[\controllers].isArray, {
+				side[\controllers] = side[\controllers].collect{|entry|
+					if(entry.isKindOf(Dictionary), {
+						entry = entry.copy;
+						[\mul, \add, \min, \val, \warp].do{|key| entry.removeAt(key) };
+					});
+					entry
+				};
+			});
+		};
 		left = this.prLeaveOut(saved, now, lacks ? (), pending ? []);
-		diffs = RadDoc.diff(saved, now, 1e-4).reject{|entry| this.prIsCode(saved, entry[\path]) };
+		diffs = RadDoc.diff(saved, now).reject{|entry|
+			this.prClose(entry[\old], entry[\new]) or: { this.prIsCode(saved, entry[\path]) } };
 		diffs.keep(shown).do{|entry| Radicles.problem(head ++ this.prDiffWords(entry)) };
 		if(diffs.size > shown, { Radicles.problem(head ++ "and " ++ (diffs.size - shown) ++ " more settings differ") });
 		^(differ: diffs.size, left: left)
@@ -744,8 +762,10 @@
 		// Their order is the order they were made in, which a load need not
 		// keep: compared as sets
 		if(saved[\buffers].isArray, {
+			//(only the files stage 1 found missing: a block's own kind of file,
+			//in Play/<folder> or Play/scpv/<folder>, is known only from its block)
 			sounds = saved[\buffers].select{|form|
-				form.isKindOf(Dictionary) and: { [\play, \cue].any{|key| this.prMissingSound(form, key) } } };
+				form.isKindOf(Dictionary) and: { [\play, \cue].any{|key| this.prFoundMissing(form, key, lacks[\files] ? []) } } };
 			if(sounds.notEmpty, {
 				left = true;
 				saved[\buffers] = saved[\buffers].reject{|form| sounds.includes(form) };
@@ -756,7 +776,7 @@
 		});
 		if(pending.notEmpty, { saved.removeAt(\buffers); now.removeAt(\buffers) }, {
 			[saved, now].do{|side|
-				if(side[\buffers].isArray, { side[\buffers] = side[\buffers].copy.sort{|a, b| a.cs <= b.cs } }) };
+				if(side[\buffers].isArray, { side[\buffers] = side[\buffers].copy.sort{|a, b| RadLiteral.write(a) <= RadLiteral.write(b) } }) };
 		});
 		// effects left out
 		(lacks[\fx] ? []).do{|pair|
@@ -787,9 +807,20 @@
 		^left
 	}
 
-	// a buffer form's sound file (key \play or \cue) that is not on this Mac
-	*prMissingSound {|form, key|
-		^form[key].notNil and: { Radicles.missingFile(\play, form[key], form[\folder]).notNil }
+	// a buffer form's sound file (key \play or \cue) is one stage 1 found
+	// missing (files: [[name, folder or nil], ...])
+	*prFoundMissing {|form, key, files|
+		var name = form[key], folder = form[\folder] !? { form[\folder].asString };
+		if(name.isNil, { ^false });
+		^files.any{|file| file[0] == name.asString and: { file[1].isNil or: { folder.isNil } or: { file[1] == folder } } }
+	}
+
+	// two numbers the check counts as the same: within 1e-4 of the larger
+	// (relative, so small values are compared as closely as large ones),
+	// and anything within 1e-9
+	*prClose {|a, b|
+		^a.isNumber and: { b.isNumber } and: {
+			absdif(a, b) <= max(1e-9, 1e-4 * max(a.abs, b.abs)) }
 	}
 
 	// a difference inside a value the file keeps as its code (a random value,
