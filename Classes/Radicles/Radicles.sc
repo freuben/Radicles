@@ -776,6 +776,8 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 			("No session " ++ presetName).radwarn;
 			^this
 		});
+		//(over a running session nothing is done until piece 7: said)
+		if(aZ.notNil, { RadUnit.prSayRunning(presetName); ^this });
 		{
 			firstArr = PresetFile.read(\radicles, presetName);
 			assemblageArr = firstArr[0];
