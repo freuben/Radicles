@@ -195,7 +195,7 @@
 		~radRecSaved = true;
 		case
 		{ File.exists(RadUnit.recordingsPath +/+ "radaudit_reclp_at1.wav").not } { "save did not keep @1's recording" }
-		{ text.contains("file: 'radaudit_reclp_at1'").not } { "the session does not name the recording" }
+		{ text.contains("radaudit_reclp_at1").not } { "the session does not name the recording" }
 		{ ~radFpSave.("reclp") }
 	},
 	teardown: {

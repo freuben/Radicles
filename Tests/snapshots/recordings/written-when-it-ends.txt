@@ -1,0 +1,16 @@
+>> sr @1 t 1
+== radpost ==
+Ndef('recblock1', {arg recLevel=1 , preLevel=0 , fade=0.01 ;
+    var sig;
+    sig = Ndef('track1');
+        sig = sig * Env.linen(fade,  (1.0-(fade*2)), fade, 1, 'sin').kr;
+    RecordBuf.ar(sig, ~buffer0.bufnum, 0, recLevel, preLevel, loop: 0); });
+== radpostcont ==
+(none)
+
+>> <code>
+== radpost ==
+~buffer0.write("<RadiclesFiles>/SoundFiles/Record/live_<pid>_<date_time>_1.wav", "wav", "float");
+== radpostcont ==
+(none)
+

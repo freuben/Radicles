@@ -179,19 +179,31 @@ RadRecordings {
 	*prAfterBoot {|list|
 		if(list.isEmpty, { ^this });
 		{
-			var cond = Condition(false), before;
-			before = (Block.recbuffers ? []).size;
-			Block.addRecArr(list.collect(_[0]), { cond.test = true; cond.signal });
-			Radicles.await(cond, "making the record buffers (@) again");
-			Radicles.sync(Server.default);
-			list.do{|pair, index|
-				var id = (Block.recbuffers ? [])[before + index];
-				if(pair[1].notNil and: { id.notNil }, {
-					if(File.exists(pair[1]), { this.read(id, pair[1]) }, {
-						Radicles.problem("@" ++ (before + index + 1) ++ "'s recording is not in its file: it comes back empty") });
-				});
-			};
+			var t0 = Main.elapsedTime;
+			//(the boot actions run before the server counts as running: a
+			//buffer asked for then is not made)
+			while({ Server.default.serverRunning.not and: { (Main.elapsedTime - t0) < 20 } }, { 0.1.wait });
+			if(Server.default.serverRunning.not, {
+				Radicles.problem("the record buffers (@) were not made again: the server is not running");
+			}, {
+				this.prMakeAgain(list);
+			});
 		}.fork;
+	}
+
+	*prMakeAgain {|list|
+		var cond = Condition(false), before;
+		before = (Block.recbuffers ? []).size;
+		Block.addRecArr(list.collect(_[0]), { cond.test = true; cond.signal });
+		Radicles.await(cond, "making the record buffers (@) again");
+		Radicles.sync(Server.default);
+		list.do{|pair, index|
+			var id = (Block.recbuffers ? [])[before + index];
+			if(pair[1].notNil and: { id.notNil }, {
+				if(File.exists(pair[1]), { this.read(id, pair[1]) }, {
+					Radicles.problem("@" ++ (before + index + 1) ++ "'s recording is not in its file: it comes back empty") });
+			});
+		};
 	}
 
 	// the words for the restart: "(@1, @2) are made again, @1 with its recording"
