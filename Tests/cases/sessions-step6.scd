@@ -27,7 +27,6 @@
 // The note says patterns come back today: in the cloud (14 Dec) the load
 // posts "Message 'at' not understood" and block1 does not play.
 ~radAuditPair.("patterns", ["start 2", ["pn 1 test1", 2]],
-	known: "step 6 piece 5: a pattern does not come back (load posts an error)",
 	cleanup: ~radS6StopBlock1);
 
 // 3. A stopped block: it comes back, stopped, with its values.
