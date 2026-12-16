@@ -86,7 +86,13 @@
       )
     ),
     blocks: (
-      block1: (kind: \block, def: \sine, args: (freq: 330, mul: 0.4, phase: 0))
+      block1: (
+        kind: \block,
+        def: \sine,
+        args: (freq: 330, mul: 0.4, phase: 0),
+        channels: 1
+      ),
+      block2: (kind: \block, channels: 1, stopped: true)
     ),
     buffers: [],
     controllers: [],
