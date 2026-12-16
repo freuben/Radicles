@@ -38,7 +38,7 @@
 ~radAuditPair.("buffers", ["start 2", ["lp 1 drums1", 3], ["blk 2 osc1 sine1harm6", 3]]);
 
 // 7. Tempo
-~radAuditPair.("tempo", ["start 2", "clock", "bpm 80"], known: "tempo is not saved (Sessions and Scenes)");
+~radAuditPair.("tempo", ["start 2", "clock", "bpm 80"]);
 
 // 8. Sends, including a send that leaves the master path (sndry)
 ~radAuditPair.("sends", ["start 3 1", "snd t 1 1 1 -6", "sndry t 2 1 1 -3"]);
