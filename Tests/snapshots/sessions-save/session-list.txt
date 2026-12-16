@@ -1,12 +1,7 @@
->> load
-== radpost ==
-(none)
-== radpostcont ==
-(none)
-
 >> <code>
 == radpost ==
-(none)
+Sessions: radtest_session_both, radtest_session_newonly
+Old sessions: radtest_session_both, radtest_session_oldonly
 == radpostcont ==
 (none)
 

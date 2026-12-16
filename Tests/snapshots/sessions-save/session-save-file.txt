@@ -11,7 +11,7 @@
   format: 1,
   type: \session,
   session: (
-    made: (outputs: <outputs>, radicles: "<version>", sampleRate: <rate>),
+    made: (radicles: "<version>", sampleRate: <rate>, outputs: <outputs>),
     libraries: ["Main"],
     tempo: (clock: false),
     times: (blkLag: 0.5, ctlLag: 0.05, fxLag: 0.5, mixLag: 0.2),
