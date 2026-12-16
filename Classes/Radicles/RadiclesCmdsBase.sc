@@ -594,8 +594,8 @@
 				Radicles.savePreset(str2);
 			}, "save radicles project");
 			cW.add(\load, [\str], {|str1|
-				PresetFile.read(\radicles).sort.dopostln;
-			}, "post saved projects");
+				Radicles.sessionListLines.do(_.postln);
+			}, "post saved sessions: the session folders and the old sessions");
 			cW.add(\load, [\str, \str], {|str1, str2|
 				Radicles.loadPreset(str2);
 			}, "load saved project");
