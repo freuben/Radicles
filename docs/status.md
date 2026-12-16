@@ -1,6 +1,6 @@
 # Where the work stands
 
-12 Dec 2026 (`master` is at `v0.7.0` once Federico merges the release: 5b pieces 1–3, library files 1–5, one Mac pieces 1–3). This page is the
+16 Dec 2026 (`master` is at `v0.7.0`, tagged 16 Dec: 5b pieces 1–3, library files 1–5, one Mac pieces 1–3). This page is the
 short version of where things are.
 
 ## How we work
@@ -29,11 +29,11 @@ contains.
 | Fixes | the bugs the review confirmed (names with a dash, ranges with a modulator, send levels, block numbers, track and bus removal), and removing spelled `rm` | done, #105–#110; **release 1** is `v0.2.0` (19 Nov, #111) |
 | Tests | automatic runs on GitHub for every PR, in four parallel parts (about 45 minutes); a server that exits during a test is reported as that | done, #104, #116; `doctor` not built |
 | 5a | one structural command at a time; timeouts; errors reach the performer ([design/step5a-one-at-a-time.md](design/step5a-one-at-a-time.md)) | done: #142, #144, #146, #149, #151, #152 (what is said is not generated code); released as `v0.6.0` (9 Dec, #153) |
-| 5b | structure by name (one record per strip), as far as sessions need ([design/step5b-structure-by-name.md](design/step5b-structure-by-name.md)) | pieces 1–3 done (#165, #166, #170), released in `v0.7.0`; piece 4 built, waits for review; 5–7 next |
-| 6 | sessions, with autosave and rebuild after a crash ([design/step6-sessions.md](design/step6-sessions.md), decided 11 Dec) | then |
+| 5b | structure by name (one record per strip), as far as sessions need ([design/step5b-structure-by-name.md](design/step5b-structure-by-name.md)) | done: pieces 1–3 (#165, #166, #170, released in `v0.7.0`), 4 (#185), 5–7 (#188, #191, #192) |
+| 6 | sessions, with autosave and rebuild after a crash ([design/step6-sessions.md](design/step6-sessions.md), decided 11 Dec) | pieces 1–3 done (#193, #194, #195); piece 4 (`save` writes the session folder) a draft, #199; piece 5 (`load`) being built |
 | 8, 7, 5c, 5d | points (after sessions); scenes, session morph, undo; the windows as observers; the protocol, network and browser UI | later; order decided when sessions are done. Points are prototyped meanwhile (9 Dec) |
-| Side line | library files, one file per unit ([design/library-files.md](design/library-files.md)) | pieces 1–5 done (#167, #169, #173, #174, #176), released in `v0.7.0`; piece 6 (Main converted) built, waits for review; piece 7 (RadiclesLibs) next |
-| Side line | one Mac, two versions ([design/one-mac-two-versions.md](design/one-mac-two-versions.md)) | pieces 1–3 done (#168, #171, #175: the startup line), released in `v0.7.0`; `missing` built, waits for review |
+| Side line | library files, one file per unit ([design/library-files.md](design/library-files.md)) | pieces 1–5 done (#167, #169, #173, #174, #176), released in `v0.7.0`; piece 6 (Main converted, #183) done; piece 7 (RadiclesLibs) next, not merged before the gig |
+| Side line | one Mac, two versions ([design/one-mac-two-versions.md](design/one-mac-two-versions.md)) | pieces 1–3 done (#168, #171, #175: the startup line), released in `v0.7.0`; 4 (`missing`, #186) and 7 (the release and "I rehearsed" scripts, #198) done; 6 and 8 need him |
 
 Releases: `v0.2.0` (19 Nov, #111: steps 1 to 4, `rm`, the removal fixes), `v0.3.0` (20 Nov, #119: the fades, loads as crossfades), `v0.4.0` (21 Nov, #127: the mixer ramps), `v0.5.0` (27 Nov, #136: the lags on blocks and effects). `v0.5.1` (8 Dec, #139: the send fix, larger libraries, whole-number steps, time limits and errors that are said). `v0.6.0` (9 Dec, #153: step 5a, `tlag t 4` for every track, the library-file warning). `v0.7.0` (12 Dec: 5b pieces 1–3, library files 1–5, one Mac pieces 1–3 and the startup line). `master` is at `v0.7.0` once merged.
 
