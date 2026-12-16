@@ -89,7 +89,6 @@ Ndef('inBus1').set('trim', 0);
 Ndef('busIn1').set('volTrack1', -9);
 Ndef('busIn1', {arg volTrack1 = -inf, lagTrack1 = 0.05, rampTrack1 = 0.05; Ndef.ar('track1', 1)*(VarLag.kr((volTrack1.dbamp / 6.dbamp).sqrt, rampTrack1.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); });
 Ndef('spaceMaster').play(fadeTime: 2);
-Ndef('spaceMaster').monitor.fadeTime = 0.02;
 == radpostcont ==
 (none)
 

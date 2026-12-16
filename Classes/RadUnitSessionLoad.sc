@@ -537,16 +537,19 @@
 	// the master is played (its hardware outputs when they were mapped),
 	// fading in over sessionFade seconds. Monitor keeps the fade time it is
 	// played with for its later stops and plays (Monitor:playNToBundle), so
-	// it is given back what it had (none: Monitor's own 0.02 s); the fade in
-	// that has begun keeps its time
+	// it is given back what it had (none: Monitor's own 0.02 s). Not through
+	// Monitor's setter and not as posted code: the setter also sends the time
+	// to the monitor's synths, which are not there yet when the master is
+	// played on the clock's beat ("/n_set Node not found"). Only what
+	// Monitor remembers is put back; the fade in keeps its time
 	*prPlayMaster {
 		var space = Ndef.all.at(Server.default.name), out, fade = sessionFade ? 0, before;
 		out = space !? { space.envir[\masterOut] };
 		out = if(out.notNil and: { out.source.notNil }, { "masterOut" }, { "spaceMaster" });
-		before = Ndef(out.asSymbol).monitor !? {|monitor| monitor.fadeTime } ? 0.02;
+		before = Ndef(out.asSymbol).monitor !? {|monitor| monitor.fadeTimes };
 		("Ndef('" ++ out ++ "').play(fadeTime: " ++ fade ++ ");").radcode;
 		Radicles.sync(Server.default);
-		("Ndef('" ++ out ++ "').monitor.fadeTime = " ++ before.cs ++ ";").radcode;
+		Ndef(out.asSymbol).monitor !? {|monitor| monitor.instVarPut(\fadeTimes, before) };
 	}
 }
 
