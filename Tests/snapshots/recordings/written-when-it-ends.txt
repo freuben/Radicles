@@ -10,7 +10,7 @@ Ndef('recblock1', {arg recLevel=1 , preLevel=0 , fade=0.01 ;
 
 >> <code>
 == radpost ==
-~buffer0.write("<RadiclesFiles>/SoundFiles/Record/live_<pid>_<date_time>_1.wav", "wav", "float");
+~buffer0.write("<RadiclesFiles>/SoundFiles/Record/live/live_<pid>_<date_time>_1.wav", "wav", "float");
 == radpostcont ==
 (none)
 

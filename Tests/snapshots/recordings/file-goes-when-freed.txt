@@ -1,5 +1,6 @@
 >> fr @1
 == radpost ==
+File.delete("<RadiclesFiles>/SoundFiles/Record/live/live_<pid>_<date_time>_1.wav");
 ~buffer0.free;
 ~buffer0 = nil;
 == radpostcont ==

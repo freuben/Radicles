@@ -709,9 +709,18 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 			//(read on a stack of its own: if it fails, it is said and the old
 			//entry is still written, as before piece 4)
 			session = RadUnit.sessionDataOrSay(presetName, aZ);
+			//(the live recordings in `@` buffers are first kept beside the
+			//sound files, recordings/<name>_at1.wav, and named: step 6 piece
+			//7a; the session file is written once the copies are there)
 			writeSession = {
-				session !? { RadUnit.writeSession(presetName, session) } !? {
-					("Saved session " ++ presetName ++ " in Settings/Sessions/" ++ presetName).postln };
+				var write = {
+					session !? { RadUnit.writeSession(presetName, session) } !? {
+						("Saved session " ++ presetName ++ " in Settings/Sessions/" ++ presetName).postln };
+				};
+				if(session.notNil and: { RadUnit.isReservedSessionName(presetName).not } and: {
+					RadUnit.validPresetName(presetName) } and: { (session[\session] ? ())[\buffers].notNil }, {
+					RadRecordings.keepForSession(presetName, session[\session][\buffers], write);
+				}, write);
 			};
 			writeOld = { PresetFile.write(\radicles, presetName, resultArr, path: 0, func: writeSession) };
 			//(the old entry asks itself when it exists; a session folder whose
