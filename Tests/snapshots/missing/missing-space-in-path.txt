@@ -1,0 +1,8 @@
+>> <code>
+== radpost ==
+// missing: 2 files that presets need are not on this Mac
+//   SoundFiles/Play/0/drums9    block preset loop cold
+//   SoundFiles/Play/1/libdrum   block preset loop libwarm (Lib A)
+== radpostcont ==
+(none)
+

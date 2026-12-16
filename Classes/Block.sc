@@ -260,7 +260,7 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 		var blockFunc, rec, ndefCS, blockFuncString,
 		storeType, dataString, cond, bufferArr, bufferID, bufInfo, bstoreSize, bufStrings, bufLoaded, bufWait,
 		pattArr, extraPattCount, bufIndex, bufString, bufIDs, extraArgsBool, thisExcludeLibs,
-		startKey, ticket, cancelStart, held, finished = false, takeBuf, prevEntry, letGoAll, run;
+		startKey, ticket, cancelStart, held, finished = false, takeBuf, prevEntry, letGoAll, run, runSize, runGen;
 		// names as symbols, as the call window passes them: a String block
 		// name found no definition (nothing played), and a String buffer was
 		// taken for an array of buffers (one per letter)
@@ -290,6 +290,10 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 					finished = true;
 					held.do{|buf| BStore.letGo(buf) };
 					held.clear;
+					//(numbers held for a wavetable set and not used go back, also
+					//when the start failed between holding and using them)
+					BufferSystem.releaseRun(run, runSize, runGen);
+					run = nil;
 				};
 				cancelStart = {
 					("// " ++ startKey ++ ": " ++ blockName ++ " " ++ (buffer ? "")
@@ -368,7 +372,9 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 										if(data.notNil, {
 											/*"if this is a wavetable then alloc consecutive buffers".postln;*/
 											//numbers in a row, held for this set (step 6, piece 3)
-											run = BufferSystem.reserveRun(bufferID.size);
+											runGen = BufferSystem.generation;
+											runSize = bufferID.size;
+											run = BufferSystem.reserveRun(runSize);
 											if(run.notNil, { bstoreSize = run }, {
 											if(BStore.bstores.notNil, {
 												bstoreSize = BStore.bstores.collect({|item| item.bufnum}).maxItem+1;
@@ -412,7 +418,8 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 										}, folder);
 										Radicles.await(cond, "loading the block's buffers");
 										//(numbers of the run not used go back)
-										BufferSystem.releaseRun(run, bufferID.size);
+										BufferSystem.releaseRun(run, runSize, runGen);
+										run = nil;
 										Radicles.sync(server);
 										/*nodeTime.wait;*/
 										/*"this buffer array that need to be allocated".postln;*/

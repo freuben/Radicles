@@ -371,6 +371,7 @@
 			//drop: the commands still waiting for their turn are dropped (the
 			//one at work is not interrupted)
 			cW.add(\drop, [\str], { RadTurn.drop }, "drop: the commands that wait for their turn");
+			cW.add(\missing, [\str], { Radicles.missing }, "missing: the sound files and impulse responses presets need that are not on this Mac");
 			cW.add(\mix, [\str], {
 				if(aZ.notNil, {
 					aZ.mixer;

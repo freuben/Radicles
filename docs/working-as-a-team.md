@@ -43,18 +43,48 @@ Where the time went on 9 Dec, as an example:
 - **What he approves on that list is the go-ahead for the day.** His answers
   to its questions count as go-ahead too. Anything not on the list is still
   ideation.
-- He names the time the dev Mac is free for tests that need it.
+- **The list is a queue, longer than the day** (14 Dec). It is in plan
+  order and holds more than the team can finish: the next main-line pieces,
+  a side line, and what follows them. It is sized in hours with the measured
+  figure, not by counting what is waiting: a piece takes about 2 to 2.5
+  hours from brief to reviewed (build 45 to 60 minutes, cloud run 20 to 40,
+  review a few minutes, fixes about 40), so a day is three to four main-line
+  pieces and a side line. Reviews of work already built take minutes and do
+  not fill a day. The lead writes the hours beside the list.
+- **Every question the day needs is on the list:** wording, names, models,
+  the Mac's time, overnight runs. The lead thinks the day through before
+  showing it. A question that could have been asked in the morning and was
+  not is the lead's mistake, and still waits for the evening.
+- He names the time the dev Mac is free for tests that need it, in the
+  morning or when he stops using it.
+- The briefing ends when he has answered. After that the lead sends
+  nothing until the evening report.
 
 **During the day (the team).**
 
-- No interruptions. A session that meets a decision that is his writes the
-  question on the evening list, with a recommended answer, and takes other
-  work. The one exception: something is broken on `master` or on his Mac.
+- No interruptions, and no messages: no progress notes, no "the review is
+  back", no questions. A session that meets a decision that is his writes
+  the question on the evening list, with a recommended answer, and takes
+  other work. The one exception: something is broken on `master` or on his
+  Mac. If he writes during the day, the lead answers that and nothing more.
+- **Building does not wait for his yes** (14 Dec). A piece that changes what
+  a performer sees or hears is finished, reviewed and held as a draft pull
+  request; the next piece in the queue is built on top of it. The evening
+  report asks all the yes-questions together. If he says no to an early
+  piece, the pieces built on it are reworked: that cost is accepted.
+- **The day does not end when the list does.** If the queue runs out, the
+  team carries on in plan order with pieces that follow a decided note,
+  held as drafts, as on a day he is away. It never stops early.
+- Cloud runs are staggered, the main line first: eight started together
+  on 14 Dec only queued.
 - Each piece of work has its own session, its own branch and its own copy of
   the code. Tests run in the cloud.
 - The team merges into `dev` (see "Merging into `dev`").
 
-**Evening (the lead's report).** One message, in this order:
+**Evening (the lead's report).** At a fixed time, about 18:00 unless he
+names another in the morning; not when the work runs out. Work that
+finishes after it goes in the next report. It ends with the usage figures
+(the weekly limits, read from the app). One message, in this order:
 
 1. **Try this:** one list for the whole day, in an order that plays through,
    about ten minutes, saying what he should hear or see. The dev Mac's
@@ -69,7 +99,7 @@ Where the time went on 9 Dec, as an example:
 
 | Role | Model | What it does |
 | --- | --- | --- |
-| Lead | Fable | plans the day, writes the briefs, checks results against the code and the test runs (a report is not proof), merges, writes the evening report, raises the release question |
+| Lead | Fable in the morning, Opus in the day (14 Dec) | plans the day, writes the briefs, checks results against the code and the test runs (a report is not proof), merges, writes the evening report, raises the release question |
 | Designer | Fable | design notes, and anything that changes the plan |
 | Builder | Opus by default | builds one piece from a decided note or a clear brief, test first |
 | Builder, hard engine pieces | Fable | turn-taking, anything asynchronous, the hard parts of sessions; the lead decides which pieces these are |
@@ -85,11 +115,26 @@ Rules for choosing a model:
   for a test run.
 - Every piece of work still names its model, in the day's list and in its
   pull request.
+- **The lead's chat** (14 Dec): Federico selects Fable for the morning
+  conversation (ideation, design, anything that changes the plan) and Opus
+  once the list is approved. Checking runs, merging, tagging, wording
+  questions and the evening report are Opus work: the merge rules are
+  mechanical and the review verdicts come from Fable sessions whatever the
+  chat is on. A fresh lead chat each morning, started from the last evening
+  report: a long chat re-reads its whole history at every turn.
+- **Reviews are briefed narrowly:** the brief says what to read and what
+  not to (only the last fix of a piece already reviewed; the hand-made
+  parts of a mechanical change, with a test or script for the rest). Small
+  unrelated changes can share one fresh reviewer session.
+- A piece the note assigns to Fable may be built by Opus when it has clear
+  tests for "done"; a Fable session reviews it, and it goes up to Fable
+  after two failures.
 
 ## Three lines of work
 
 - **The main line:** step 5b (structure by name), then step 6 (sessions).
-  One piece at a time; it is the engine. 5b also makes later steps parallel:
+  One builder at a time, since it is the engine, but several pieces in a
+  day, each built on the one before (see "During the day"). 5b also makes later steps parallel:
   anything that only reads the document (the windows as observers, the
   protocol, the browser interface) can be built apart from the engine once
   the document is stable.
@@ -236,7 +281,43 @@ Also decided on 9 Dec, on the questions the proposal left open:
     written knowing that the repository is public.
 15. **Days he is away:** the team carries on from the last approved list
     and the plan, builds nothing that needs a new decision, and the
-    evening lists add up until he is back.
+    evening lists add up until he is back. He says the evening before
+    whether the next day is a working day (16 Dec).
 16. **Reverting:** when he tries something and does not want it, he says
     so and the lead takes it out of `dev` the next morning, with a line in
     `docs/decisions.md`; the idea goes back to ideation.
+
+## Changes after 14 Dec 2026
+
+On 10 Dec and again on 14 Dec the day's list was finished by noon, and on
+14 Dec the lead wrote to him during the day as each result came in.
+Federico, 14 Dec: "I make all of the decisions for the day in the morning,
+then you get on with work for 7-8 hours, then you write an evening report
+and I test things, then some work can also happen overnight." Why it
+happened: the list was sized by what was waiting, not in hours; the main
+line stopped at each decision that was his; and the lead took "the list is
+done" for "the day is done". The changes are marked "(14 Dec)" above:
+
+17. **The morning list is a queue longer than the day,** sized in hours
+    with the measured figure, and holds every question the day needs.
+18. **No messages between the briefing and the evening report.**
+19. **Pieces that need his yes are held as drafts and built upon;** the
+    day never stops early.
+20. **The evening report is at a fixed time,** about 18:00, and gives the
+    usage figures.
+21. **Fable is kept for what needs it:** the morning conversation, design,
+    reviews with narrow briefs, the hardest engine pieces. The lead's chat
+    is on Opus in the day; a fresh lead chat each morning.
+
+## Changes after 16 Dec 2026
+
+On 15 Dec nothing was built: the lead's chat works only when it receives a
+message, and none came. Federico, 16 Dec, chose to decide the evening
+before:
+
+22. **A day without a briefing is decided the evening before.** The
+    evening report asks whether the next day is a working day. If he says
+    "carry on tomorrow", the lead sets a wake-up for 09:00; the team works
+    through the approved queue, builds nothing that needs a new decision,
+    and the report comes at 18:00. Without that line, nothing runs that
+    day.
