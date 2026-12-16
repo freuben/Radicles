@@ -35,8 +35,7 @@
 	"modblkset 1 freq [freq, 5]"]);
 
 // 6. Buffers: a looped sound file and a wavetable block
-~radAuditPair.("buffers", ["start 2", ["lp 1 drums1", 3], ["blk 2 osc1 sine1harm6", 3]],
-	known: "wavetable blocks fail to reload: runLiveBlocks passes the wavetable name (Sessions and Scenes)");
+~radAuditPair.("buffers", ["start 2", ["lp 1 drums1", 3], ["blk 2 osc1 sine1harm6", 3]]);
 
 // 7. Tempo
 ~radAuditPair.("tempo", ["start 2", "clock", "bpm 80"], known: "tempo is not saved (Sessions and Scenes)");
