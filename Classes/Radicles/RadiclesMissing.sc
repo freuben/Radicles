@@ -20,6 +20,11 @@
 // are missing only when no Play folder holds them, and are said apart.
 // A Play folder is a folder's name ("0", "1", "recordings"), not a place in
 // a listing, so folder: 0 is checked by name like any other.
+// It also reads the performer's sessions (step 6 piece 6:
+// <RadiclesFiles>/Settings/Sessions/<name>/session.scd; the autosave is not
+// one of them): the sound files their blocks play, and the recordings they
+// name (buffers: (rec: 1, file: name), kept in SoundFiles/Play/recordings
+// by save, piece 7a). Recordings are sound, not in git: copied by hand.
 // No preset names a model: models are loaded by command (rave 1 3) and an
 // effect uses the one loaded (Radicles.modelNum), so none are checked.
 // Files are read with RadLiteral: a preset is only ever data, never run.
@@ -29,6 +34,7 @@
 // generated code (Radicles.say, like "blk 2 waits for blk 1").
 //   Radicles.missing                     says the list (and answers it)
 //   Radicles.missing(files, libs)        for other folders (the tests)
+//   Radicles.missingFile(kind, name, folder)   one file (a session's load)
 
 + Radicles {
 
@@ -48,10 +54,12 @@
 	// what is missing: (files: [[shown path, [who, ...]], ...] (with their
 	// folder), loose: [[name, [who, ...]], ...] (older presets, no folder),
 	// unread: [shown path of a preset file, ...]), each sorted; presets: how
-	// many preset files were found (read or not), own: how many of them are
-	// the performer's, shown: the performer's presets folder as it is shown
+	// many preset files were found (read or not), sessions included, own: how
+	// many of them are the performer's, sessions: how many are sessions,
+	// shown: the performer's presets folder as it is shown
 	*missingFind {arg files, libs;
 		var needs = (), loose = (), unread = [], sources, note, play, playDirs, hasFile, listing = (), presets = 0, own = 0;
+		var sessions = 0;
 		if(files.isNil or: { libs.isNil }, {
 			if(filesPath.isNil or: { libPath.isNil }, { this.new });
 			files = files ? filesPath;
@@ -77,12 +85,7 @@
 			names.includesEqual(name.asString)
 		};
 		// every Play folder (and scpv's own), for files kept without one
-		playDirs = {
-			var dirs = if(File.exists(play), { PathName(play).folders }, { [] });
-			dirs = dirs.collect(_.fullPath) ++ dirs.select{|dir| dir.folderName == "scpv" }
-			.collect{|dir| dir.folders.collect(_.fullPath) }.flatten(1);
-			dirs.collect(_.withoutTrailingSlash)
-		}.value;
+		playDirs = this.prMissingPlayDirs(play);
 		// one file a preset names: kind \play or \scpv (folder nil: kept
 		// without one) or \ir
 		note = {|who, kind, name, folder|
@@ -158,14 +161,66 @@
 				});
 			};
 		};
+		// the performer's sessions, each by its name
+		this.prMissingSessions(files).do{|path|
+			var session = path.dirname.basename, data, who = "session " ++ session;
+			presets = presets + 1;
+			own = own + 1;
+			sessions = sessions + 1;
+			data = this.prMissingRead(path);
+			if(data == \unread, { unread = unread.add("RadiclesFiles/Settings/Sessions/" ++ session ++ "/session.scd") }, {
+				this.prMissingScan(data, {|kind, name, folder| note.(who, kind, name, folder) }) });
+		};
 		^(
 			files: needs.keys.asArray.sort.collect{|key| [key.asString, needs[key].asArray.sort] },
 			loose: loose.keys.asArray.sort.collect{|key| [key.asString, loose[key].asArray.sort] },
 			unread: unread.sort,
 			presets: presets,
 			own: own,
+			sessions: sessions,
 			shown: sources[0][1]
 		)
+	}
+
+	// the shown path of one file that is not on this Mac, or nil when it is
+	// there (or there is no RadiclesFiles to look in): a sound file (kind
+	// \play, or \scpv for a block that plays with PV_PlayBuf) in its Play
+	// folder (folder nil: in any), or an impulse response (\ir). files: the
+	// RadiclesFiles folder, the one in use when nil
+	*missingFile {arg kind, name, folder, files;
+		var play, has;
+		files = files ? filesPath;
+		if(files.isNil, { ^nil });
+		files = files.asString.withoutTrailingSlash;
+		play = files +/+ "SoundFiles" +/+ "Play";
+		name = name.asString;
+		has = {|dir| File.exists(dir) and: {
+			PathName(dir).files.any{|file| file.fileNameWithoutExtension == name } } };
+		case
+		{ kind == \ir } {
+			if(File.exists(files +/+ "SoundFiles" +/+ "IR" +/+ name ++ ".wav").not, {
+				^"SoundFiles/IR/" ++ name ++ ".wav" }) }
+		{ folder.notNil } {
+			if(kind == \scpv, { folder = "scpv/" ++ folder.asString });
+			if(has.(play +/+ folder.asString).not, { ^"SoundFiles/Play/" ++ folder.asString ++ "/" ++ name }) }
+		{ if(this.prMissingPlayDirs(play).any{|dir| has.(dir) }.not, { ^"SoundFiles/Play/*/" ++ name }) };
+		^nil
+	}
+
+	// every Play folder in play (and scpv's own), without a trailing slash
+	*prMissingPlayDirs {arg play;
+		var dirs = if(File.exists(play), { PathName(play).folders }, { [] });
+		dirs = dirs.collect(_.fullPath) ++ dirs.select{|dir| dir.folderName == "scpv" }
+		.collect{|dir| dir.folders.collect(_.fullPath) }.flatten(1);
+		^dirs.collect(_.withoutTrailingSlash)
+	}
+
+	// the performer's session files (Settings/Sessions/<name>/session.scd),
+	// sorted by name; the autosave is not a session of the performer's
+	*prMissingSessions {arg files;
+		var root = files +/+ "Settings" +/+ "Sessions";
+		^this.prMissingFolders(root).reject{|dir| dir.basename == "autosave" }
+		.collect{|dir| dir +/+ "session.scd" }.select{|path| File.exists(path) }
 	}
 
 	// what missing says when the performer's presets folder holds no preset:
@@ -179,6 +234,11 @@
 	// the lines for what missingFind found
 	*prMissingWords {arg found;
 		var lines = [], rows, width, many = {|n, one, more| n.asString ++ " " ++ if(n == 1, { one }, { more }) };
+		// what was read: presets, sessions, or both
+		var sessions = found[\sessions] ? 0, what = case
+		{ sessions == 0 } { "presets" }
+		{ sessions == found[\presets] } { "sessions" }
+		{ "presets and sessions" };
 		if(found[\presets] == 0, { ^[this.prMissingNoPresets(found[\shown])] });
 		if(found[\own] == 0, { lines = lines.add(this.prMissingNoPresets(found[\shown], true)) });
 		rows = found[\files].collect{|item| [item[0], item[1]] }
@@ -186,7 +246,7 @@
 		width = rows.collect{|row| row[0].size }.maxItem ? 0;
 		rows = rows.collect{|row| "  " ++ row[0] ++ String.fill(width - row[0].size + 3, $ ) ++ row[1].join(", ") };
 		if(found[\files].notEmpty, {
-			lines = lines.add("missing: " ++ many.(found[\files].size, "file that presets need is", "files that presets need are")
+			lines = lines.add("missing: " ++ many.(found[\files].size, "file that " ++ what ++ " need is", "files that " ++ what ++ " need are")
 				++ " not on this Mac");
 			lines = lines ++ rows.keep(found[\files].size);
 		});
@@ -197,9 +257,9 @@
 		});
 		if(found[\files].isEmpty and: { found[\loose].isEmpty }, {
 			lines = lines.add(if(found[\unread].isEmpty, {
-				"missing: nothing. Every file the presets need is on this Mac."
+				"missing: nothing. Every file the " ++ what ++ " need is on this Mac."
 			}, {
-				"missing: nothing, in the presets that could be read."
+				"missing: nothing, in the " ++ what ++ " that could be read."
 			}));
 		});
 		if(found[\unread].notEmpty, {
@@ -266,6 +326,7 @@
 	// inside such a block
 	//   (play: name, folder: f), (cue: name, folder: f)   a unit's sound file
 	//   (ir: name)                                         a unit's impulse response
+	//   (rec: N, file: name)                               a recording a session names
 	//   [\convrev, name, size]                             an older preset's
 	//   [\play, \audio, name], [\cue, \cue1, name]         an older preset's sound file
 	*prMissingScan {arg data, func, scpv = false;
@@ -280,6 +341,9 @@
 						name, data[\folder]) });
 			};
 			if(this.prMissingIsName(data[\ir]), { func.(\ir, data[\ir]) });
+			//a recording a session names (piece 7a), kept in Play/recordings
+			if(data[\rec].notNil and: { this.prMissingIsName(data[\file]) }, {
+				func.(\play, data[\file], "recordings") });
 			data.do{|value| this.prMissingScan(value, func, scpv) };
 		}
 		{ data.isArray and: { data.isString.not } } {

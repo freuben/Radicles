@@ -82,6 +82,9 @@
 		~radChkMissMade = session.notNil and: { session[\blocks][\block2][\buffer].isKindOf(Dictionary) };
 		if(~radChkMissMade, {
 			session[\blocks][\block2][\buffer][\play] = \radtest_nofile;
+			//(and in the session's list of buffers)
+			session[\buffers].do{|form| if(form.isKindOf(Dictionary) and: { form[\play] == \drums1 }, {
+				form[\play] = \radtest_nofile }) };
 			session[\libraries] = session[\libraries] ++ ["RadtestNoLib"];
 			rec = session[\buffers].detect{|form| form.isKindOf(Dictionary) and: { form[\rec] == 1 } };
 			rec !? { rec[\file] = \radtest_norec };

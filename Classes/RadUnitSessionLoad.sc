@@ -38,8 +38,24 @@
 //   load gig1 nosrc    without starting the sources; run starts them
 // A session with no folder (saved before step 6) loads as it did
 // (Radicles.loadPreset). Loading over a running session is piece 7: until
-// then `load` only acts on a fresh start, and says so otherwise. The check after the load ("all
-// settings identical") and naming what this Mac lacks are piece 6.
+// then `load` only acts on a fresh start, and says so otherwise.
+// What this Mac lacks is named, and the rest loads (piece 6): a sound file a
+// block plays (the block is made, playing nothing) or an impulse response an
+// effect reads (the effect is left out), in stage 1; a library (stage 2); a
+// recording (stage 4); a controller for a kind of device that is not
+// connected (stage 8: it is mapped all the same, and answers once one is).
+// The check after the load (piece 6; the note's "The design", 5): the
+// running system is read into a session, as save reads it, and compared
+// with the file, value by value (RadDoc.diff, numbers within 1e-4):
+//   load gig1: loaded, all settings identical (7.4 s)
+// or each setting that differs, one line each, then how many:
+//   load gig1: track2.fx.1.args.pitchRatio: saved 0.5, now 1
+//   load gig1: loaded (7.4 s); 1 setting differs from the file
+// Not compared: what was left out and said (it is not counted again), made
+// (another sample rate or number of outputs is said), the call window, a
+// value kept as its code (a random value), and with nosrc the sources that
+// wait for run. The tests do not rely on the check: their fingerprint is
+// read from the Ndefs and lists.
 
 + RadUnit {
 
@@ -180,16 +196,19 @@
 
 	*prBuildSession {|name, session, sources = true|
 		var start = Main.elapsedTime, strips, order, blocks, az, playing, effects, controllers, window, head;
-		var made = false;
+		var made = false, lacks, sourced, checked;
 		head = "load " ++ name ++ ": ";
 		strips = session[\strips] ? ();
 		order = this.prSessionOrder(session);
 		blocks = this.prSessionBlocks(session, order);
-		playing = blocks.select{|pair| this.prPlays(pair[1]) };
 		effects = order.collect{|stripName| (strips[stripName][\fx] ? ()).size }.sum;
 		controllers = (session[\controllers] ? []).asArray.select(_.isKindOf(Dictionary));
-		// 1. the file (read before this routine began)
+		// 1. the file (read before this routine began); what this Mac lacks
 		this.prStageLine(name, 1, "the file is read");
+		lacks = this.prSessionLacks(name, strips, order, blocks);
+		//(a block whose sound file is not here is made, and plays nothing)
+		sourced = blocks.reject{|pair| lacks[\blocks].includes(pair[0]) };
+		playing = sourced.select{|pair| this.prPlays(pair[1]) };
 		// 2. libraries, tempo, times
 		this.prStage(name, 2, "libraries, tempo, times", { this.prLoadGlobals(name, session) });
 		// 3. strips and blocks, by name; the master is not played yet
@@ -206,13 +225,13 @@
 		// 4. buffers, then the sources
 		this.prStage(name, 4, "buffers and sources (" ++ playing.size ++ ")", {
 			this.prLoadRecBuffers(name, session[\buffers] ? []);
-			if(sources, { this.prLoadSources(name, blocks) }, {
+			if(sources, { this.prLoadSources(name, sourced) }, {
 				//(what plays nothing keeps its values now; run starts the rest)
-				this.prLoadSources(name, blocks.reject{|pair| this.prPlays(pair[1]) });
+				this.prLoadSources(name, sourced.reject{|pair| this.prPlays(pair[1]) });
 			});
 		});
 		// 5. effect chains
-		this.prStage(name, 5, "effects (" ++ effects ++ ")", { this.prLoadChains(name, strips, order, az) });
+		this.prStage(name, 5, "effects (" ++ effects ++ ")", { this.prLoadChains(name, strips, order, az, lacks) });
 		// 6. strip values and their modulators
 		this.prStage(name, 6, "strip values and modulators", { this.prLoadValues(name, strips, order, az) });
 		// 7. sends; solo, record arm, outputs, the limiter
@@ -220,20 +239,36 @@
 			this.prLoadRouting(name, session, strips, order, az) });
 		// 8. controllers
 		this.prStage(name, 8, "controllers (" ++ controllers.size ++ ")", {
-			this.prLoadControllers(name, controllers) });
+			this.prLoadControllers(name, controllers, lacks) });
 		// the call window's text and the mixer window (a fresh start only)
 		window = session[\callWindow] ? ();
 		if(window[\text].isString and: { Radicles.cW.notNil }, { Radicles.setCallWindowText(window[\text]) });
 		if(window[\mixer] == true, { { az.mixer }.defer });
+		// the check: the running system read and compared with the file
+		this.prStep(head ++ "the check after the load", {
+			checked = this.prCheckSession(name, session, lacks,
+				if(sources, { [] }, { playing.collect(_[0]) }), az) });
 		// the master is played, fading in, whatever happened before
 		this.prStep(head ++ "playing the master", { this.prPlayMaster });
-		if(sources.not and: { playing.notEmpty }, {
-			sessionPending = (name: name, blocks: playing);
-			Radicles.say(head ++ "loaded without its sources (" ++ (Main.elapsedTime - start).round(0.1)
-				++ " s): run starts them");
-		}, {
-			Radicles.say(head ++ "loaded (" ++ (Main.elapsedTime - start).round(0.1) ++ " s)");
-		});
+		if(sources.not and: { playing.notEmpty }, { sessionPending = (name: name, blocks: playing) });
+		Radicles.say(head ++ this.prLoadedWords(checked, (Main.elapsedTime - start).round(0.1),
+			sources.not and: { playing.notEmpty }));
+	}
+
+	// the load's last line: loaded, and what the check found. checked:
+	// (differ: number of settings, left: whether something was left out),
+	// or nil when the check could not be made (said); waiting: sources wait
+	// for run
+	*prLoadedWords {|checked, seconds, waiting|
+		var words = if(waiting, { "loaded without its sources" }, { "loaded" }), time = " (" ++ seconds ++ " s)";
+		var differ = checked !? { checked[\differ] };
+		words = case
+		{ differ.isNil } { words ++ time ++ "; the check after the load was not made" }
+		{ differ > 0 } { words ++ time ++ "; " ++ differ ++ if(differ == 1, { " setting differs" }, { " settings differ" })
+			++ " from the file" ++ if(checked[\left] == true, { ", besides what was left out above" }, { "" }) }
+		{ checked[\left] == true } { words ++ ", all settings identical except what was left out above" ++ time }
+		{ words ++ ", all settings identical" ++ time };
+		^words ++ if(waiting, { "; run starts them" }, { "" })
 	}
 
 	// ---- 2. libraries, tempo, times ----
@@ -357,6 +392,9 @@
 			if(pairs.notEmpty, {
 				("Ndef(" ++ tag.cs ++ ").set(" ++ pairs.collect(_.cs).join(", ") ++ ");").radcode;
 			});
+			//(and the definition it played last, which a later save keeps)
+			if(unit[\def].isKindOf(Symbol) and: { (Block.lastDefs ? ())[tag].isNil }, {
+				Block.rememberDef(tag, unit[\def]) });
 		}
 		//a pattern, from its beginning
 		{ unit[\kind] == \pattern } {
@@ -373,13 +411,20 @@
 
 	// ---- 5. effect chains ----
 
-	*prLoadChains {|name, strips, order, az|
+	// lacks: what stage 1 found missing ([strip name, slot] of an effect whose
+	// impulse response is not here); an effect this Radicles does not have
+	// is added to it
+	*prLoadChains {|name, strips, order, az, lacks|
 		order.do{|stripName|
-			var fx = strips[stripName][\fx], parts = this.prStripParts(stripName);
+			var fx = strips[stripName][\fx], parts = this.prStripParts(stripName), chain;
 			if(fx.isKindOf(Dictionary) and: { fx.notEmpty }, {
 				this.prStep("load " ++ name ++ ": the effects of " ++ stripName, {
-					this.applyChain(parts[0], parts[1],
-						this.prValidChain((fx: fx.copy), "load " ++ name ++ ": " ++ stripName), az);
+					fx = fx.copy;
+					(lacks !? { lacks[\fx] } ? []).do{|pair| if(pair[0] == stripName, { fx.removeAt(pair[1]) }) };
+					chain = this.prValidChain((fx: fx.copy), "load " ++ name ++ ": " ++ stripName);
+					fx.keys.do{|slot| if(chain[\fx].includesKey(slot).not, {
+						lacks !? { lacks[\fx] = lacks[\fx].add([stripName, slot]) } }) };
+					this.applyChain(parts[0], parts[1], chain, az);
 					Radicles.sync(Server.default);
 				});
 			});
@@ -490,16 +535,59 @@
 
 	// ---- 8. controllers ----
 
-	*prLoadControllers {|name, controllers|
-		controllers.do{|entry|
+	// lacks: the controllers left out are added to it (their place in
+	// controllers). A mapping for a kind of device that is not connected
+	// (MIDI, HID) is made all the same, and said in one line for each kind:
+	// it answers once one is connected
+	*prLoadControllers {|name, controllers, lacks|
+		var devices = this.controllerDevices, waiting = ();
+		controllers.do{|entry, index|
 			this.prStep("load " ++ name ++ ": a controller", {
-				var code = this.prControllerCode(entry);
+				var code = this.prControllerCode(entry), kind = this.controllerKind(entry[\type]);
 				if(code.isNil, {
 					Radicles.problem("load " ++ name ++ ": a controller drives " ++ entry[\drives] ++ " "
 						++ entry[\control] ++ ", which is not here: left out");
-				}, { code.radcode });
+					lacks !? { lacks[\controllers] = lacks[\controllers].add(index) };
+				}, {
+					code.radcode;
+					if(kind.notNil and: { devices[kind] != true }, {
+						waiting[kind] = (waiting[kind] ? []).add(this.prControllerWords(entry)) });
+				});
 			});
 		};
+		[\midi, \hid].do{|kind|
+			waiting[kind] !? {|list|
+				Radicles.say("load " ++ name ++ ": no " ++ kind.asString.toUpper ++ " controller is connected: "
+					++ list.join(", ") ++ if(list.size == 1, { " waits" }, { " wait" }) ++ " for one");
+			};
+		};
+	}
+
+	// the kind of device a controller's type needs: \midi, \hid, or nil (OSC)
+	*controllerKind {|type|
+		type = type.asString;
+		^case
+		{ type.beginsWith("midi") } { \midi }
+		{ type.beginsWith("hid") } { \hid }
+		{ nil }
+	}
+
+	// which kinds of controller are connected: (midi: true or false, hid:
+	// ...). MIDI: a MIDI source the language knows (MIDIIn.connectAll, at
+	// start and with midi); HID: a device HID has found
+	*controllerDevices {
+		var hid;
+		if(sessionDevices.notNil, { ^sessionDevices.value });
+		hid = \HID.asClass !? {|class| class.available };
+		^(midi: MIDIClient.initialized == true and: { MIDIClient.sources.size > 0 },
+			hid: hid.notNil and: { hid.size > 0 })
+	}
+
+	// a controller as a performer reads it: what it drives (track2 volume),
+	// or a line that triggers commands; with its type and number
+	*prControllerWords {|entry|
+		var what = if(entry[\command].notNil, { "a line" }, { entry[\drives].asString ++ " " ++ entry[\control] });
+		^what ++ " (" ++ entry[\type] ++ (entry[\extra] !? {|extra| " " ++ extra.asArray.join(" ") } ? "") ++ ")"
 	}
 
 	// the code that makes a controller mapping again, or nil when what it
@@ -542,6 +630,192 @@
 		{ value.isString or: { value.isKindOf(Symbol) } } { value }
 		{ value.isKindOf(SequenceableCollection) } { value.asArray.collect{|item| this.prValue(item) } }
 		{ value }
+	}
+
+	// ---- what this Mac lacks (piece 6) ----
+
+	// stage 1: the sound files the playing blocks need and the impulse
+	// responses the effects read, which are not on this Mac (Radicles.
+	// missingFile, as missing finds them). Each is said; such a block is made
+	// and plays nothing, such an effect is left out. Answers what was left
+	// out: (blocks: [number, ...], fx: [[strip name, slot], ...],
+	// controllers: [], filled in by stage 8)
+	*prSessionLacks {|name, strips, order, blocks|
+		var lacks = (blocks: [], fx: [], controllers: []), head = "load " ++ name ++ ": ", missingIn, are;
+		missingIn = {|unit|
+			var found = [];
+			Radicles.prMissingScan(unit, {|kind, file, folder|
+				Radicles.missingFile(kind, file, folder) !? {|shown| if(found.includesEqual(shown).not, {
+					found = found.add(shown) }) } });
+			found.sort
+		};
+		are = {|found| found.join(", ") ++ if(found.size == 1, { " is" }, { " are" }) ++ " not on this Mac: " };
+		blocks.do{|pair|
+			var found;
+			if(this.prPlays(pair[1]) and: { pair[1][\kind] != \pattern }, {
+				found = missingIn.(pair[1]);
+				if(found.notEmpty, {
+					lacks[\blocks] = lacks[\blocks].add(pair[0]);
+					Radicles.problem(head ++ are.(found) ++ this.blockTag(pair[0]) ++ " is left out (it plays nothing)");
+				});
+			});
+		};
+		order.do{|stripName|
+			var fx = strips[stripName][\fx];
+			if(fx.isKindOf(Dictionary), {
+				RadLiteral.sortedKeys(fx).do{|slot|
+					var found = if(fx[slot].isKindOf(Dictionary), { missingIn.(fx[slot]) }, { [] });
+					if(found.notEmpty, {
+						lacks[\fx] = lacks[\fx].add([stripName, slot]);
+						Radicles.problem(head ++ are.(found) ++ stripName ++ "'s effect " ++ slot ++ " ("
+							++ fx[slot][\def] ++ ") is left out");
+					});
+				};
+			});
+		};
+		^lacks
+	}
+
+	// ---- the check after the load (piece 6) ----
+
+	// the running system read into a session, as save reads it, and compared
+	// with the file (session); each setting that differs is said, one line
+	// each (the first 20, then how many more). lacks: what the load left out
+	// (said already, not counted again); pending: the numbers of the blocks
+	// that wait for run (nosrc). Answers (differ: how many settings differ,
+	// left: whether something was left out), or nil when the system could
+	// not be read (said)
+	*prCheckSession {|name, session, lacks, pending, az|
+		var head = "load " ++ name ++ ": ", answer, now, saved, diffs, left, shown = 20;
+		answer = this.prOwnStack({ this.sessionData(az) });
+		if(answer[1].notNil or: { answer[0].isNil }, {
+			Radicles.problem(head ++ "the check after the load was not made: " ++
+				(answer[1] !? {|error| this.prErrorWords(error) } ? "the session could not be read"));
+			^nil
+		});
+		now = (answer[0][\session] ? ()).deepCopy;
+		saved = session.deepCopy;
+		this.prCheckMade(name, saved[\made] ? (), now[\made] ? ());
+		[\made, \callWindow].do{|key| saved.removeAt(key); now.removeAt(key) };
+		left = this.prLeaveOut(saved, now, lacks ? (), pending ? []);
+		diffs = RadDoc.diff(saved, now, 1e-4).reject{|entry| this.prIsCode(saved, entry[\path]) };
+		diffs.keep(shown).do{|entry| Radicles.problem(head ++ this.prDiffWords(entry)) };
+		if(diffs.size > shown, { Radicles.problem(head ++ "and " ++ (diffs.size - shown) ++ " more settings differ") });
+		^(differ: diffs.size, left: left)
+	}
+
+	// another sample rate or number of outputs than the session was saved
+	// with: said, not compared (made is for the check, not applied)
+	*prCheckMade {|name, saved, now|
+		var head = "load " ++ name ++ ": ";
+		if(saved[\sampleRate].isNumber and: { now[\sampleRate].isNumber } and: {
+			absdif(saved[\sampleRate], now[\sampleRate]) > 0.5 }, {
+			Radicles.problem(head ++ "the session was saved at " ++ saved[\sampleRate] ++ " Hz; this server runs at "
+				++ now[\sampleRate] ++ " Hz") });
+		if(saved[\outputs].isNumber and: { now[\outputs].isNumber } and: { saved[\outputs] != now[\outputs] }, {
+			Radicles.problem(head ++ "the session was saved with " ++ saved[\outputs] ++ " outputs; this server has "
+				++ now[\outputs]) });
+	}
+
+	// take out of both sides of the check what the load left out and said
+	// (and, with nosrc, the sources that wait for run); answers whether
+	// anything was left out. saved and now are changed
+	*prLeaveOut {|saved, now, lacks, pending|
+		var left = false, have, strips = saved[\strips] ? (), tags, recs, sounds;
+		// libraries not on this Mac
+		if(saved[\libraries].isArray, {
+			have = Radicles.allLibs;
+			if(saved[\libraries].any{|lib| have.includesEqual(lib.asString).not }, {
+				left = true;
+				saved[\libraries] = saved[\libraries].select{|lib| have.includesEqual(lib.asString) };
+			});
+		});
+		// blocks whose sound file is not here, and those that wait for run
+		if((lacks[\blocks] ? []).notEmpty, { left = true });
+		tags = ((lacks[\blocks] ? []) ++ pending).collect{|number| this.blockTag(number) };
+		[saved, now].do{|side|
+			if(side[\blocks].isKindOf(Dictionary), {
+				tags.do{|tag| side[\blocks].removeAt(tag) };
+				if(side[\blocks].isEmpty, { side.removeAt(\blocks) });
+			});
+		};
+		// buffers: a sound file that is not here; a recording whose kept file
+		// is not here comes back empty. With sources waiting, none is compared.
+		// Their order is the order they were made in, which a load need not
+		// keep: compared as sets
+		if(saved[\buffers].isArray, {
+			sounds = saved[\buffers].select{|form|
+				form.isKindOf(Dictionary) and: { [\play, \cue].any{|key| this.prMissingSound(form, key) } } };
+			if(sounds.notEmpty, {
+				left = true;
+				saved[\buffers] = saved[\buffers].reject{|form| sounds.includes(form) };
+			});
+			recs = saved[\buffers].select{|form| form.isKindOf(Dictionary) and: { form[\rec].notNil } and: {
+				form[\file].notNil } and: { File.exists(this.recordingsPath +/+ form[\file].asString ++ ".wav").not } };
+			recs.do{|form| form.removeAt(\file); left = true };
+		});
+		if(pending.notEmpty, { saved.removeAt(\buffers); now.removeAt(\buffers) }, {
+			[saved, now].do{|side|
+				if(side[\buffers].isArray, { side[\buffers] = side[\buffers].copy.sort{|a, b| a.cs <= b.cs } }) };
+		});
+		// effects left out
+		(lacks[\fx] ? []).do{|pair|
+			var fx = strips[pair[0]] !? {|strip| strip[\fx] };
+			left = true;
+			if(fx.isKindOf(Dictionary), {
+				fx.removeAt(pair[1]);
+				if(fx.isEmpty, { strips[pair[0]].removeAt(\fx) });
+			});
+		};
+		// controllers left out (by their place among the file's controllers)
+		if((lacks[\controllers] ? []).notEmpty and: { saved[\controllers].isArray }, {
+			left = true;
+			saved[\controllers] = saved[\controllers].select(_.isKindOf(Dictionary))
+			.reject{|entry, index| lacks[\controllers].includes(index) };
+		});
+		// what feeds a track that the session does not hold (an Ndef of its own)
+		strips.keysValuesDo{|stripName, strip|
+			var input;
+			if(strip.isKindOf(Dictionary) and: { strip[\input].notNil }, {
+				input = strip[\input].asArray.select{|key| this.isBlockTag(key) };
+				if(input.size != strip[\input].asArray.size, {
+					left = true;
+					if(input.isEmpty, { strip.removeAt(\input) }, { strip[\input] = input });
+				});
+			});
+		};
+		^left
+	}
+
+	// a buffer form's sound file (key \play or \cue) that is not on this Mac
+	*prMissingSound {|form, key|
+		^form[key].notNil and: { Radicles.missingFile(\play, form[key], form[\folder]).notNil }
+	}
+
+	// a difference inside a value the file keeps as its code (a random value,
+	// a function): not compared
+	*prIsCode {|saved, path|
+		if(path.isEmpty, { ^false });
+		^(1..path.size).any{|n|
+			var value = RadDoc.walk(saved, path.keep(n));
+			value.isKindOf(Dictionary) and: { value[\code].isString }
+		}
+	}
+
+	// a difference as a performer reads it:
+	//   track2.fx.1.args.pitchRatio: saved 0.5, now 1
+	//   track1.nosuch: saved 3, not there now
+	//   block2.args.freq: not in the file, now 440
+	*prDiffWords {|entry|
+		var path = entry[\path], show = {|value|
+			var text = value.cs;
+			if(text.size > 80, { text.keep(77) ++ "..." }, { text })
+		};
+		if(path.size > 1 and: { [\strips, \blocks].includes(path[0]) }, { path = path.drop(1) });
+		^path.collect(_.asString).join(".") ++ ": " ++ switch(entry[\change],
+			\removed, { "saved " ++ show.(entry[\old]) ++ ", not there now" },
+			\added, { "not in the file, now " ++ show.(entry[\new]) },
+			{ "saved " ++ show.(entry[\old]) ++ ", now " ++ show.(entry[\new]) })
 	}
 
 	// ---- the master ----

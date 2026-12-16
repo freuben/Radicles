@@ -1280,6 +1280,19 @@ Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 		^liveBuffers !? {|b| b[key.asSymbol] } !? {|form| form.deepCopy }
 	}
 
+	//a block that comes back stopped (a session's load: step 6 piece 6)
+	//remembers the definition it played last, as a start does (lastDefs:
+	//its name, and the parameters that have their own times). Nothing is
+	//played and nothing posted; a definition not on this Mac is not kept
+	*rememberDef {arg key, blockName;
+		var func = SynthFile.read(\block, blockName.asSymbol, excludeLibs), names;
+		if(func.isKindOf(Function).not, {^nil});
+		names = func.def.argNames ? [];
+		lastDefs = (lastDefs ?? { IdentityDictionary.new }).put(key.asSymbol, [blockName.asSymbol,
+			names.select{|name| names.includes((name ++ "Lag").asSymbol)
+				and: { names.includes((name ++ "Ramp").asSymbol) } }]);
+	}
+
 	//modulation
 	*getSpec {arg blkNum, argIn;
 		var ndefKey, spec, index, liveBlks;
