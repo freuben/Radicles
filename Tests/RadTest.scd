@@ -139,6 +139,16 @@
 		};
 		out ++ str.copyToEnd(pos)
 	}.(s);
+	// a live recording's file names the SuperCollider that wrote it (its
+	// pid: live_12345_..., step 6 piece 7a)
+	s = {|str|
+		var out = "", pos = 0;
+		str.findRegexp("live_[0-9]+_").do{|m|
+			out = out ++ str.copyRange(pos, m[0] - 1) ++ "live_<pid>_";
+			pos = m[0] + m[1].size;
+		};
+		out ++ str.copyToEnd(pos)
+	}.(s);
 	~radTestMaskPaths.(s);
 };
 

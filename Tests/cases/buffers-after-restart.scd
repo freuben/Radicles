@@ -265,25 +265,52 @@
 	},
 	snapshot: false);
 
-// 7. The record buffers (@) after a restart: emptied (and said), and @
-// makes one again, which the server holds.
+// 7. The record buffers (@) after a restart: made again by their size,
+// and the server holds them (step 6 piece 7a; until 7a they were emptied
+// and @ made them again)
 ~radTest.("restart-record-buffers",
 	setup: ["start 2", ["@ 1", 2]],
 	code: {
 		~radRestartProblem = ~radKillAndBoot.();
-		~radRecAtBoot = (Block.recbuffers ? []).size;
-		Radicles.cW.callFunc("@ 1");
-		3.wait;
+		2.wait;
 	},
 	check: {
 		var recs = Block.recbuffers ? [], buf;
 		buf = recs.first !? {|id| (BStore.bstoreIDs ? []).indexOfEqual(id) !? {|i| BStore.bstores[i] } };
 		case
 		{ ~radRestartProblem.notNil } { ~radRestartProblem }
-		{ ~radRecAtBoot != 0 } { "the record buffers still named " ++ ~radRecAtBoot ++ " after the boot" }
-		{ recs.size != 1 } { "@ 1 after the restart: " ++ recs.size ++ " record buffers, not 1" }
+		{ recs.size != 1 } { "after the restart: " ++ recs.size ++ " record buffers, not 1" }
 		{ buf.isNil } { "@1 names no buffer Radicles holds: " ++ recs.cs }
 		{ ~radBufFrames.(buf.bufnum) <= 0 } { "the server has no buffer " ++ buf.bufnum ++ " for @1" }
+		{ true }
+	},
+	serverMayExit: true,
+	snapshot: false,
+	timeout: 120);
+
+// 7b. An @ buffer that had a recording comes back with its sound after a
+// restart (step 6 piece 7a): its file, written when the recording ended,
+// is read back; a loop typed again plays it
+~radTest.("restart-recording-comes-back",
+	setup: ["start 2", "blk 2 sine", "@ 1", ["sr @1 t 2", 3]],
+	code: {
+		var vals, t0;
+		~radRestartProblem = ~radKillAndBoot.();
+		4.wait;
+		~radRecBuf = (Block.recbuffers ? []).first !? {|id| (BStore.bstoreIDs ? []).indexOfEqual(id) !? {|i| BStore.bstores[i] } };
+		~radRecPeak = 0;
+		if(~radRecBuf.notNil and: { ~radRecBuf.numFrames.notNil }, {
+			t0 = Main.elapsedTime;
+			~radRecBuf.getn((~radRecBuf.numFrames / 2).asInteger, 400, {|v| vals = v });
+			while({ vals.isNil and: { (Main.elapsedTime - t0) < 2 } }, { 0.02.wait });
+			~radRecPeak = (vals ? [0]).abs.maxItem;
+		});
+	},
+	check: {
+		case
+		{ ~radRestartProblem.notNil } { ~radRestartProblem }
+		{ ~radRecBuf.isNil } { "no @1 after the restart" }
+		{ ~radRecPeak < 0.01 } { "@1 is silent after the restart (" ++ ~radRecPeak ++ ")" }
 		{ true }
 	},
 	serverMayExit: true,

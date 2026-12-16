@@ -45,6 +45,12 @@ File.mkdir(~radAuditDir);
 		// the list of Ndefs), or one that was only asked for (`@` asks for
 		// the metronome's clock). It has no bus, no source and no values. A
 		// block that plays nothing is not one of these: it has its bus.
+		// a recording block (recblock1) is kept by its channels only: a
+		// session never starts a recording (step 6 piece 7a: the recording
+		// comes back in its @ buffer)
+		if(k.asString.beginsWith("recblock"), {
+			fp[("ndef_" ++ k).asSymbol] = str.([n.numChannels]);
+		}, {
 		if(k != \masterOut and: { k.asString.beginsWith("mod").not } and: {
 			(n.isNeutral and: { n.source.isNil } and: { n.controlKeysValues.isEmpty }).not }, {
 		fp[("ndef_" ++ k).asSymbol] = str.([
@@ -57,6 +63,7 @@ File.mkdir(~radAuditDir);
 			}
 				.clump(2).reject{|kv| k == \spaceMaster and: { kv[0] == \wet1 } }, k).flatten
 		]);
+		});
 		});
 	};
 	fp[\liveBlocks] = str.(Block.liveBlocks);
