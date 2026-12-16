@@ -321,7 +321,7 @@ LP="FedLib/Settings/Presets/units/filter/lpf"
 setup
 echo "lib preset b" > "$STABLE/RadiclesLibs/$LP/b.scd"
 offline RadiclesLibs; run "$REHEARSED"; online RadiclesLibs
-[ $code -ne 0 ] && has "$out" "Could not push" && pass "libraries offline: stops, says the push failed" || fail "libraries offline: exit $code: $out"
+[ $code -ne 0 ] && has "$out" "again when online" && pass "libraries offline: stops, says to run it again when online" || fail "libraries offline: exit $code: $out"
 lb=$(g "$STABLE/RadiclesLibs" symbolic-ref -q --short HEAD)
 st=$(state)
 run "$RELEASE" v0.2.0 --leave-rehearsal-branches
