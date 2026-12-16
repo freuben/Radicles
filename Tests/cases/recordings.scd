@@ -12,9 +12,11 @@
 
 (~radTestDir +/+ "fixtures/sessions-fingerprint.scd").load;
 
-// the Record folder, and this SuperCollider's live recordings in it
+// the Record folder, the live recordings' own folder in it (Record/live,
+// review of #201), and this SuperCollider's live recordings there
 ~radRecFolder = { Radicles.soundFilePath +/+ "Record" };
-~radLiveFiles = { (~radRecFolder.() +/+ "live_" ++ thisProcess.pid ++ "_*.wav").pathMatch };
+~radLiveFolder = { ~radRecFolder.() +/+ "live" };
+~radLiveFiles = { (~radLiveFolder.() +/+ "live_" ++ thisProcess.pid ++ "_*.wav").pathMatch };
 
 // the Buffer of @N (nil when there is none)
 ~radAtBuf = {|n|
@@ -157,24 +159,54 @@
 	snapshot: false
 );
 
-// 7. at start: the live files of a SuperCollider that no longer runs go;
-// those of one that runs (pid 1 always does) and other files stay
+// 7. at start: the live files of a SuperCollider that no longer runs go
+// (said in one line); those of one that runs (pid 1 always does) stay. Only
+// Record/live is looked at, and only names a live recording has: the
+// performer's own live_2026_gig.wav in Record, and a file in Record/live
+// named otherwise, stay (review of #201: they were deleted)
 ~radTest.("start-deletes-what-a-crash-left",
 	code: {
-		var dead = ~radRecFolder.() +/+ "live_999999999_radtest.wav",
-		running = ~radRecFolder.() +/+ "live_1_radtest.wav",
+		var stamp = "_01_01_2026_00_00_00_1.wav", dead, running, odd, gig, other;
+		dead = ~radLiveFolder.() +/+ "live_999999999" ++ stamp;
+		running = ~radLiveFolder.() +/+ "live_1" ++ stamp;
+		odd = ~radLiveFolder.() +/+ "live_999999999_radtest.wav";
+		gig = ~radRecFolder.() +/+ "live_2026_radtestgig.wav";
 		other = ~radRecFolder.() +/+ "radtest_other.wav";
-		File.mkdir(~radRecFolder.());
-		[dead, running, other].do{|path| File.use(path, "w", {|f| f.write("x") }) };
+		File.mkdir(~radLiveFolder.());
+		[dead, running, odd, gig, other].do{|path| File.use(path, "w", {|f| f.write("x") }) };
 		RadRecordings.cleanAtStart;
-		~radRecLeft = [dead, running, other].collect{|path| File.exists(path) };
-		[dead, running, other].do{|path| File.delete(path) };
+		~radRecLeft = [dead, running, odd, gig, other].collect{|path| File.exists(path) };
+		[dead, running, odd, gig, other].do{|path| File.delete(path) };
 	},
 	check: {
 		case
 		{ ~radRecLeft[0] } { "the file of a SuperCollider that no longer runs is left" }
 		{ ~radRecLeft[1].not } { "the file of a SuperCollider that runs was deleted" }
-		{ ~radRecLeft[2].not } { "a file that is not a live recording was deleted" }
+		{ ~radRecLeft[2].not } { "a file in Record/live not named as a live recording was deleted" }
+		{ ~radRecLeft[3].not } { "the performer's live_2026_radtestgig.wav in Record was deleted" }
+		{ ~radRecLeft[4].not } { "a file that is not a live recording was deleted" }
+		{ ~radNotes.any{|line| line.contains("1 recording left by a crash deleted") }.not } {
+			"the start did not say what it deleted: " ++ ~radNotes.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// 7b. a file that is not a sound file is not read into a buffer: said once
+~radTest.("read-of-a-broken-file-is-said",
+	setup: ["start 2", "@ 1"],
+	code: {
+		var path = ~radLiveFolder.() +/+ "radtest_broken.wav";
+		File.mkdir(~radLiveFolder.());
+		File.use(path, "w", {|f| f.write("not a sound file") });
+		~radRecRead = RadRecordings.read(Block.recbuffers[0], path);
+		File.delete(path);
+	},
+	check: {
+		case
+		{ ~radRecRead != false } { "read answered " ++ ~radRecRead.cs }
+		{ ~radSaid.select{|line| line.contains("radtest_broken.wav") }.size != 1 } {
+			"not said once: " ++ ~radSaid.cs }
 		{ true }
 	},
 	snapshot: false
