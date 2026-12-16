@@ -33,7 +33,7 @@ var a = { Radicles.aZ };
 	setup: ["start 2 0"],
 	cmds: ["save radtest_b4"],
 	check: { PresetFile.read(\radicles, 'radtest_b4').notNil or: { "project not saved" } },
-	teardown: { PresetFile.remove(\radicles, 'radtest_b4', false, path: 0, post: false) }
+	teardown: { ~radSessionClean.(['radtest_b4']) }
 );
 
 // Bug 5 (#8): track 1 matched track 10, so presets picked up track 10's effects.

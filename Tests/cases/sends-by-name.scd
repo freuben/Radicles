@@ -177,7 +177,7 @@
 	},
 	check: { ~radSbnSaved == true },
 	teardown: { if(~radSbnSaved != true, {
-		try { PresetFile.remove(\radicles, 'radtest_sbn_session', false, path: 0, post: false) } }) },
+		~radSessionClean.(['radtest_sbn_session']) }) },
 	snapshot: false
 );
 ~radTest.("old-session-send-names-load",
@@ -192,6 +192,6 @@
 	},
 	//(teardown also runs before setup: the session is removed only after the check)
 	teardown: { if(~radSbnLoaded == true, {
-		try { PresetFile.remove(\radicles, 'radtest_sbn_session', false, path: 0, post: false) } }) },
+		~radSessionClean.(['radtest_sbn_session']) }) },
 	snapshot: false
 );

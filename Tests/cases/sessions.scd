@@ -82,7 +82,8 @@
 	teardown: {
 		Radicles.ctlLag = 0.05; Radicles.mixLag = 0.05; Radicles.fxLag = 0.5; Radicles.blkLag = 0.5;
 		if(~radAuditSaved != true, {
-			try { PresetFile.remove(\radicles, \radaudit_times, false, path: 0, post: false) } }) });
+			try { PresetFile.remove(\radicles, \radaudit_times, false, path: 0, post: false) };
+			~radSessionFolderClean.("radaudit_times") }) });
 ~radTest.("times-load",
 	setup: [["load radaudit_times run", 15]],
 	check: {
