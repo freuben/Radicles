@@ -12,9 +12,10 @@
 //   1. the file is read
 //   2. libraries, tempo, times
 //   3. strips and blocks, made by name (gaps included), the master not played
-//   4. buffers (`@` buffers by their size, empty), then the sources: each
-//      waits until it plays; a pattern starts from its beginning; a block
-//      that was stopped comes back stopped, with its values
+//   4. buffers (`@` buffers by their size, a kept recording read back:
+//      piece 7a), then the sources: each waits until it plays; a pattern
+//      starts from its beginning; a block that was stopped comes back
+//      stopped, with its values
 //   5. effect chains
 //   6. strip values and their modulators
 //   7. sends; then solo, record arm, outputs and the limiter
@@ -310,18 +311,29 @@
 
 	// ---- 4. buffers and sources ----
 
-	// the `@` buffers, in their order, by their size: empty (a recording
-	// written to disk comes back with piece 7a)
+	// the `@` buffers, in their order, by their size; one whose recording the
+	// session kept (file: its name in SoundFiles/Play/recordings) with its
+	// sound read back (piece 7a), the others empty
 	*prLoadRecBuffers {|name, buffers|
-		var recs, cond = Condition(false);
+		var recs, cond = Condition(false), before;
 		recs = buffers.asArray.select{|form| form.isKindOf(Dictionary) and: { form[\rec].isInteger } }
 		.sort{|a, b| a[\rec] < b[\rec] };
 		if(recs.isEmpty, { ^this });
+		before = (Block.recbuffers ? []).size;
 		Block.addRecArr(recs.collect{|form|
 			[form[\seconds] ? 1, form[\channels] ? 1, form[\format] ? \audio, form[\frameSize], form[\hopSize]] },
 			{ cond.test = true; cond.signal });
 		Radicles.await(cond, "load " ++ name ++ ": making the @ buffers");
 		Radicles.sync(Server.default);
+		recs.do{|form, index|
+			var id = (Block.recbuffers ? [])[before + index], path;
+			if(form[\file].notNil and: { id.notNil }, {
+				path = this.recordingsPath +/+ form[\file].asString ++ ".wav";
+				if(File.exists(path), { RadRecordings.read(id, path) }, {
+					Radicles.problem("load " ++ name ++ ": recordings/" ++ form[\file] ++ ".wav is not on this Mac: @"
+						++ form[\rec] ++ " comes back empty") });
+			});
+		};
 	}
 
 	// each block in number order; each waits until it plays

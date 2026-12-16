@@ -918,6 +918,8 @@
 			var num, recBuf;
 			num = str2.asString.divNumStr[1];
 			recBuf = Block.recBuf(num);
+			//(its recording's file goes too: step 6 piece 7a)
+			RadRecordings.freed(recBuf);
 			BStore.removeID(recBuf);
 			Block.recbuffers.remove(recBuf);
 			if(recBuf.notNil, {

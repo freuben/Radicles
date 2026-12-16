@@ -11,8 +11,10 @@
 // or the version (the date, Radicles' version, the sample rate, the number
 // of outputs) is masked, after checking that it is there
 ~radSsMask = {|text|
-	var lines = text.split($\n), first = lines[0] ? "";
+	var lines, first;
 	var head = "^// Radicles session · format 1 · saved [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} · Radicles .+ · [0-9]+ Hz$";
+	lines = text.split($\n);
+	first = lines[0] ? "";
 	if(head.matchRegexp(first), {
 		lines[0] = "// Radicles session · format 1 · saved <date> · Radicles <version> · <rate> Hz" });
 	lines = lines.collect{|line|
@@ -23,7 +25,13 @@
 		};
 		out
 	};
-	lines
+	// made: on one line, whatever the version's length (a longer one is
+	// written over several lines: seen on a branch with a longer version)
+	text = lines.join("\n");
+	text.findRegexp("made: \\(\\s*radicles: \"<version>\"[^)]*\\)").do{|m|
+		text = text.replace(m[1], m[1].split($\n).collect(_.stripWhiteSpace).join(" ")
+			.replace("( ", "(").replace(" )", ")")) };
+	text.split($\n)
 };
 // post the masked text into the snapshot, line by line
 ~radSsPost = {|path|

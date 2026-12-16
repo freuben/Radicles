@@ -12,8 +12,11 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 	}
 
 	*doOnServerBoot {arg srv;
-		var names, recs;
+		var names, recs, again;
 		if(srv === (server ? Server.default), {
+			//the @ buffers are made again, each with its recording (step 6
+			//piece 7a): what they were is taken before the lists forget them
+			again = RadRecordings.prBeforeBoot;
 			names = (tags ? []).collect(_.asString);
 			bufferArray = nil;
 			globVarArray = nil;
@@ -29,8 +32,9 @@ BufferSystem : Radicles {classvar <bufferArray, <globVarArray,
 				Radicles.say("the server started again: the buffers it held are gone"
 					++ if(names.notEmpty, { " (" ++ names.join(", ") ++ ")" }, { "" })
 					++ "; a sound file is read again when it is played"
-					++ if(recs > 0, { "; the record buffers (@) are gone too: @ makes them again" }, { "" }));
+					++ if(again.notEmpty, { "; " ++ RadRecordings.bootWords(again) }, { "" }));
 			});
+			RadRecordings.prAfterBoot(again);
 		});
 	}
 
