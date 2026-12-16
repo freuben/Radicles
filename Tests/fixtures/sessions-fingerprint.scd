@@ -102,6 +102,22 @@ File.mkdir(~radAuditDir);
 	})
 };
 
+// The check after a load (step 6 piece 6): a session folder that loaded
+// says "loaded, all settings identical", and no setting differs. True, or
+// what was said instead. (A load of an old session, with no folder, says
+// no such line: nothing to check.)
+~radFpIdentical = {|preset|
+	var head = "load " ++ preset ++ ": ", loaded, differ;
+	loaded = ~radNotes.select{|line| line.beginsWith(head ++ "loaded") };
+	differ = ~radSaid.select{|line| line.beginsWith(head) };
+	case
+	{ loaded.isEmpty } { true }
+	{ loaded.any{|line| line.beginsWith(head ++ "loaded, all settings identical (") }.not or: {
+		differ.notEmpty } } {
+		"the check after the load: " ++ (loaded ++ differ).join(" | ") }
+	{ true }
+};
+
 // A pair: <name>-save builds and saves, <name>-load starts fresh and loads.
 // loadCheck (optional): a function run after the fingerprints are the same,
 // in the check's routine (it may wait); true or a String, like a check.
@@ -124,8 +140,12 @@ File.mkdir(~radAuditDir);
 	~radTest.(name ++ "-load",
 		setup: loadCmds ? [["load " ++ preset ++ " run", 15]],
 		check: {
-			var same = ~radFpCompare.(name);
-			if(same == true and: { loadCheck.notNil }, { loadCheck.value }, { same })
+			var same = ~radFpCompare.(name), identical = ~radFpIdentical.(preset);
+			case
+			{ same != true } { same }
+			{ identical != true } { identical }
+			{ loadCheck.notNil } { loadCheck.value }
+			{ true }
 		},
 		teardown: cleanup,
 		known: known);
