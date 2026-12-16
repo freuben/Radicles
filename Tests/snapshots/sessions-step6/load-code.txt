@@ -1,0 +1,94 @@
+>> load radaudit_code
+== radpost ==
+Radicles.ctlLag = 0.05;
+Radicles.mixLag = 0.05;
+Radicles.fxLag = 0.5;
+Radicles.blkLag = 0.5;
+Ndef.ar('inMaster', 2);
+Ndef('inMaster').fadeTime = 0.5;
+Ndef('inMaster').set('trim', 0);
+Ndef.ar('master', 2);
+Ndef('master').fadeTime = 0.5;
+Ndef.ar('spaceMaster', 2);
+Ndef('spaceMaster').fadeTime = 0.5;
+Ndef.ar('inTrack1', 1);
+Ndef('inTrack1').fadeTime = 0.5;
+Ndef('inTrack1').set('trim', 0);
+Ndef.ar('track1', 1);
+Ndef('track1').fadeTime = 0.5;
+Ndef.ar('spaceTrack1', 2);
+Ndef('spaceTrack1').fadeTime = 0.5;
+Ndef.ar('inBus1', 1);
+Ndef('inBus1').fadeTime = 0.5;
+Ndef('inBus1').set('trim', 0);
+Ndef.ar('bus1', 1);
+Ndef('bus1').fadeTime = 0.5;
+Ndef.ar('spaceBus1', 2);
+Ndef('spaceBus1').fadeTime = 0.5;
+Ndef('master', {arg volume=0, lagTime=0.05, mute=0, off=0, ramp=0.05;
+                    (Ndef.ar('inMaster', 2) * (VarLag.kr((volume.dbamp / 6.dbamp).sqrt, ramp.max(ControlDur.ir), warp: \lin).squared * 6.dbamp)
+                        *mute.linlin(0,1,1,0).lag(0.1)
+                        *off.linlin(0,1,1,0)
+                )});
+Ndef('track1', {arg volume=0, lagTime=0.05, mute=0, solo=1, ramp=0.05;
+                (Ndef.ar('inTrack1', 1) * (VarLag.kr((volume.dbamp / 6.dbamp).sqrt, ramp.max(ControlDur.ir), warp: \lin).squared * 6.dbamp)
+                    *mute.linlin(0,1,1,0).lag(0.1)*solo.lag(0.1) )});
+Ndef('bus1', {arg volume=0, lagTime=0.05, mute=0, solo=1, ramp=0.05;
+                (Ndef.ar('inBus1', 1) * (VarLag.kr((volume.dbamp / 6.dbamp).sqrt, ramp.max(ControlDur.ir), warp: \lin).squared * 6.dbamp)
+                    *mute.linlin(0,1,1,0).lag(0.1)*solo.lag(0.1) )});
+Ndef('inMaster', {arg trim=0, lagTime=0.05, ramp=0.05;
+                ([Ndef.ar('spaceTrack1', 2), Ndef.ar('spaceBus1', 2)].sum * VarLag.kr(trim, ramp.max(ControlDur.ir), warp: \lin).dbamp )});
+Ndef('inMaster').set('trim', 0);
+Ndef('spaceMaster', {arg pan = 0, panLag = 0.05, panRamp = 0.05;
+    {arg pan = 0 ;
+    var source;
+    source = Ndef.ar('master', 2);
+    Balance2.ar(source[0], source[1], pan) * 3.dbamp;
+}.value(VarLag.kr(pan, panRamp.max(ControlDur.ir), warp: \lin)) });
+Ndef('spaceTrack1', {arg pan = 0, panLag = 0.05, panRamp = 0.05;
+    {arg pan = 0 ;
+    Pan2.ar(Ndef.ar('track1', 1), pan) * 3.dbamp;
+}.value(VarLag.kr(pan, panRamp.max(ControlDur.ir), warp: \lin)) });
+Ndef('spaceBus1', {arg pan = 0, panLag = 0.05, panRamp = 0.05;
+    {arg pan = 0 ;
+    Pan2.ar(Ndef.ar('bus1', 1), pan) * 3.dbamp;
+}.value(VarLag.kr(pan, panRamp.max(ControlDur.ir), warp: \lin)) });
+Ndef('spaceMaster')[1] = \filter -> {arg in; (in).clip2};
+Ndef.ar('block1', 1);
+Ndef('block1').fadeTime = 0.5;
+Ndef('inTrack1', {arg trim=0, lagTime=0.05, ramp=0.05;
+                (Ndef.ar('block1', 1) * VarLag.kr(trim, ramp.max(ControlDur.ir), warp: \lin).dbamp )});
+Ndef('inTrack1').set('trim', 0);
+Ndef('block1', {arg freq = 440, phase = 0, mul = 0.4, freqLag = 0, freqRamp = 0, phaseLag = 0, phaseRamp = 0, mulLag = 0, mulRamp = 0;
+    {arg freq=440 , phase=0 , mul=0.4 ; SinOsc.ar(freq,phase,mul)}.value(Select.kr(freqRamp > 0, [freq, VarLag.kr(freq.max(1e-9).log, freqRamp.max(ControlDur.ir), warp: \lin).exp]),
+        Select.kr(phaseRamp > 0, [phase, VarLag.kr(phase, phaseRamp.max(ControlDur.ir), warp: \lin)]),
+        Select.kr(mulRamp > 0, [mul, VarLag.kr(mul, mulRamp.max(ControlDur.ir), warp: \lin)])) });
+Ndef('block1').xset('freq', 330, 'phase', 0, 'mul', 0.4);
+Ndef.ar('filterTrack_1_1', 1);
+Ndef('filterTrack_1_1').fadeTime = 0.5;
+Ndef('filterTrack_1_1', {arg pitchRatio = 1.0, pitchDispertion = 0.0, timeDispersion = 0.0001, winSize = 0.02, pitchRatioLag = 0, pitchRatioRamp = 0, pitchDispertionLag = 0, pitchDispertionRamp = 0, timeDispersionLag = 0, timeDispersionRamp = 0, winSizeLag = 0, winSizeRamp = 0;
+    {arg pitchRatio=1.0 , pitchDispertion=0.0 , timeDispersion=0.0001
+ , winSize=0.02
+ ;
+        PitchShift.ar(Ndef.ar('inTrack1', 1), winSize, pitchRatio, pitchDispertion, timeDispersion);
+ }.value(Assemblage.specRamp(pitchRatio, pitchRatioRamp, [-12, 12], {|val| val.round(0.4).midiratio }),
+        Assemblage.specRamp(pitchDispertion, pitchDispertionRamp, [0.01, 2.01, 'exp'], {|val| (val-0.01)}),
+        Assemblage.specRamp(timeDispersion, timeDispersionRamp, [0.01, 2.01, 'exp'], {|val| (val-0.01)}),
+        Select.kr(winSizeRamp > 0, [winSize, VarLag.kr(winSize, winSizeRamp.max(ControlDur.ir), warp: \lin)])) });
+Ndef('filterTrack_1_1').set('pitchDispertion', 0.0, 'pitchRatio', 0.5, 'winSize', 0.02, 'timeDispersion', 0.0001);
+Ndef('track1', {arg volume=0, lagTime=0.05, mute=0, solo=1, ramp=0.05;
+                (Ndef.ar('filterTrack_1_1', 1) * (VarLag.kr((volume.dbamp / 6.dbamp).sqrt, ramp.max(ControlDur.ir), warp: \lin).squared * 6.dbamp)
+                    *mute.linlin(0,1,1,0).lag(0.1)*solo.lag(0.1) )});
+Ndef('track1').set('volume', 0, 'lagTime', 0.05, 'mute', 0, 'solo', 1, 'ramp', 0.05);
+Ndef('track1').set('volume', -6);
+Ndef.ar('busIn1', 1);
+Ndef('busIn1').fadeTime = 0.5;
+Ndef('inBus1', {arg trim=0, lagTime=0.05, ramp=0.05;
+                (Ndef.ar('busIn1', 1) * VarLag.kr(trim, ramp.max(ControlDur.ir), warp: \lin).dbamp )});
+Ndef('inBus1').set('trim', 0);
+Ndef('busIn1').set('volTrack1', -9);
+Ndef('busIn1', {arg volTrack1 = -inf, lagTrack1 = 0.05, rampTrack1 = 0.05; Ndef.ar('track1', 1)*(VarLag.kr((volTrack1.dbamp / 6.dbamp).sqrt, rampTrack1.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); });
+Ndef('spaceMaster').play(fadeTime: 2);
+== radpostcont ==
+(none)
+

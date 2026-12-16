@@ -40,7 +40,13 @@ File.mkdir(~radAuditDir);
 		// own test in sessions.scd
 		// modulators are compared through what they drive (their numbers can
 		// change on load), see modDesc
-		if(k != \masterOut and: { k.asString.beginsWith("mod").not }, {
+		// an Ndef that is only a name is nothing in the session (step 6
+		// piece 5): one that was cleared (a removed strip's or block's stays in
+		// the list of Ndefs), or one that was only asked for (`@` asks for
+		// the metronome's clock). It has no bus, no source and no values. A
+		// block that plays nothing is not one of these: it has its bus.
+		if(k != \masterOut and: { k.asString.beginsWith("mod").not } and: {
+			(n.isNeutral and: { n.source.isNil } and: { n.controlKeysValues.isEmpty }).not }, {
 		fp[("ndef_" ++ k).asSymbol] = str.([
 			n.source.notNil,
 			busSort.(n.controlKeysValues.collect{|v|

@@ -599,17 +599,16 @@
 			}, "post saved sessions: the session folders and the old sessions");
 			cW.add(\load, [\str, \str], {|str1, str2|
 				Radicles.loadPreset(str2);
-			}, "load saved project");
+			}, "load a session: everything, sources playing (on a fresh start)");
 			cW.add(\load, [\str, \str, \str], {|str1, str2, str3|
-				if(str3 == \run, {
-					Radicles.loadPreset(str2, true);
-				}, {
-					Radicles.loadPreset(str2, false);
-				});
-			}, "load saved project, and run blocks");
+				case
+				{ str3 == \run } { Radicles.loadPreset(str2, true) }
+				{ str3 == \nosrc } { Radicles.loadPreset(str2, false, true) }
+				{ Radicles.loadPreset(str2, false) };
+			}, "load a session: run (the same as load name), nosrc (without starting the sources: run starts them)");
 			cW.add(\run, [\str], {|str1|
 				Radicles.runLiveBlocks;
-			}, "run saved blocks");
+			}, "run: start the sources of a session loaded with nosrc");
 
 			cW.add(\memory, [\str], {|str1|
 				Radicles.memorySize.radpostwarn;

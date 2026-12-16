@@ -32,14 +32,13 @@
 
 // 5. Modulation of a block argument
 ~radAuditPair.("blockmod", ["start 2", "blk 1 sine", "blkset 1 freq sin",
-	"modblkset 1 freq [freq, 5]"], known: "a modulator's own settings are not saved (Sessions and Scenes)");
+	"modblkset 1 freq [freq, 5]"]);
 
 // 6. Buffers: a looped sound file and a wavetable block
-~radAuditPair.("buffers", ["start 2", ["lp 1 drums1", 3], ["blk 2 osc1 sine1harm6", 3]],
-	known: "wavetable blocks fail to reload: runLiveBlocks passes the wavetable name (Sessions and Scenes)");
+~radAuditPair.("buffers", ["start 2", ["lp 1 drums1", 3], ["blk 2 osc1 sine1harm6", 3]]);
 
 // 7. Tempo
-~radAuditPair.("tempo", ["start 2", "clock", "bpm 80"], known: "tempo is not saved (Sessions and Scenes)");
+~radAuditPair.("tempo", ["start 2", "clock", "bpm 80"]);
 
 // 8. Sends, including a send that leaves the master path (sndry)
 ~radAuditPair.("sends", ["start 3 1", "snd t 1 1 1 -6", "sndry t 2 1 1 -3"]);
@@ -52,8 +51,7 @@
 ~radAuditPair.("solo", ["start 2", "solo t 1"]);
 
 // 11. Selected libraries
-~radAuditPair.("libs", ["start 2", "imp [Main, MarkLib]"],
-	known: "selected libraries are not saved (Sessions and Scenes)");
+~radAuditPair.("libs", ["start 2", "imp [Main, MarkLib]"]);
 
 // 12. Loading into a session that is already running (different layout and effects)
 ~radAuditPair.("over", ["start 2 1", "fx t 1 pch", "vol t 2 -12"],
