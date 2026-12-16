@@ -58,8 +58,11 @@ session, builder sessions, reviewer sessions. He is in touch twice a day.
   3. Decisions for tomorrow, grouped, each with a recommended answer.
   4. Not finished or set aside, and why.
   5. Prototypes: what each showed, and what there is to hear or see.
-- **Days he is away:** carry on from the last approved list and the plan;
-  build nothing that needs a new decision; the evening lists add up.
+- **Days he is away:** he says the evening before whether the next day is
+  a working day (the evening report asks). If it is, the lead sets a
+  wake-up for 09:00 and carries on from the approved queue, building
+  nothing that needs a new decision; the evening lists add up. Without
+  that line, nothing runs that day.
 - **Reverting:** when he says "take it out", the lead reverts it in `dev`
   the next morning, with a line in `docs/decisions.md`; the idea goes back
   to ideation.
