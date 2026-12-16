@@ -5,12 +5,16 @@
 // the running system, keeps the session's document (RadDoc.current) in step
 // with them, and builds a document from scratch for the consistency check in
 // the tests. The document describes effects and blocks; it does not own them.
-// Patterns (blk 1 pattern ...) are not in the document yet.
+// Patterns (blk 1 pattern ...) are not in the document yet. The session's
+// global parts (tempo, libraries, buffers, ...) are in RadUnitGlobals.sc.
 
 RadUnit {
 	// block loads that are running: tag -> (routine:, restore:) (step 2, PR 4)
 	classvar blockMorphs;
 	classvar trackMorphs; // strip name -> a running tload, see RadUnitTrackMorph.sc
+	// the global parts (RadUnitGlobals.sc): the libraries folder's libraries,
+	// listed once ([libPath, names]); the call window as last read on AppClock
+	classvar libraryList, lastCallWindow;
 
 	// seconds from asking where a block plays to its new copy starting
 	// (blkload), on top of the server's latency (Ndefs send their messages
@@ -191,15 +195,20 @@ RadUnit {
 			var unit = this.readBlock(tag);
 			if(unit.notNil, { doc.put(this.address(tag), unit) });
 		};
+		//the global parts (step 6, piece 2; RadUnitGlobals.sc)
+		this.prRefreshGlobals(doc, az);
 		^doc
 	}
 
 	// update the values (arguments and modulators' arguments) of the effects
 	// and blocks in a document from the running system; which effects, blocks
-	// and modulators exist is left as it is (that is kept up to date by the hooks)
+	// and modulators exist is left as it is (that is kept up to date by the
+	// hooks). The global parts (tempo, libraries, ...) are read whole: they
+	// are values, kept by no hook (step 6, piece 2)
 	*refresh {|doc, az|
 		doc = doc ? RadDoc.current;
 		az = az ? Radicles.aZ;
+		this.prRefreshGlobals(doc, az);
 		(doc.at(\blocks) ? ()).keysValuesDo{|tag, unit|
 			var fresh = this.readBlock(tag);
 			if(fresh.notNil and: { unit.isKindOf(Dictionary) } and: { unit[\def] == fresh[\def] }, {
