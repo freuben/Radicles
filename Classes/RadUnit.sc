@@ -18,7 +18,7 @@ RadUnit {
 	// a session loaded with nosrc: its sources, which run starts
 	// (RadUnitSessionLoad.sc); the seconds the master fades in over when a
 	// session has been loaded
-	classvar sessionPending, <>sessionFade = 2;
+	classvar sessionPending, <>sessionFade = 2, <>sessionMixerMaker;
 
 	// seconds from asking where a block plays to its new copy starting
 	// (blkload), on top of the server's latency (Ndefs send their messages
