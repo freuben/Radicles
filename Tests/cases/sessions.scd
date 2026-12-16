@@ -32,7 +32,7 @@
 
 // 5. Modulation of a block argument
 ~radAuditPair.("blockmod", ["start 2", "blk 1 sine", "blkset 1 freq sin",
-	"modblkset 1 freq [freq, 5]"], known: "a modulator's own settings are not saved (Sessions and Scenes)");
+	"modblkset 1 freq [freq, 5]"]);
 
 // 6. Buffers: a looped sound file and a wavetable block
 ~radAuditPair.("buffers", ["start 2", ["lp 1 drums1", 3], ["blk 2 osc1 sine1harm6", 3]],
