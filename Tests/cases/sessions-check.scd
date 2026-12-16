@@ -55,6 +55,7 @@
 	setup: [["load radaudit_chkedit", 15]],
 	check: {
 		var said = ~radChkSaid.("radaudit_chkedit"), notes = ~radChkNotes.("radaudit_chkedit");
+		~radChkLoaded = true;
 		case
 		{ said != ["load radaudit_chkedit: track1.nosuch: saved 3, not there now"] } {
 			"the load said " ++ said.cs ++ ", not the one difference" }
@@ -65,7 +66,8 @@
 		{ true }
 	},
 	snapshot: false,
-	teardown: { ~radSessionClean.(["radaudit_chkedit"]) });
+	//(teardown also runs before setup: the session is removed only after the load)
+	teardown: { if(~radChkLoaded == true, { ~radSessionClean.(["radaudit_chkedit"]) }) });
 
 // 3. What this Mac does not have is named, and the rest loads: a sound file
 // (block 2's), a library, a recording (@1's kept file), a controller that
@@ -106,6 +108,7 @@
 	check: {
 		var said = ~radChkSaid.("radaudit_chkmiss"), notes = ~radChkNotes.("radaudit_chkmiss"), sound;
 		var has = {|lines, words| lines.any{|line| words.every{|word| line.contains(word) } } };
+		~radChkLoaded = true;
 		case
 		{ has.(said, ["SoundFiles/Play/", "/radtest_nofile is not on this Mac", "block2"]).not } {
 			"the sound file was not named: " ++ said.cs }
@@ -131,5 +134,5 @@
 	snapshot: false,
 	teardown: {
 		RadUnit.sessionDevices = nil;
-		~radSessionClean.(["radaudit_chkmiss"]);
+		if(~radChkLoaded == true, { ~radSessionClean.(["radaudit_chkmiss"]) });
 	});

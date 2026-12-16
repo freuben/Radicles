@@ -1,0 +1,8 @@
+>> <code>
+== radpost ==
+// missing: 2 files that presets and sessions need are not on this Mac
+//   SoundFiles/Play/0/gone1               session gig1
+//   SoundFiles/Play/recordings/gig1_at1   session gig1
+== radpostcont ==
+(none)
+
