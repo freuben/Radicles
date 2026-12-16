@@ -19,7 +19,7 @@
 	setup: ["start 3 3", "mix"],
 	cmds: [["snd t 1 1 1", 2], ["snd t 3 1 3 -12", 2]],
 	gui: true,
-	check: { (Ndef(\busIn3).get(\vol1) == -12) or: { "vol1: " ++ Ndef(\busIn3).get(\vol1) } }
+	check: { (Ndef(\busIn3).get(\volTrack3) == -12) or: { "volTrack3: " ++ Ndef(\busIn3).get(\volTrack3) } }
 );
 
 // 5b piece 5: a send is made by the engine, window or no window. A send
@@ -75,7 +75,7 @@
 		{ views.isNil } { "no send menus for track1" }
 		{ views[0][0].item != "bus2" } { "the first send menu shows " ++ views[0][0].item.cs }
 		{ (views[1][0].value - spec.unmap(-6)).abs > 1e-4 } {
-			"the knob shows " ++ spec.map(views[1][0].value) ++ " dB, the send is at " ++ Ndef(\busIn2).get(\vol1) }
+			"the knob shows " ++ spec.map(views[1][0].value) ++ " dB, the send is at " ++ Ndef(\busIn2).get(\volTrack1) }
 		{ views[0][1].item != "" } { "the second send menu shows " ++ views[0][1].item.cs }
 		{ true }
 	},

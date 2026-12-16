@@ -1,0 +1,34 @@
+>> sndlag t 3 1 2
+== radpost ==
+Ndef('busIn1').set('lagTrack3', 2);
+== radpostcont ==
+(none)
+
+>> sndset t 3 1 -15
+== radpost ==
+Ndef('busIn1').set('volTrack3', -15, 'rampTrack3', 2);
+== radpostcont ==
+(none)
+
+>> mixlag 0.5
+== radpost ==
+Radicles.mixLag = 0.5;
+Ndef('track1').set('lagTime', 0.5);
+Ndef('inTrack1').set('lagTime', 0.5);
+Ndef('spaceTrack1').set('panLag', 0.5);
+Ndef('track2').set('lagTime', 0.5);
+Ndef('inTrack2').set('lagTime', 0.5);
+Ndef('spaceTrack2').set('panLag', 0.5);
+Ndef('track3').set('lagTime', 0.5);
+Ndef('inTrack3').set('lagTime', 0.5);
+Ndef('spaceTrack3').set('panLag', 0.5);
+Ndef('bus1').set('lagTime', 0.5);
+Ndef('inBus1').set('lagTime', 0.5);
+Ndef('spaceBus1').set('panLag', 0.5);
+Ndef('master').set('lagTime', 0.5);
+Ndef('inMaster').set('lagTime', 0.5);
+Ndef('spaceMaster').set('panLag', 0.5);
+Ndef('busIn1').set('lagTrack2', 0.5, 'lagTrack3', 0.5);
+== radpostcont ==
+(none)
+

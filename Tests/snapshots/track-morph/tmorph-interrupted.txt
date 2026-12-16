@@ -2,14 +2,13 @@
 == radpost ==
 Ndef('track1').fadeTime = 6;
 Ndef('track1').xset('volume', -6);
-Ndef('busIn1').set('vol2', -inf);
-Ndef('busIn1', {arg vol1 = -inf, lag1 = 0.05, ramp1 = 0.05, vol2 = -inf, lag2 = 0.05, ramp2 = 0.05; [Ndef.ar('track2', 1)*(VarLag.kr((vol1.dbamp / 6.dbamp).sqrt, ramp1.max(ControlDur.ir), warp: \lin).squared * 6.dbamp), Ndef.ar('track1', 1)*(VarLag.kr((vol2.dbamp / 6.dbamp).sqrt, ramp2.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); ].sum});
-Ndef('busIn1').set('vol1', -9, 'lag1', 0.05, 'ramp1', 0.05, 'vol2', -inf);
-Ndef('busIn1').set('vol2', -9, 'ramp2', 6);
+Ndef('busIn1').set('volTrack1', -inf);
+Ndef('busIn1', {arg volTrack2 = -inf, lagTrack2 = 0.05, rampTrack2 = 0.05, volTrack1 = -inf, lagTrack1 = 0.05, rampTrack1 = 0.05; [Ndef.ar('track2', 1)*(VarLag.kr((volTrack2.dbamp / 6.dbamp).sqrt, rampTrack2.max(ControlDur.ir), warp: \lin).squared * 6.dbamp), Ndef.ar('track1', 1)*(VarLag.kr((volTrack1.dbamp / 6.dbamp).sqrt, rampTrack1.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); ].sum});
+Ndef('busIn1').set('volTrack1', -9, 'rampTrack1', 6);
 Ndef('track1').fadeTime = 0.5;
 Ndef('track1').set('volume', 0);
-Ndef('busIn1').nodeMap.set('vol2', nil, 'ramp2', nil);
-Ndef('busIn1', {arg vol1 = -inf, lag1 = 0.05, ramp1 = 0.05; Ndef.ar('track2', 1)*(VarLag.kr((vol1.dbamp / 6.dbamp).sqrt, ramp1.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); });
+Ndef('busIn1').nodeMap.set('volTrack1', nil, 'rampTrack1', nil);
+Ndef('busIn1', {arg volTrack2 = -inf, lagTrack2 = 0.05, rampTrack2 = 0.05; Ndef.ar('track2', 1)*(VarLag.kr((volTrack2.dbamp / 6.dbamp).sqrt, rampTrack2.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); });
 == radpostcont ==
 (none)
 

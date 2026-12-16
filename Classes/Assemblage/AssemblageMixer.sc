@@ -382,24 +382,28 @@
 	}
 
 	// the same for any control that moves by a ramp: a strip's trim (rampKey
-	// 'ramp' on its input) and a send's level (volN with rampN on the bus's
-	// input)
+	// 'ramp' on its input) and a send's level (volTrack2 with rampTrack2 on
+	// the bus's input)
 	rampArgs {arg ndef, key, value, time, rampKey=\ramp;
 		^key.cs ++ ", " ++ value ++ if(this.stripControl(ndef, rampKey) != time and: { ndef.nodeMap.at(key) != value },
 			{ ", " ++ rampKey.cs ++ ", " ++ time }, { "" })
 	}
 
+	// a send's level on a bus's input, named by its sender: volTrack2, volBus1
+	*isSendVol {arg key;
+		^"^vol(Track|Bus)[0-9]+$".matchRegexp(key.asString)
+	}
+
 	// the control that holds the ramp's time for a mixer control, or nil when
 	// the control does not move by a ramp: 'ramp' for a strip's volume and
-	// trim, rampN for a send's volN
+	// trim, rampTrack2 for a send's volTrack2
 	*rampKey {arg ndef, key;
 		var name = key.asString, rampKey;
 		rampKey = case
 		//an effect's or a block's parameter that can travel (whatever its name)
 		{ Assemblage.lagParams(ndef).includes(key) } { (name ++ "Ramp").asSymbol }
 		{ key == \volume or: { key == \trim } } { \ramp }
-		{ name.size > 3 and: { name.beginsWith("vol") } and: { name.drop(3).every(_.isDecDigit) } } {
-			("ramp" ++ name.drop(3)).asSymbol }
+		{ Assemblage.isSendVol(key) } { ("ramp" ++ name.drop(3)).asSymbol }
 		//a panner's control x: xRamp
 		{ ndef.key.asString.beginsWith("space") } { (name ++ "Ramp").asSymbol };
 		^if(rampKey.notNil and: { ndef.controlKeys.includes(rampKey) }, { rampKey }, { nil })
@@ -411,8 +415,7 @@
 		var name = key.asString, lagKey;
 		lagKey = case
 		{ key == \volume or: { key == \trim } } { \lagTime }
-		{ name.size > 3 and: { name.beginsWith("vol") } and: { name.drop(3).every(_.isDecDigit) } } {
-			("lag" ++ name.drop(3)).asSymbol }
+		{ Assemblage.isSendVol(key) } { ("lag" ++ name.drop(3)).asSymbol }
 		{ ndef.key.asString.beginsWith("space") } { (name ++ "Lag").asSymbol };
 		^if(lagKey.notNil and: { ndef.controlKeys.includes(lagKey) }, { lagKey }, { nil })
 	}
@@ -443,8 +446,8 @@
 		(this.busArr ? []).do{|item|
 			var lags;
 			if(item.notNil and: { item[0].notNil }, {
-				lags = (item[1] ? []).asArray.collect{|member, index|
-					("lag" ++ (index + 1)).asSymbol.cs ++ ", " ++ lag };
+				lags = (item[1] ? []).asArray.collect{|member|
+					Assemblage.sendControl(\lag, member).cs ++ ", " ++ lag };
 				if(lags.notEmpty, {
 					("Ndef(" ++ item[0].cs ++ ").set(" ++ lags.join(", ") ++ ");").radcode(\radpostcont);
 				});
@@ -453,19 +456,16 @@
 	}
 
 	sendsFunc {|trackLb, thisKey|
-		var thisSpec, selArg, lagArg, thisNdefVal, thisFunc, thisSpecVal, getBusInNum, busArr;
+		var selArg, lagArg, thisFunc;
 		if(thisKey.notNil, {
-			busArr = this.busArr;
-			thisNdefVal = Ndef(thisKey).getKeysValues;
-			getBusInNum = (busArr.flop[1][busArr.flop[0].indexOf(thisKey)].collect{|keyVal|
-				keyVal.key}.indexOf(trackLb) + 1);
-			selArg = ("vol" ++ getBusInNum).asSymbol;
-			lagArg = ("lag" ++ getBusInNum).asSymbol;
+			//the send's controls are named by its sender (piece 7)
+			selArg = Assemblage.sendControl(\vol, trackLb);
+			lagArg = Assemblage.sendControl(\lag, trackLb);
 			//over time seconds when one is given (for this move only), else
 			//over the send's own time (sndlag)
 			thisFunc = {|vol, time|
 				("Ndef(" ++ thisKey.cs ++ ").set(" ++ this.rampArgs(Ndef(thisKey), selArg, vol,
-					time ?? { this.stripControl(Ndef(thisKey), lagArg) }, ("ramp" ++ getBusInNum).asSymbol)
+					time ?? { this.stripControl(Ndef(thisKey), lagArg) }, Assemblage.sendControl(\ramp, trackLb))
 					++ ");").radcode(\radpostcont);
 			};
 		});
@@ -563,13 +563,14 @@
 		});
 	}
 
-	// a send's own time for typed values (sndlag): lagN on the bus's input
+	// a send's own time for typed values (sndlag): lagTrack2 on the bus's input
 	setSendVolLag {arg trackType=\track, trackNum=1, busNum=1, lag=0;
-		var thisBusKey = ("busIn" ++ busNum).asSymbol, index;
+		var thisBusKey = ("busIn" ++ busNum).asSymbol, index, sender;
+		sender = (trackType.asString ++ trackNum).asSymbol;
 		index = (this.busArr ? []).detect{|item| item[0] == thisBusKey } !? {|item| item[1] ? [] }
-		!? {|members| members.indexOf(Ndef((trackType.asString ++ trackNum).asSymbol)) };
+		!? {|members| members.indexOf(Ndef(sender)) };
 		if(index.notNil, {
-			("Ndef(" ++ thisBusKey.cs ++ ").set(" ++ ("lag" ++ (index + 1)).asSymbol.cs ++ ", " ++ lag ++ ");")
+			("Ndef(" ++ thisBusKey.cs ++ ").set(" ++ Assemblage.sendControl(\lag, sender).cs ++ ", " ++ lag ++ ");")
 			.radcode(\radpostcont);
 		}, {
 			"Wrong track or bus".radwarn;

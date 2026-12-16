@@ -238,8 +238,8 @@
 	check: {
 		var send = (RadUnit.readSends(\track1) ? ())[\bus1] ? ();
 		case
-		{ ~radMrSend.(\vol1) != -9 } { "level " ++ ~radMrSend.(\vol1) }
-		{ ~radMrSend.(\ramp1) != 0.05 } { "the next sndset moved over " ++ ~radMrSend.(\ramp1) }
+		{ ~radMrSend.(\volTrack1) != -9 } { "level " ++ ~radMrSend.(\volTrack1) }
+		{ ~radMrSend.(\rampTrack1) != 0.05 } { "the next sndset moved over " ++ ~radMrSend.(\rampTrack1) }
 		{ send[\lag].notNil } { "the time stuck: " ++ send.cs }
 		{ true }
 	}
@@ -252,7 +252,7 @@
 	check: {
 		var send = (RadUnit.readSends(\track1) ? ())[\bus1] ? ();
 		case
-		{ ~radMrSend.(\lag1) != 2 or: { ~radMrSend.(\ramp1) != 2 } } { "lag1 " ++ ~radMrSend.(\lag1) ++ ", ramp1 " ++ ~radMrSend.(\ramp1) }
+		{ ~radMrSend.(\lagTrack1) != 2 or: { ~radMrSend.(\rampTrack1) != 2 } } { "lagTrack1 " ++ ~radMrSend.(\lagTrack1) ++ ", rampTrack1 " ++ ~radMrSend.(\rampTrack1) }
 		{ send[\lag] != 2 } { "document: " ++ send.cs }
 		{ true }
 	}
@@ -271,13 +271,13 @@
 		~radMrWhy = nil;
 		if(~radMrFull < 0.001, {
 			var onServer = "no answer", id = Ndef(\busIn1).objects.first !? {|obj| obj.nodeID };
-			id !? { Synth.basicNew(\radMrWhy, Server.default, id).get(\vol1, {|v| onServer = v }) };
+			id !? { Synth.basicNew(\radMrWhy, Server.default, id).get(\volTrack1, {|v| onServer = v }) };
 			0.5.wait;
 			~radMrWhy = " (track1 " ++ ~radMrLevel.(\track1).round(0.001)
 			++ ", busIn1 " ++ ~radMrLevel.(\busIn1).round(0.001)
 			++ ", inBus1 " ++ ~radMrLevel.(\inBus1).round(0.001)
-			++ "; vol1 on the server " ++ onServer
-			++ ", in the Ndef " ++ Ndef(\busIn1).get(\vol1) ++ ")";
+			++ "; volTrack1 on the server " ++ onServer
+			++ ", in the Ndef " ++ Ndef(\busIn1).get(\volTrack1) ++ ")";
 		});
 		Radicles.aZ.setSendKnob(\track, 1, 1, -inf, 2);
 		0.9.wait;
@@ -301,7 +301,7 @@
 	setup: ["start 2 1", ["snd t 1 1 1 -6", 2], "trimlag t 1 2", "trim t 1 3", "sndlag t 1 1 2", "sndset t 1 1 -12"],
 	code: {
 		HIDMap.map(Ndef('inTrack1'), \trim, \osc, [-20, 20], ['/radtestmrtrim']);
-		HIDMap.map(Ndef('busIn1'), \vol1, \osc, [-60, 0], ['/radtestmrsnd']);
+		HIDMap.map(Ndef('busIn1'), \volTrack1, \osc, [-60, 0], ['/radtestmrsnd']);
 		0.2.wait;
 		NetAddr.localAddr.sendMsg('/radtestmrtrim', 0.75);
 		NetAddr.localAddr.sendMsg('/radtestmrsnd', 0.5); 0.5.wait },
@@ -309,9 +309,9 @@
 		case
 		{ ~radMrIn.(\trim) != 10 } { "trim " ++ ~radMrIn.(\trim) }
 		{ ~radMrIn.(\ramp) != 0.05 } { "the trim moved over " ++ ~radMrIn.(\ramp) }
-		{ ~radMrSend.(\vol1) != -30 } { "send " ++ ~radMrSend.(\vol1) }
-		{ ~radMrSend.(\ramp1) != 0.05 } { "the send moved over " ++ ~radMrSend.(\ramp1) }
-		{ ~radMrIn.(\lagTime) != 2 or: { ~radMrSend.(\lag1) != 2 } } { "a typed time changed: " ++ [~radMrIn.(\lagTime), ~radMrSend.(\lag1)].cs }
+		{ ~radMrSend.(\volTrack1) != -30 } { "send " ++ ~radMrSend.(\volTrack1) }
+		{ ~radMrSend.(\rampTrack1) != 0.05 } { "the send moved over " ++ ~radMrSend.(\rampTrack1) }
+		{ ~radMrIn.(\lagTime) != 2 or: { ~radMrSend.(\lagTrack1) != 2 } } { "a typed time changed: " ++ [~radMrIn.(\lagTime), ~radMrSend.(\lagTrack1)].cs }
 		{ true }
 	},
 	teardown: { OSCdef.freeAll }
@@ -321,19 +321,20 @@
 ~radTest.("modulator-takes-trim-and-send-ramps-off",
 	setup: ["start 2 1", ["snd t 1 1 1 -6", 2]],
 	cmds: [["trim t 1 sin", 2], ["sndset t 1 1 sin", 2]],
-	check: { (~radMrIn.(\ramp) == 0 and: { ~radMrSend.(\ramp1) == 0 }) or: { "ramps " ++ [~radMrIn.(\ramp), ~radMrSend.(\ramp1)].cs } }
+	check: { (~radMrIn.(\ramp) == 0 and: { ~radMrSend.(\rampTrack1) == 0 }) or: { "ramps " ++ [~radMrIn.(\ramp), ~radMrSend.(\rampTrack1)].cs } }
 );
 
-// when a sender leaves a bus, the senders after it move up a place: their
-// own times and the time of their last move go with them
+// when a sender leaves a bus, the others keep their own times and the time
+// of their last move (named by sender since 5b piece 7: nothing moves), and
+// the one leaving takes its values with it
 ~radTest.("send-renumbered-keeps-its-time",
 	setup: ["start 3 1", ["snd t 1 1 1 -6", 2], ["snd t 2 1 1 -12", 2], "sndlag t 2 1 2", "sndset t 2 1 -15"],
 	cmds: [["snd t 1 1 0", 3]],
 	check: {
 		case
-		{ ~radMrSend.(\vol1) != -15 } { "track 2's level is " ++ ~radMrSend.(\vol1) }
-		{ ~radMrSend.(\lag1) != 2 or: { ~radMrSend.(\ramp1) != 2 } } { "lag1 " ++ ~radMrSend.(\lag1) ++ ", ramp1 " ++ ~radMrSend.(\ramp1) }
-		{ ~radMrSend.(\lag2).notNil or: { ~radMrSend.(\ramp2).notNil } } { "the place left over kept " ++ [~radMrSend.(\lag2), ~radMrSend.(\ramp2)].cs }
+		{ ~radMrSend.(\volTrack2) != -15 } { "track 2's level is " ++ ~radMrSend.(\volTrack2) }
+		{ ~radMrSend.(\lagTrack2) != 2 or: { ~radMrSend.(\rampTrack2) != 2 } } { "lagTrack2 " ++ ~radMrSend.(\lagTrack2) ++ ", rampTrack2 " ++ ~radMrSend.(\rampTrack2) }
+		{ ~radMrSend.(\volTrack1).notNil or: { ~radMrSend.(\rampTrack1).notNil } } { "track 1's values stayed on the bus " ++ [~radMrSend.(\volTrack1), ~radMrSend.(\rampTrack1)].cs }
 		{ true }
 	}
 );
@@ -345,8 +346,8 @@
 	cmds: [["snd t 1 1 1 -9", 2]],
 	check: {
 		case
-		{ ~radMrSend.(\vol1) != -9 } { "level " ++ ~radMrSend.(\vol1) }
-		{ ~radMrSend.(\ramp1) != 0.05 } { "snd moved over " ++ ~radMrSend.(\ramp1) }
+		{ ~radMrSend.(\volTrack1) != -9 } { "level " ++ ~radMrSend.(\volTrack1) }
+		{ ~radMrSend.(\rampTrack1) != 0.05 } { "snd moved over " ++ ~radMrSend.(\rampTrack1) }
 		{ true }
 	}
 );
@@ -388,7 +389,7 @@
 	check: {
 		var half = ~radMrHalf / ~radMrFull.max(0.000001);
 		case
-		{ ~radMrFull < 0.001 } { "the send stayed silent: " ++ ~radMrFull ++ " (vol1 in the Ndef " ++ ~radMrSend.(\vol1) ++ ")" }
+		{ ~radMrFull < 0.001 } { "the send stayed silent: " ++ ~radMrFull ++ " (volTrack1 in the Ndef " ++ ~radMrSend.(\volTrack1) ++ ")" }
 		{ half < 0.1 or: { half > 0.5 } } { "half way the level is " ++ half.round(0.01) ++ " of full (a rise over 4 s: about 0.25)" }
 		{ true }
 	},
@@ -403,9 +404,10 @@
 	check: {
 		var send = (RadUnit.readSends(\track2) ? ())[\bus1] ? ();
 		case
-		{ ~radMrSend.(\vol1) != -15 } { "track 2's level is " ++ ~radMrSend.(\vol1) }
-		{ ~radMrSend.(\lag1).notNil and: { ~radMrSend.(\lag1) != 0.05 } } { "track 2 took over track 1's sndlag: " ++ ~radMrSend.(\lag1) }
-		{ ~radMrSend.(\ramp1).notNil and: { ~radMrSend.(\ramp1) != 0.05 } } { "track 2 moved over " ++ ~radMrSend.(\ramp1) }
+		{ ~radMrSend.(\volTrack2) != -15 } { "track 2's level is " ++ ~radMrSend.(\volTrack2) }
+		{ ~radMrSend.(\lagTrack2).notNil and: { ~radMrSend.(\lagTrack2) != 0.05 } } { "track 2 took over track 1's sndlag: " ++ ~radMrSend.(\lagTrack2) }
+		{ ~radMrSend.(\rampTrack2).notNil and: { ~radMrSend.(\rampTrack2) != 0.05 } } { "track 2 moved over " ++ ~radMrSend.(\rampTrack2) }
+		{ [\volTrack1, \lagTrack1, \rampTrack1].any{|key| ~radMrSend.(key).notNil } } { "track 1's values stayed on the bus" }
 		{ send[\lag].notNil } { "document: " ++ send.cs }
 		{ true }
 	}
@@ -619,7 +621,7 @@
 	setup: ["start 2 1", ["snd t 1 1 1 -6", 2]],
 	cmds: ["mixlag", "mixlag 2", "mixlag", "vol t 1 -12", "vollag t 1 0.5", "vol t 1 0"],
 	code: {
-		~radMrOne = [~radMrCtl.(\lagTime), ~radMrCtl.(\ramp), ~radMrIn.(\lagTime), ~radMrPan.(\panLag), ~radMrSend.(\lag1),
+		~radMrOne = [~radMrCtl.(\lagTime), ~radMrCtl.(\ramp), ~radMrIn.(\lagTime), ~radMrPan.(\panLag), ~radMrSend.(\lagTrack1),
 			Ndef(\master).nodeMap.at(\lagTime), Ndef(\inBus1).nodeMap.at(\lagTime), Ndef(\spaceMaster).nodeMap.at(\panLag)];
 		Radicles.setMixLag(3);
 		Radicles.aZ.setVolume(\track, 1, -6);
@@ -629,7 +631,7 @@
 		{ ~radMrOne != [0.5, 0.5, 2, 2, 2, 2, 2, 2] } { "after mixlag 2 and vollag 0.5: " ++ ~radMrOne.cs }
 		{ Radicles.mixLag != 3 } { "mixLag " ++ Radicles.mixLag }
 		{ ~radMrCtl.(\lagTime) != 3 or: { ~radMrCtl.(\ramp) != 3 } } { "a later mixlag did not overwrite: " ++ [~radMrCtl.(\lagTime), ~radMrCtl.(\ramp)].cs }
-		{ ~radMrSend.(\lag1) != 3 } { "the send's time: " ++ ~radMrSend.(\lag1) }
+		{ ~radMrSend.(\lagTrack1) != 3 } { "the send's time: " ++ ~radMrSend.(\lagTrack1) }
 		{ true }
 	},
 	teardown: { Radicles.mixLag = 0.05 }
@@ -643,7 +645,7 @@
 	check: {
 		var times = [~radMrCtl.(\lagTime), ~radMrIn.(\lagTime), ~radMrPan.(\panLag), ~radMrPan.(\panLag, \spaceMaster),
 			Ndef(\track3).nodeMap.at(\lagTime), Ndef(\inTrack3).nodeMap.at(\lagTime), ~radMrPan.(\panLag, \spaceTrack3),
-			~radMrSend.(\lag1), Ndef(\track3).nodeMap.at(\ramp)];
+			~radMrSend.(\lagTrack3), Ndef(\track3).nodeMap.at(\ramp)];
 		var doc = RadUnit.readStrip(\track3);
 		case
 		{ times != (2 ! 9) } { "times: " ++ times.cs }

@@ -699,6 +699,20 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		});
 	}
 
+	// a controller mapping ([ndef, key, ...], as HIDMap keeps it) saved
+	// before 5b piece 7, on a send's level named by place (vol2 on
+	// busIn1), given the sender's name (volTrack2). busArr: the bus inputs
+	// and their senders as saved ([[busIn1, [Ndef(track3), Ndef(track2)]]]);
+	// the running mixer's when there is none. Any other mapping as it is.
+	* prSendMapFromPlace {arg item, busArr;
+		var ndef = item[0], senders, key;
+		if(ndef.isKindOf(NodeProxy).not or: { ndef.key.asString.beginsWith("busIn").not }, { ^item });
+		busArr = busArr ?? { aZ !? { aZ.busArr } } ? [];
+		senders = busArr.detect{|entry| entry.notNil and: { entry[0] == ndef.key } } !? {|entry| entry[1] };
+		key = Assemblage.sendControlFromPlace(item[1], senders ? []);
+		^if(key == item[1], { item }, { item.copy.put(1, key) })
+	}
+
 	* loadPreset {arg presetName, playblks=false;
 		var firstArr, dataArr, cond, modSettings, mixSettings, fxSettings,
 		arrSettings, prepSettings, trackInfoArr, extraArgs, modMixSettings,
@@ -804,6 +818,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 				Radicles.await(cond, "a step of loading the session");
 				if(hidArr[0].notNil, {
 					hidArr[0].do{|item|
+						//a controller on a send's level saved before 5b piece 7
+						//(vol2 on busIn1): the sender's name, from the senders
+						//as saved
+						item = Radicles.prSendMapFromPlace(item, busSettings !? { busSettings[0] });
 						("HIDMap.map" ++ item.cs.replaceAt("(", 0).replaceAt(")", item.cs.size-1)
 							++ ";" ).interpret;
 						Radicles.sync(server);

@@ -1,12 +1,12 @@
 >> sndlag t 1 1 2
 == radpost ==
-Ndef('busIn1').set('lag1', 2);
+Ndef('busIn1').set('lagTrack1', 2);
 == radpostcont ==
 (none)
 
 >> sndset t 1 1 -12
 == radpost ==
-Ndef('busIn1').set('vol1', -12, 'ramp1', 2);
+Ndef('busIn1').set('volTrack1', -12, 'rampTrack1', 2);
 == radpostcont ==
 (none)
 

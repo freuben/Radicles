@@ -1154,13 +1154,14 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				rise = added and: { setVal } and: { argIndex.notNil }
 				and: { Radicles.mixLag != Assemblage.shortLag };
 				//a typed move: over the send's own time (sndlag), not the last move's
+				//(the send's controls are named by its sender: volTrack2, piece 7)
 				levelCS = { "Ndef(" ++ busTag.cs ++ ").set(" ++ this.rampArgs(Ndef(busTag),
-					("vol" ++ (argIndex+1)).asSymbol, mix,
-					this.stripControl(Ndef(busTag), ("lag" ++ (argIndex+1)).asSymbol),
-					("ramp" ++ (argIndex+1)).asSymbol) ++ ");" };
+					Assemblage.sendControl(\vol, trackKey), mix,
+					this.stripControl(Ndef(busTag), Assemblage.sendControl(\lag, trackKey)),
+					Assemblage.sendControl(\ramp, trackKey)) ++ ");" };
 				if(rise, {
-					("Ndef(" ++ busTag.cs ++ ").set(" ++ ("lag" ++ (argIndex+1)).asSymbol.cs ++ ", "
-						++ Radicles.mixLag ++ ", " ++ ("vol" ++ (argIndex+1)).asSymbol.cs
+					("Ndef(" ++ busTag.cs ++ ").set(" ++ Assemblage.sendControl(\lag, trackKey).cs ++ ", "
+						++ Radicles.mixLag ++ ", " ++ Assemblage.sendControl(\vol, trackKey).cs
 						++ ", -inf);").radcode;
 				}, {
 					if(setVal, { levelCS.value.radcode });
@@ -1170,9 +1171,11 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				//function again would start a new synth at the new level and
 				//crossfade to it: no glide.
 				if(added or: { Ndef(busTag).source.isNil }, {
-					//(worked out after the sets: it sets the Ndef's values again once
-					//the function is in, and must not put an older level back)
-					ndefCS2 = this.ndefPrepare(Ndef(busTag), funcBus);
+					//the function only: the senders' levels and times are in the
+					//Ndef's node map already, under their own names, and the new
+					//synth starts with them. (Named by place, every sender's
+					//values were set again after each change, piece 7.)
+					ndefCS2 = "Ndef(" ++ busTag.cs ++ ", " ++ funcBus.cs ++ ");";
 					ndefCS2.radcode;
 				});
 				Radicles.sync(server);
@@ -1222,12 +1225,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 					("Ndef(" ++ oldLabel.cs ++ ").source = nil;").radcode;
 					//the last sender's level and times go with it: the next
 					//sender to this bus starts from the defaults
-					[\vol1, \lag1, \ramp1].select{|key| Ndef(oldLabel).nodeMap[key].notNil } !? {|keys|
-						if(keys.notEmpty, {
-							("Ndef(" ++ oldLabel.cs ++ ").nodeMap.set(" ++
-								keys.collect{|key| key.cs ++ ", nil" }.join(", ") ++ ");").radcode;
-						});
-					};
+					this.prClearSender(Ndef(oldLabel), trackKey);
 				});
 				this.prStripPut(busName, \sendIn, nil);
 				inputs.removeAt(thisBusIndLabel);
@@ -1244,12 +1242,13 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				}, {
 					inputs[thisBusIndLabel][1] = newLabelArr;
 				});
-				//the senders after the one leaving move up a place: so do their values
+				//the one leaving takes its values with it; the others keep their
+				//names and levels (named by sender, piece 7: nothing moves)
 				//(not when the bus itself is going: its input is cleared with
 				//its last sender, and rebuilding it just before that asked the
 				//server for a synth whose SynthDef the clear had already freed)
 				if(clearTrack.not, {
-					this.prRenumberSends(Ndef(oldLabel), oldLabelArr, newLabelArr);
+					this.prClearSender(Ndef(oldLabel), trackKey);
 					("Ndef(" ++ oldLabel.cs ++ ", " ++ newLabelArr.busFunc.cs ++ ");").radcode;
 				});
 			});
@@ -1271,39 +1270,44 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 		});
 	}
 
-	// A bus input's controls are named by the sender's place: vol1, lag1,
-	// ramp1, vol2, lag2, ramp2, ... When a sender leaves, the senders after it move up a
-	// place, so their levels, lags and modulators have to move with them before
-	// the input is rebuilt. They did not: track 2's send took the level track
-	// 1's send had (18 Nov 2026). The values are moved in the Ndef's node map
-	// (not sent to the synth that is fading out), and the places left over at
-	// the end are cleared (set to nil), so a sender added later starts from
-	// the defaults.
-	prRenumberSends {arg ndef, oldArr, newArr;
-		var map = ndef.nodeMap, sets = [], moved = IdentityDictionary.new;
-		var keysAt = {|index| ["vol", "lag", "ramp"].collect{|key| (key ++ (index + 1)).asSymbol } };
-		newArr.do{|sender, newIndex|
-			var oldIndex = oldArr.indexOf(sender);
-			if(oldIndex.notNil and: { oldIndex != newIndex }, {
-				[keysAt.(oldIndex), keysAt.(newIndex)].flop.do{|pair|
-					moved[pair[0]] = pair[1];
-					//nil clears a value the new place held and the old one did not
-					if(map[pair[0]].notNil or: { map[pair[1]].notNil }, {
-						sets = sets ++ [pair[1], map[pair[0]]] });
-				};
-			});
-		};
-		(oldArr.size - newArr.size).do{|count|
-			keysAt.(newArr.size + count).do{|key|
-				if(map[key].notNil, { sets = sets ++ [key, nil] }) };
-		};
-		if(sets.notEmpty, {
-			(ndef.cs ++ ".nodeMap.set(" ++ sets.collect(_.cs).join(", ") ++ ");").radcode;
+	// A bus input's controls are named by the sender (5b piece 7, decided
+	// 10 Dec 2026): track 2's send to bus 1 is volTrack2, lagTrack2 and
+	// rampTrack2 on Ndef('busIn1'); a bus sending to a bus, volBus1. (They
+	// were named by the sender's place among the bus's senders, vol1, vol2,
+	// and moved when an earlier sender left.) kind: \vol, \lag or \ramp;
+	// sender: a strip's Ndef or name.
+	*sendControl {arg kind, sender;
+		if(sender.isKindOf(NodeProxy), { sender = sender.key });
+		^(kind.asString ++ sender.asString.capitalise).asSymbol
+	}
+
+	// a send's control named by place, as presets and sessions saved before
+	// piece 7 have it, by the sender: vol2 with senders [track3, track2] is
+	// volTrack2. Any other key is given back as it is.
+	*sendControlFromPlace {arg key, senders;
+		var name = key.asString, kind;
+		kind = ["vol", "lag", "ramp"].detect{|prefix| name.size > prefix.size and: {
+			name.beginsWith(prefix) } and: { name.drop(prefix.size).every(_.isDecDigit) } };
+		if(kind.isNil, { ^key });
+		if(senders.isArray.not, { senders = [senders] });
+		^(senders[name.drop(kind.size).asInteger - 1] !? {|sender| this.sendControl(kind.asSymbol, sender) }) ? key
+	}
+
+	// the same for a list of keys and values (a bus input's saved values)
+	*sendPairsFromPlace {arg pairs, senders;
+		^(pairs ? []).clump(2).collect{|pair|
+			[this.sendControlFromPlace(pair[0], senders)] ++ pair.drop(1) }.flatten(1)
+	}
+
+	// a sender leaves a bus: its own values go from the bus's node map (not
+	// sent to the synth that is fading out), so if it sends to the bus again
+	// it starts from the defaults. The other senders keep theirs.
+	prClearSender {arg ndef, sender;
+		var keys = [\vol, \lag, \ramp].collect{|kind| Assemblage.sendControl(kind, sender) }
+		.select{|key| ndef.nodeMap[key].notNil };
+		if(keys.notEmpty, {
+			(ndef.cs ++ ".nodeMap.set(" ++ keys.collect{|key| key.cs ++ ", nil" }.join(", ") ++ ");").radcode;
 		});
-		//modulators on the moved places follow them
-		(ModMap.modNodes ? []).do{|item|
-			if(item[1] == ndef and: { moved[item[2]].notNil }, { item[2] = moved[item[2]] });
-		};
 	}
 
 	sortTrackNames {arg trackNameArr;
@@ -1356,7 +1360,11 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 	busMix {arg bus=1, slot=1, mix=0, lag;
 		var tag, volTag, ndefCS;
 		tag = ("busIn" ++ bus).asSymbol;
-		volTag = ("vol" ++ slot).asSymbol;
+		//slot: the sender's place among the bus's senders; its control is
+		//named by the sender (piece 7)
+		volTag = this.prSenders(("bus" ++ bus).asSymbol)[slot - 1] !? {|sender|
+			Assemblage.sendControl(\vol, sender) };
+		if(volTag.isNil, { "No sender in this place".radwarn; ^this });
 		if(lag.notNil, {
 			ndefCS = "Ndef(" ++ tag.cs ++ ").lag(" ++volTag.cs ++ ", " ++ lag ++ ");";
 			ndefCS.radcode;

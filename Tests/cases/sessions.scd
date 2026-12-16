@@ -20,6 +20,9 @@ File.mkdir(~radAuditDir);
 	// a modulator as what it is (its code and settings), not its number
 	var modDesc = {|proxy| "mod(" ++ proxy.source.cs.replace(" ", "").keep(80) ++ "," ++
 		proxy.controlKeysValues.collect{|v| if(v.isNumber, { v.round(0.0001) }, { v }) }.cs ++ ")" };
+	// a bus input's controls are named by sender (5b piece 7): their order is
+	// the order the senders joined, which a load need not keep
+	var busSort = {|pairs, key| if(key.asString.beginsWith("busIn"), { pairs.sort{|a, b| a[0].asString <= b[0].asString } }, { pairs }) };
 	if(az.notNil, {
 		fp[\tracks] = str.(az.mixTrackNames);
 		fp[\channels] = str.(az.mixTrackNdefs.collect{|n| [n.key, n.numChannels] });
@@ -39,13 +42,13 @@ File.mkdir(~radAuditDir);
 		if(k != \masterOut and: { k.asString.beginsWith("mod").not }, {
 		fp[("ndef_" ++ k).asSymbol] = str.([
 			n.source.notNil,
-			n.controlKeysValues.collect{|v|
+			busSort.(n.controlKeysValues.collect{|v|
 				case
 				{ v.isNumber } { v.round(0.0001) }
 				{ v.isKindOf(NodeProxy) } { modDesc.(v) }
 				{ v }
 			}
-				.clump(2).reject{|kv| k == \spaceMaster and: { kv[0] == \wet1 } }.flatten
+				.clump(2).reject{|kv| k == \spaceMaster and: { kv[0] == \wet1 } }, k).flatten
 		]);
 		});
 	};

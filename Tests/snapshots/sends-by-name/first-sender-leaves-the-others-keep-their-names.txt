@@ -1,0 +1,7 @@
+>> <code>
+== radpost ==
+Ndef('busIn1').nodeMap.set('volTrack1', nil);
+Ndef('busIn1', {arg volTrack2 = -inf, lagTrack2 = 0.05, rampTrack2 = 0.05, volTrack3 = -inf, lagTrack3 = 0.05, rampTrack3 = 0.05; [Ndef.ar('track2', 1)*(VarLag.kr((volTrack2.dbamp / 6.dbamp).sqrt, rampTrack2.max(ControlDur.ir), warp: \lin).squared * 6.dbamp), Ndef.ar('track3', 1)*(VarLag.kr((volTrack3.dbamp / 6.dbamp).sqrt, rampTrack3.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); ].sum});
+== radpostcont ==
+(none)
+

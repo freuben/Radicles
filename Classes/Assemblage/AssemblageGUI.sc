@@ -759,8 +759,8 @@
 			var thisNdefVal, selArg, thisSpec, selValue, hidKnob, hidNodes;
 			if(thisKey.notNil, {
 				thisNdefVal = Ndef(thisKey).getKeysValues;
-				selArg = ("vol" ++ (this.busArr.flop[1][this.busArr.flop[0].indexOf(thisKey)].collect{|keyVal|
-					keyVal.key}.indexOf(trackLb) + 1)).asSymbol;
+				//the send's level is named by its sender (5b piece 7)
+				selArg = Assemblage.sendControl(\vol, trackLb);
 				thisSpec = this.getSpec(thisKey.asString.replace("In", "").asSymbol, \volume).asSpec;
 				selValue = thisNdefVal.flop[1][thisNdefVal.flop[0].indexOf(selArg)];
 				hidNodes = HIDMap.hidNodes;

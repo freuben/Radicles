@@ -21,15 +21,20 @@
 		});
 		args = "{arg ";
 		//each sender's level moves as a steady fader move, like a strip's
-		//volume (Assemblage:addTrack): volN is the level, rampN the time of
-		//the move under way, lagN the send's own time for typed values (sndlag)
-		this.do{|item, index| var n = (index+1).asString;
-			args = args ++ "vol" ++ n ++ " = -inf, lag" ++ n ++ " = 0.05, ramp" ++ n ++ " = 0.05, " };
+		//volume (Assemblage:addTrack): volTrack2 is track 2's level, rampTrack2
+		//the time of the move under way, lagTrack2 the send's own time for
+		//typed values (sndlag). Named by the sender (5b piece 7, 10 Dec 2026):
+		//a sender keeps its names when another one leaves.
+		this.do{|item|
+			var vol = Assemblage.sendControl(\vol, item), lag = Assemblage.sendControl(\lag, item),
+			ramp = Assemblage.sendControl(\ramp, item);
+			args = args ++ vol ++ " = -inf, " ++ lag ++ " = 0.05, " ++ ramp ++ " = 0.05, " };
 		args = args.replaceAt(";", args.size-2);
 		args = args ++ brak1;
-		this.do{|item, index|
+		this.do{|item|
 			args = args ++ ("Ndef.ar(" ++ item.key.cs ++ ", " ++
-				item.numChannels ++ ")*(VarLag.kr((vol" ++ (index+1).asString ++ ".dbamp / 6.dbamp).sqrt, ramp" ++ (index+1).asString
+				item.numChannels ++ ")*(VarLag.kr((" ++ Assemblage.sendControl(\vol, item)
+				++ ".dbamp / 6.dbamp).sqrt, " ++ Assemblage.sendControl(\ramp, item)
 				++ ".max(ControlDur.ir), warp: \\lin).squared * 6.dbamp), ";);
 		};
 		args = args.replaceAt(";", args.size-2);

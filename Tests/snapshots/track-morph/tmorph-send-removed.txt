@@ -1,8 +1,8 @@
 >> <code>
 == radpost ==
-Ndef('busIn1').set('vol1', -inf, 'ramp1', 2);
+Ndef('busIn1').set('volTrack1', -inf, 'rampTrack1', 2);
 Ndef('busIn1').source = nil;
-Ndef('busIn1').nodeMap.set('vol1', nil, 'ramp1', nil);
+Ndef('busIn1').nodeMap.set('volTrack1', nil, 'rampTrack1', nil);
 Ndef('inBus1').source = nil;
 == radpostcont ==
 (none)

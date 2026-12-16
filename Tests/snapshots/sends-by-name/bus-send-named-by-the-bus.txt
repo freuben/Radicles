@@ -1,0 +1,18 @@
+>> snd b 1 1 2 -9
+== radpost ==
+Ndef.ar('busIn2', 1);
+Ndef('busIn2').fadeTime = 0.5;
+Ndef('inBus2', {arg trim=0, lagTime=0.05, ramp=0.05;
+                (Ndef.ar('busIn2', 1) * VarLag.kr(trim, ramp.max(ControlDur.ir), warp: \lin).dbamp )});
+Ndef('inBus2').set('trim', 0);
+Ndef('busIn2').set('volBus1', -9);
+Ndef('busIn2', {arg volBus1 = -inf, lagBus1 = 0.05, rampBus1 = 0.05; Ndef.ar('bus1', 1)*(VarLag.kr((volBus1.dbamp / 6.dbamp).sqrt, rampBus1.max(ControlDur.ir), warp: \lin).squared * 6.dbamp); });
+== radpostcont ==
+(none)
+
+>> sndset b 1 1 -3
+== radpost ==
+Ndef('busIn2').set('volBus1', -3);
+== radpostcont ==
+(none)
+
