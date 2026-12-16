@@ -1,6 +1,41 @@
-Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <blockCount=1,
+Block : Radicles {classvar stopFades, <lastDefs, blockRecords, <blockCount=1,
 	<>recbuffers, <recNdefs, <recBlocks, <recBlockCount=1, <recBufInfo, timeInfo,
-	<pattCount=1, <timecond, startTickets, <>wavetableSize=2048, liveBuffers, positionBuses, making;
+	<pattCount=1, startTickets, <>wavetableSize=2048, liveBuffers, positionBuses, making;
+
+	// One record per block, kept by its tag (5b, piece 6,
+	// docs/design/step5b-structure-by-name.md): block3: (ndef:, channels:,
+	// live:, cond:). live is what the block plays ([tag, name, buffer, data],
+	// nil when stopped); cond is what a start in sync waits for. A start takes
+	// the record once and keeps it across its waits, so a block removed
+	// meanwhile moves nothing under it. ndefs, blocks, liveBlocks and timecond
+	// are answers worked out from the records in number order, for what still
+	// reads them by place; nil before the first block is made.
+	*record {arg block;
+		if(block.isNumber.not or: { blockRecords.isNil }, { ^nil });
+		^blockRecords[("block" ++ block.asInteger).asSymbol]
+	}
+
+	*prRecordsInOrder {
+		^blockRecords !? {|recs|
+			recs.keys.asArray.sort{|a, b| a.asString.divNumStr[1].asInteger < b.asString.divNumStr[1].asInteger }
+			.collect{|tag| recs[tag] }
+		}
+	}
+
+	// a block made while another command was making the same number (blk
+	// add, and blk N on that number, given at once) keeps the record made
+	// first: what it plays is not lost
+	*prNewRecord {arg ndef, channels;
+		blockRecords = blockRecords ?? { IdentityDictionary.new };
+		if(blockRecords[ndef.key].isNil, {
+			blockRecords[ndef.key] = (ndef: ndef, channels: channels, cond: Condition(false));
+		});
+	}
+
+	*ndefs { ^this.prRecordsInOrder !? {|recs| recs.collect{|rec| rec[\ndef] } } }
+	*blocks { ^this.prRecordsInOrder !? {|recs| recs.collect{|rec| [rec[\ndef].key, rec[\channels]] } } }
+	*liveBlocks { ^this.prRecordsInOrder !? {|recs| recs.collect{|rec| rec[\live] } } }
+	*timecond { ^this.prRecordsInOrder !? {|recs| recs.collect{|rec| rec[\cond] } } }
 
 	*add {arg channels=1, action;
 		var ndefTag, ndefCS1, ndefCS2;
@@ -14,10 +49,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		ndefCS2 = ("Ndef(" ++ ndefTag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";");
 		ndefCS2.radcode;
 			Radicles.sync(server);
-		ndefs = ndefs.add(Ndef(ndefTag));
-		blocks = blocks.add( [ndefTag, channels] );
-		liveBlocks = liveBlocks.add(nil);
-		timecond = timecond.add(Condition(false));
+		this.prNewRecord(Ndef(ndefTag), channels);
 			action.(Ndef(ndefTag));
 		}.radfork;
 	}
@@ -55,19 +87,19 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	// positions before, while blkset, the presets and the posted code went by
 	// name). These answer nil when there is no such block.
 	*indexOfBlock {arg block;
-		var tag;
-		if(block.isNumber.not or: { ndefs.isNil }, { ^nil });
+		var tag, list = this.ndefs;
+		if(block.isNumber.not or: { list.isNil }, { ^nil });
 		tag = ("block" ++ block.asInteger).asSymbol;
-		^ndefs.detectIndex{|ndef| ndef.key == tag };
+		^list.detectIndex{|ndef| ndef.key == tag };
 	}
 
 	*ndefOf {arg block;
-		^this.indexOfBlock(block) !? {|index| ndefs[index] };
+		^this.record(block) !? {|rec| rec[\ndef] };
 	}
 
 	// the number of the block at a place in the lists (block3 -> 3)
 	*numberAt {arg index;
-		^ndefs[index] !? {|ndef| ndef.key.asString.divNumStr[1].asInteger };
+		^(this.ndefs ? [])[index] !? {|ndef| ndef.key.asString.divNumStr[1].asInteger };
 	}
 
 	// Make the block with this number (blockN) when it isn't there: after it
@@ -76,7 +108,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	// track exists and nothing feeds it (as start sets blocks up); otherwise
 	// it is left unconnected, and a note says so. Call inside a Routine.
 	*make {arg block;
-		var tag, ndef, channels = 1, index, trackKey, connected = false;
+		var tag, ndef, channels = 1, trackKey, connected = false;
 		block = block.asInteger;
 		tag = ("block" ++ block).asSymbol;
 		trackKey = ("track" ++ block).asSymbol;
@@ -88,11 +120,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		("Ndef(" ++ tag.cs ++ ").fadeTime = " ++ fadeTime.cs ++ ";").radcode;
 		Radicles.sync(server);
 		ndef = Ndef(tag);
-		index = (ndefs ? []).count{|item| item.key.asString.divNumStr[1].asInteger < block };
-		ndefs = (ndefs ? []).insert(index, ndef);
-		blocks = (blocks ? []).insert(index, [tag, channels]);
-		liveBlocks = (liveBlocks ? []).insert(index, nil);
-		timecond = (timecond ? []).insert(index, Condition(false));
+		this.prNewRecord(ndef, channels);
 		blockCount = max(blockCount, block + 1);
 		if(aZ.notNil and: { (aZ.trackNames ? []).includes(trackKey) }
 			and: { RadUnit.readInput(trackKey, aZ).isNil }, {
@@ -125,26 +153,24 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	}
 
 	*remove {arg block=1;
-		var blockIndex, string;
-		blockIndex = this.indexOfBlock(block);
-		if(blockIndex.notNil, {
+		var rec, ndef, string;
+		rec = this.record(block);
+		if(rec.notNil, {
+			ndef = rec[\ndef];
 			//unplug it from the tracks it feeds first, so no track is left
 			//pointing at a block that is gone
 			if(aZ.notNil, {
-				aZ.removeInput(ndefs[blockIndex]);
-				aZ.closeSourceWin(ndefs[blockIndex].key);
+				aZ.removeInput(ndef);
+				aZ.closeSourceWin(ndef.key);
 			});
-			this.newStartTicket(ndefs[blockIndex].key); //cancel a start still loading
-			RadUnit.prStopBlockMorph(ndefs[blockIndex].key, false); //and a preset load still running
+			this.newStartTicket(ndef.key); //cancel a start still loading
+			RadUnit.prStopBlockMorph(ndef.key, false); //and a preset load still running
 			//it fades out over its own fade time (a plain clear cut it: a
 			//click), also when a load had set another for a while
-			string = (ndefs[blockIndex].cs ++ ".clear(" ++ Radicles.ownFade(ndefs[blockIndex].key) ++ ");");
+			string = (ndef.cs ++ ".clear(" ++ Radicles.ownFade(ndef.key) ++ ");");
 			string.radcode;
-			Radicles.forgetHeldFades([ndefs[blockIndex].key]); //nothing to put back on a block that is gone
-			ndefs.removeAt(blockIndex);
-			blocks.removeAt(blockIndex);
-			liveBlocks.removeAt(blockIndex);
-			timecond.removeAt(blockIndex);
+			Radicles.forgetHeldFades([ndef.key]); //nothing to put back on a block that is gone
+			blockRecords.removeAt(ndef.key);
 			RadUnit.syncBlocks; //document (step 2)
 			if(aZ.notNil, { aZ.refreshSourceSlots; { aZ.refreshFunc }.defer });
 		}, {
@@ -155,31 +181,25 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	*removeArr {arg blockArr;
 		var newArr, string;
 		blockArr.do{|item|
-			var index = this.indexOfBlock(item);
-			if(index.notNil, {
-				newArr = newArr.add(index);
-				string = (ndefs[index].cs ++ ".clear;");
+			var rec = this.record(item);
+			if(rec.notNil, {
+				newArr = newArr.add(rec[\ndef].key);
+				string = (rec[\ndef].cs ++ ".clear;");
 				string.radcode;
 			}, {
 				"Block Number not Found".radwarn;
 			});
 		};
-		ndefs.removeAtAll(newArr);
-		blocks.removeAtAll(newArr);
-		liveBlocks.removeAll(newArr);
-		timecond.removeAll(newArr);
+		newArr.do{|tag| blockRecords.removeAt(tag) };
 		RadUnit.syncBlocks; //document (step 2)
 	}
 
 	*removeAll {var string;
-		ndefs.do{|item|
+		this.ndefs.do{|item|
 			string = (item.cs ++ ".clear;");
 			string.radcode;
 		};
-		ndefs = [];
-		blocks = [];
-		liveBlocks = [];
-		timecond = [];
+		blockRecords = IdentityDictionary.new;
 		blockCount = 1;
 		liveBuffers = nil;
 		this.prFreePositionBuses;
@@ -188,10 +208,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 
 	*clear {
 		"Ndef.clear;".radcode;
-		ndefs = [];
-		blocks = [];
-		liveBlocks = [];
-		timecond = [];
+		blockRecords = IdentityDictionary.new;
 		blockCount = 1;
 		liveBuffers = nil;
 		this.prFreePositionBuses;
@@ -199,22 +216,19 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	}
 
 	*initCond {arg block=1;
-		this.indexOfBlock(block) !? {|index|
-			timecond[index] = Condition(false);
-			timecond[index].test = false;
-		};
+		this.record(block) !? {|rec| rec[\cond] = Condition(false) };
 	}
 
 	*syncStart {arg block=1;
-		this.indexOfBlock(block) !? {|index|
-			timecond[index].test = true;
-			timecond[index].signal;
+		this.record(block) !? {|rec|
+			rec[\cond].test = true;
+			rec[\cond].signal;
 		};
 	}
 
 	*allSync {
 		/*{*/
-		blocks.flop[0].do{|item|
+		this.blocks.flop[0].do{|item|
 			var blockNum;
 			blockNum = item.asString.replace("block").asInteger;
 			this.syncStart(blockNum);
@@ -240,7 +254,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	// folder: the Play folder its sound file is in; the one in use when the
 	// command is given if none is named, whatever is typed while it loads
 	*play {arg block=1, blockName, buffer, extraArgs, data, sync=false, xfade=true, action, folder;
-		var blockFunc, blockIndex, ndefCS, blockFuncString,
+		var blockFunc, rec, ndefCS, blockFuncString,
 		storeType, dataString, cond, bufferArr, bufferID, bufInfo, bstoreSize, bufStrings, bufLoaded, bufWait,
 		pattArr, extraPattCount, bufIndex, bufString, bufIDs, extraArgsBool, thisExcludeLibs,
 		startKey, ticket, cancelStart;
@@ -252,9 +266,11 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		//(a start that waited its turn: the folder of when it was typed)
 		folder = folder ?? { RadTurn.mine !? {|turn| turn.folder } } ? BStore.playFolder;
 		if(block >= 1, {
-			blockIndex = this.indexOfBlock(block);
-			if(blockIndex.notNil, {
-				startKey = ndefs[blockIndex].key;
+			//the block's record, taken once: it is this block's across every
+			//wait below, whatever is removed or made meanwhile (5b, piece 6)
+			rec = this.record(block);
+			if(rec.notNil, {
+				startKey = rec[\ndef].key;
 				ticket = this.newStartTicket(startKey);
 				// a start cancelled while loading frees what it loaded (unless a
 				// live block uses it), leaves the Ndef alone and says so
@@ -268,7 +284,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 						// wait for it (up to 5 s), then free it unless a live block uses it
 						registered = { ids.every{|id| (BStore.bstoreIDs ? []).includesEqual(id) } };
 						50.do{ if(registered.value.not, { 0.1.wait }) };
-						inUse = liveBlocks.select(_.notNil).collect{|item| item[2] };
+						inUse = (this.liveBlocks ? []).select(_.notNil).collect{|item| item[2] };
 						if(inUse.includesEqual(bufferID).not, {
 							ids.do{|id| BStore.removeID(id) };
 						});
@@ -276,7 +292,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					action.();
 				};
 				{ Radicles.guard("starting block " ++ block, action, {
-					this.initCond(block);
+					rec[\cond] = Condition(false);
 					if((blockName == 'pattern').not, {
 						thisExcludeLibs = excludeLibs;
 						thisExcludeLibs = thisExcludeLibs.select({|item| item != "Main"});
@@ -419,14 +435,14 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					if(sync, {
 						//(no time limit: a block started in sync waits for
 						//its start to be given, however long that is)
-						timecond[blockIndex].wait;
+						rec[\cond].wait;
 					});
 					if(this.isCurrentStart(startKey, ticket).not, { cancelStart.value }, {
-						if(liveBlocks[blockIndex].notNil, {
-							if((liveBlocks[blockIndex][2] == bufferID).not, {
+						if(rec[\live].notNil, {
+							if((rec[\live][2] == bufferID).not, {
 								/*"free buffer from play".postln;*/
 									if(blockFunc.notNil, {
-								this.buffree(blockIndex, ndefs[blockIndex].fadeTime*2);
+								this.buffree(rec, rec[\ndef].fadeTime*2);
 								});
 							});
 						});
@@ -437,7 +453,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 							blockFunc = Assemblage.rampUnit(blockFunc, SpecFile.read(\block, blockName, false));
 						});
 						if(blockFunc.notNil, {
-						ndefCS = (ndefs[blockIndex].cs.replace(")")	++ ", "
+						ndefCS = (rec[\ndef].cs.replace(")")	++ ", "
 							++ blockFunc.cs ++ ");");
 						ndefCS.radshow;
 						});
@@ -466,12 +482,12 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 							});
 						}, {
 							/*"no pattern before".postln;*/
-							if(liveBlocks[blockIndex].notNil, {
-								if((liveBlocks[blockIndex][1] != \pattern), {
+							if(rec[\live].notNil, {
+								if((rec[\live][1] != \pattern), {
 									//replace out with cs string using presetToNdef
-									ndefs[blockIndex].put(0, nil);
+									rec[\ndef].put(0, nil);
 									fadeTime.wait;
-									ndefs[blockIndex].resetNodeMap;
+									rec[\ndef].resetNodeMap;
 								});
 							});
 						});
@@ -489,13 +505,13 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 										names.select{|name| names.includes((name ++ "Lag").asSymbol)
 											and: { names.includes((name ++ "Ramp").asSymbol) } }]);
 								});
-								ndefs[blockIndex].put(0, blockFunc, extraArgs: extraArgs);
-								liveBlocks[blockIndex] = [blocks[blockIndex][0], blockName, bufferID, data];
+								rec[\ndef].put(0, blockFunc, extraArgs: extraArgs);
+								rec[\live] = [startKey, blockName, bufferID, data];
 								//document (step 2): the buffer by what it is, then the unit
 								this.prSetBufferForm(startKey, blockName, bufferID ?? {
 									if(buffer.isArray and: { [\alloc, \play, \cue].includes(buffer[0]) }, { buffer }) }, folder);
 								RadUnit.sync(startKey);
-								if(aZ.notNil, { aZ.updateSourceWin(ndefs[blockIndex].key); aZ.refreshSourceSlots });
+								if(aZ.notNil, { aZ.updateSourceWin(startKey); aZ.refreshSourceSlots });
 							});
 							action.();
 						}, { cancelStart.value });
@@ -528,10 +544,10 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	}
 
 	*stop {arg block=1, fadeOut;
-		var blockIndex, slotIndex, ndefCS, ownFade, ndef, token;
-		blockIndex = this.indexOfBlock(block);
-		if(blockIndex.notNil, {
-			ndef = ndefs[blockIndex];
+		var rec, slotIndex, ndefCS, ownFade, ndef, token;
+		rec = this.record(block);
+		if(rec.notNil, {
+			ndef = rec[\ndef];
 			//a preset load still running on the block ends here, putting
 			//the block's own fade time and lags back
 			RadUnit.prStopBlockMorph(ndef.key);
@@ -541,24 +557,23 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			stopFades = stopFades ?? { IdentityDictionary.new };
 			ownFade = stopFades[ndef.key] !? {|pending| pending[\own] } ?? { ndef.fadeTime };
 			if(fadeOut.notNil, {
-				ndefCS = (ndefs[blockIndex].cs ++ ".fadeTime = " ++
+				ndefCS = (ndef.cs ++ ".fadeTime = " ++
 					fadeOut ++ ";");
 				ndefCS.radcode;
 			});
-			fadeOut ?? {fadeOut = ndefs[blockIndex].fadeTime};
+			fadeOut ?? {fadeOut = ndef.fadeTime};
 			// cancel a start still loading on this block (issue #51)
-			this.newStartTicket(ndefs[blockIndex].key);
-			ndefCS = (ndefs[blockIndex].cs	 ++ ".source = "
+			this.newStartTicket(ndef.key);
+			ndefCS = (ndef.cs	 ++ ".source = "
 				++ "nil;" );
 			ndefCS.radcode;
-			RadUnit.sync(ndefs[blockIndex].key); //document (step 2)
-			if(aZ.notNil, { aZ.closeSourceWin(ndefs[blockIndex].key); aZ.refreshSourceSlots });
-			if(liveBlocks[blockIndex].notNil, {
-				this.buffree(blockIndex, fadeOut, {|entry|
-					//by name, and only if it still is what was stopped: the
-					//block may have moved in the lists or been started again
-					this.indexOfBlock(block) !? {|index|
-						if(ndefs[index] === ndef and: { liveBlocks[index] === entry }, { liveBlocks[index] = nil }) };
+			RadUnit.sync(ndef.key); //document (step 2)
+			if(aZ.notNil, { aZ.closeSourceWin(ndef.key); aZ.refreshSourceSlots });
+			if(rec[\live].notNil, {
+				this.buffree(rec, fadeOut, {|entry|
+					//only if it still is what was stopped: the block may have
+					//been removed, made again or started again
+					if(this.record(block) === rec and: { rec[\live] === entry }, { rec[\live] = nil });
 				});
 			});
 			if(fadeOut != ownFade, {
@@ -570,7 +585,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 					//was given a fade time (fade N, fade blk N) or removed meanwhile
 					if(stopFades !? {|fades| fades[ndef.key] } !? {|pending| pending[\token] === token } ? false, {
 						stopFades.removeAt(ndef.key);
-						if(ndefs.includes(ndef), { ndef.fadeTime = ownFade });
+						if((this.ndefs ? []).includes(ndef), { ndef.fadeTime = ownFade });
 					});
 				}.fork;
 			});
@@ -613,8 +628,8 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 
 	*stopAll {arg fadeOut;
 		fadeOut ?? {fadeOut = this.fadeTime};
-		if(liveBlocks.notNil, {
-			liveBlocks.do{|item|
+		if(this.liveBlocks.notNil, {
+			this.liveBlocks.do{|item|
 				var index;
 				if(item.notNil, {
 					index = item[0].cs.replace("block", "").interpret.asInteger;
@@ -630,11 +645,12 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		if(key.isNil, { stopFades = nil }, { stopFades !? {|fades| fades.removeAt(key) } });
 	}
 
-	*buffree {arg blockIndex=0, fadeOut, func;
+	// block: the block's record (or its place in the lists, as before)
+	*buffree {arg block=0, fadeOut, func;
 		var thisBuffer, entry;
 		//what the block was playing when it was stopped: if it has been
 		//started again by the time the fade is over, that is another entry
-		entry = liveBlocks[blockIndex];
+		entry = if(block.isKindOf(Event), { block[\live] }, { this.liveBlocks[block] });
 		thisBuffer = entry[2];
 		{
 			var others;
@@ -644,7 +660,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 			if(thisBuffer.notNil, {
 				//free it unless something else plays it: another block, or
 				//this block started again with the same file
-				others = (liveBlocks ? []).select{|item|
+				others = (this.liveBlocks ? []).select{|item|
 					item.notNil and: { item !== entry } and: { item[2] == thisBuffer } };
 				if(others.isEmpty, {
 					Radicles.sync(server);
@@ -665,7 +681,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		blockIndex = this.indexOfBlock(block);
 		if(blockIndex.notNil, {
 			if(post == true, {
-				Assemblage.unitSetCode(ndefs[blockIndex].key, argArr, time, true).radcode;
+				Assemblage.unitSetCode(this.ndefs[blockIndex].key, argArr, time, true).radcode;
 			});
 		}, {
 			"Block not found".radwarn;
@@ -677,7 +693,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		blockIndex = this.indexOfBlock(block);
 		if(blockIndex.notNil, {
 			if(post == true, {
-				(ndefs[blockIndex].cs	++ ".xset(" ++
+				(this.ndefs[blockIndex].cs	++ ".xset(" ++
 					argArr.cs.replace("[", "").replace("]", "") ++  ");").radcode;
 			});
 		}, {
@@ -693,9 +709,9 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		if(blockIndex.notNil, {
 			//(a parameter by name or by number)
 			argArr = argArr.asArray.clump(2).collect{|pair|
-				[Assemblage.unitParamNames(ndefs[blockIndex].key, [pair[0]])[0], pair[1]] }
+				[Assemblage.unitParamNames(this.ndefs[blockIndex].key, [pair[0]])[0], pair[1]] }
 			.reject{|pair| pair[0].isNil }.flatten(1);
-			Assemblage.unitLagSet(ndefs[blockIndex].key, argArr);
+			Assemblage.unitLagSet(this.ndefs[blockIndex].key, argArr);
 		}, {
 			"Block not found".radwarn;
 		});
@@ -706,7 +722,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	*lagMode {arg block, mode, list;
 		var blockIndex = this.indexOfBlock(block);
 		if(blockIndex.notNil, {
-			Assemblage.unitLagMode(ndefs[blockIndex].key, mode, list, Radicles.blkLag);
+			Assemblage.unitLagMode(this.ndefs[blockIndex].key, mode, list, Radicles.blkLag);
 		}, {
 			"Block not found".radwarn;
 		});
@@ -716,10 +732,10 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 	*lags {arg block, times;
 		var blockIndex = this.indexOfBlock(block), keys, pairs;
 		if(blockIndex.notNil, {
-			keys = Assemblage.paramKeys(ndefs[blockIndex]);
+			keys = Assemblage.paramKeys(this.ndefs[blockIndex]);
 			pairs = times.asArray.collect{|time, index| if(time.isNumber and: { keys[index].notNil }, { [keys[index], time] }) }
 			.reject(_.isNil);
-			Assemblage.unitLagSet(ndefs[blockIndex].key, pairs.flat);
+			Assemblage.unitLagSet(this.ndefs[blockIndex].key, pairs.flat);
 		}, {
 			"Block not found".radwarn;
 		});
@@ -735,7 +751,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 
 	*playNdefs {
 		Server.default.waitForBoot{
-			ndefs.do{|item| (item.cs ++ ".play;").radcode };
+			this.ndefs.do{|item| (item.cs ++ ".play;").radcode };
 		};
 	}
 
@@ -947,7 +963,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 		var string;
 		newFadeTime ?? {newFadeTime = fadeTime};
 		fadeTime = newFadeTime;
-		ndefs.do{|item| string = (item.cs ++ ".fadeTime = " ++ fadeTime.cs ++ ";");
+		this.ndefs.do{|item| string = (item.cs ++ ".fadeTime = " ++ fadeTime.cs ++ ";");
 			string.radcode;
 		};
 	}
@@ -1142,7 +1158,7 @@ Block : Radicles {classvar stopFades, <lastDefs, <blocks, <ndefs, <liveBlocks, <
 
 	// the buffer block N plays (the first, for several), or nil
 	*bufferOf {arg block=1;
-		var id = liveBlocks !? { this.indexOfBlock(block) } !? {|index| liveBlocks[index] } !? {|entry| entry[2] };
+		var id = this.record(block) !? {|rec| rec[\live] } !? {|entry| entry[2] };
 		if(id.isNil, { ^nil });
 		if(id[0].isArray, { id = id[0] });
 		^BStore.buffByID(id)

@@ -415,8 +415,93 @@
 			"block 3 is not listed as playing: " ++ Block.liveBlocks.cs }
 		{ true }
 	},
-	snapshot: false,
-	known: "5b piece 6: the start uses block 3's old place, now block 4's"
+	snapshot: false
+);
+
+// The same with no wait at all: block 1 is removed in the moment after the
+// start is given, before the start's routine runs. Block 4 plays and must
+// be left as it is.
+~radTest.("block-start-when-a-lower-block-is-removed-at-once",
+	setup: ["start 4", "blk 4 sine"],
+	code: {
+		Block.play(3, \noise);
+		Block.remove(1);
+		~rad5bQuiet.(2);
+	},
+	check: {
+		var keys = Block.ndefs.collect(_.key), live = {|n| Block.indexOfBlock(n) !? {|i| Block.liveBlocks[i] } };
+		case
+		{ keys != [\block2, \block3, \block4] } { "blocks: " ++ keys.cs }
+		{ Ndef(\block3).source.isNil } { "block 3 has nothing in it" }
+		{ live.(3).isNil or: { live.(3)[1] != \noise } } { "block 3 is not listed as noise: " ++ Block.liveBlocks.cs }
+		{ live.(4).isNil or: { live.(4)[1] != \sine } or: { live.(4)[0] != \block4 } } {
+			"block 4 is not listed as sine: " ++ Block.liveBlocks.cs }
+		{ Block.blocks.collect(_[0]) != keys } { "Block.blocks: " ++ Block.blocks.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// Blocks removed out of number order: the numbers typed afterwards still
+// mean the blocks they meant, and the lists still answer in number order.
+~radTest.("blocks-removed-out-of-order-keep-their-numbers",
+	setup: ["start 5", "blk 2 sine", "blk 4 sine"],
+	code: {
+		Radicles.cW.callFunc("blk rm 4");
+		~rad5bQuiet.(2);
+		Radicles.cW.callFunc("blk rm 1");
+		~rad5bQuiet.(2);
+		Radicles.cW.callFunc("blk 5 noise");
+		~rad5bQuiet.(2);
+		Radicles.cW.callFunc("blk stop 2");
+		~rad5bQuiet.(2);
+	},
+	check: {
+		var keys = Block.ndefs.collect(_.key), live = {|n| Block.indexOfBlock(n) !? {|i| Block.liveBlocks[i] } };
+		case
+		{ keys != [\block2, \block3, \block5] } { "blocks: " ++ keys.cs }
+		{ Block.blocks.collect(_[0]) != keys } { "Block.blocks: " ++ Block.blocks.cs }
+		{ Block.liveBlocks.size != keys.size } { "liveBlocks: " ++ Block.liveBlocks.cs }
+		{ Ndef(\block5).source.isNil or: { live.(5).isNil } or: { live.(5)[1] != \noise } } {
+			"block 5 is not playing noise: " ++ Block.liveBlocks.cs }
+		{ Ndef(\block2).source.notNil } { "block 2 was not stopped" }
+		{ Ndef(\block3).source.notNil or: { live.(3).notNil } } { "block 3 was started: " ++ Block.liveBlocks.cs }
+		{ true }
+	},
+	snapshot: false
+);
+
+// `blk 5 sine` on a number that is not there yet makes block 5 and starts
+// it; `blk add`, given in the same moment, takes the same number (5) and
+// makes its block a moment later. The block made first is kept: the start
+// still shows as playing on it, and block 5 is listed once.
+~radTest.("block-add-while-the-same-number-is-made-and-started",
+	setup: ["start 4"],
+	code: {
+		var made = false, before = Radicles.postCapture, t0;
+		Radicles.postCapture = {|str, channel, source|
+			//(its fade time posted: its record is put after one more sync)
+			if(str.asString.contains("Ndef('block5').fadeTime"), { made = true });
+			before.value(str, channel, source) };
+		Block.play(5, \sine);
+		t0 = Main.elapsedTime;
+		//block 5 is being made: then blk add, which takes number 5 too
+		while({ made.not and: { (Main.elapsedTime - t0) < 5 } }, { 0.001.wait });
+		Radicles.postCapture = before;
+		~rad5bAddMade = made;
+		Block.add(1);
+		~rad5bQuiet.(2);
+	},
+	check: {
+		var keys = Block.ndefs.collect(_.key), live = {|n| Block.indexOfBlock(n) !? {|i| Block.liveBlocks[i] } };
+		case
+		{ ~rad5bAddMade.not } { "block 5 was not being made" }
+		{ keys != [\block1, \block2, \block3, \block4, \block5] } { "blocks: " ++ keys.cs }
+		{ Ndef(\block5).source.isNil } { "block 5 has nothing in it" }
+		{ live.(5).isNil or: { live.(5)[1] != \sine } } { "block 5 is not listed as sine: " ++ Block.liveBlocks.cs }
+		{ true }
+	},
+	snapshot: false
 );
 
 // ---- Piece 3: the engine tells what changed on a strip ----
