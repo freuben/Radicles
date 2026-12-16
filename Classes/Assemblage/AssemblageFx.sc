@@ -175,8 +175,6 @@
 		}.radfork;
 	}
 
-	// fade: the time the removed effect fades out over (its own fade time;
-	// the session's when not given)
 	// the server started again (BufferSystem): the effects' buffers and the
 	// recorder's are gone; removing an effect then waits for nothing
 	// (step 6, piece 3)
@@ -185,8 +183,12 @@
 		recBStoreArr = nil;
 	}
 
+	// fade: the time the removed effect fades out over (its own fade time;
+	// the session's when not given). Every path calls actionBuf: an effect
+	// with no buffers in the list (made before the server started again, when
+	// another was made after it) too.
 	removeBufFromFilter {arg thisSlot, actionBuf, fade;
-		var cond, bufArrInd;
+		var cond, bufArrInd, entry;
 		cond = Condition(false);
 		{
 			Radicles.sync(server);
@@ -195,14 +197,19 @@
 				if(filterBuff.notEmpty, {
 					bufArrInd = filterBuff.flop[0].indexOf(thisSlot);
 					if(bufArrInd.notNil, {
-						filterBuff.flop[1][bufArrInd].do{|item|
+						entry = filterBuff[bufArrInd];
+						entry[1].do{|item|
 							BStore.remove(item[0], item[1], item[2], {
 								cond.test = true; cond.signal;
 							});
 							Radicles.await(cond, "freeing an effect's buffer");
 						};
 						actionBuf.();
-						filterBuff.removeAt(bufArrInd);
+						//(the list may have been emptied meanwhile, a restart:
+						//the entry itself is taken out, if it is still there)
+						filterBuff !? {|list| list.indexOf(entry) !? {|i| list.removeAt(i) } };
+					}, {
+						actionBuf.();
 					});
 				}, {
 					actionBuf.();

@@ -221,7 +221,7 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 	}
 
 	*remove {arg type, format, settings, action;
-		var bstoreIDs, bstoreIndex, bstores, thisBStore, freeBufArr, cond;
+		var bstoreIDs, bstoreIndex, bstores, thisBStore, freeBufArr, cond, bufIndex;
 		{
 			cond = Condition(false);
 			//(every path calls action: a buffer that is not there, forgotten
@@ -237,9 +237,12 @@ BStore : Store {classvar <playPath, <samplerPath, <>playFolder=0, <>playFormat=\
 				thisBStore = bstores[bstoreIndex];
 				case
 				{ [\play, \alloc, \cue, \ir].includes(type)} {
-					(BufferSystem.bufferArray ? []).indexOf(thisBStore) !? {|index|
-						BufferSystem.freeAt(index, { cond.test = true; cond.signal });
-					} ?? { cond.test = true };
+					bufIndex = (BufferSystem.bufferArray ? []).indexOf(thisBStore);
+					if(bufIndex.notNil, {
+						BufferSystem.freeAt(bufIndex, { cond.test = true; cond.signal });
+					}, {
+						cond.test = true;
+					});
 					this.removeAt(bstoreIndex);
 					Radicles.await(cond, "freeing a buffer");
 					action.();

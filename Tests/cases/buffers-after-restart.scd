@@ -308,17 +308,43 @@
 	},
 	snapshot: false);
 
-// 9. A sound file still loading when the server is killed and booted again:
-// what it was loading is dropped (not put in the lists), and the file plays
-// afterwards with nothing said about a store that "already exists".
+// starts a load (load: a function given the load's callback) and "starts
+// the server again" while the load waits for the server: the language's
+// side of a restart (BufferSystem.doOnServerBoot), given once the load's
+// first buffer is in the lists. It is scheduled at the same time as the
+// load's routine, after it, so it runs while that routine waits for its
+// first answer from the server (if the lists are still empty, it looks
+// again every 1 ms). Inside a Routine. Returns [what the callback got
+// (\none if it was not called within 10 s), the buffers in the lists
+// afterwards]. ~radMade keeps every buffer made, for the teardown.
+~radBootDuringLoad = {|load|
+	var got = \none, t0;
+	load.({|result| got = result });
+	TempoClock.default.sched(0, {
+		if((BufferSystem.bufferArray ? []).isEmpty, { 0.001 }, {
+			~radMade = (~radMade ? []) ++ BufferSystem.bufferArray;
+			BufferSystem.doOnServerBoot(Server.default);
+			nil
+		})
+	});
+	t0 = Main.elapsedTime;
+	while({ (got === \none) and: { (Main.elapsedTime - t0) < 10 } }, { 0.05.wait });
+	[got, (BufferSystem.bufferArray ? []).copy]
+};
+~radFreeMade = {
+	((~radMade ? []) ++ (BufferSystem.bufferArray ? [])).do{|buf| if(buf.bufnum.notNil, { buf.free }) };
+	~radMade = nil;
+};
+
+// 9. A sound file still loading when the server starts again: what it was
+// loading is dropped (the callback gets nil, it is not put in the lists),
+// and the file plays afterwards with nothing said about a store that
+// "already exists". The restart is given while the load waits for the
+// server (not a real kill, which could miss the load).
 ~radTest.("restart-while-loading",
 	setup: ["start 2"],
 	code: {
-		Radicles.cW.callFunc("lp 1 drums1");
-		0.05.wait;
-		~radRestartProblem = ~radKillAndBoot.();
-		//(the load's wait for the dead server runs out: the time limit)
-		20.wait;
+		~radLoad = ~radBootDuringLoad.({|cb| BStore.add(\play, \drums1, cb) });
 		~radStale = (BStore.bstores ? []).reject{|buf| (BufferSystem.bufferArray ? []).includes(buf) };
 		~radSaidBefore = ~radSaid.size;
 		Radicles.cW.callFunc("lp 1 drums1");
@@ -327,15 +353,17 @@
 	check: {
 		var ok, said = ~radSaid.copyToEnd(~radSaidBefore ? 0);
 		case
-		{ ~radRestartProblem.notNil } { ~radRestartProblem }
-		{ ~radStale.notEmpty } { "BStore names buffers that are not in BufferSystem after the boot: " ++ ~radStale.cs }
+		{ ~radLoad[0] === \none } { "the load across the restart never called back" }
+		{ ~radLoad[0].notNil } { "the load across the restart gave back " ++ ~radLoad[0].cs ++ ", not nil" }
+		{ ~radLoad[1].notEmpty } { "the lists hold " ++ ~radLoad[1].cs ++ " after the restart" }
+		{ ~radStale.notEmpty } { "BStore names buffers that are not in BufferSystem after the restart: " ++ ~radStale.cs }
 		{ said.any{|line| line.contains("already exists") } } { "said: " ++ said.cs }
 		{ (ok = ~radBlockBufOK.(1, "lp 1 drums1 after the restart")) != true } { ok }
 		{ true }
 	},
-	serverMayExit: true,
+	teardown: { ~radFreeMade.() },
 	snapshot: false,
-	timeout: 150);
+	timeout: 60);
 
 // 10. An effect with buffers (a convolution reverb) removed after a restart
 // returns at once: its buffers were forgotten at boot, and a buffer that is
@@ -346,6 +374,9 @@
 	setup: ["start 2"],
 	code: {
 		var file, t0, cond = Condition(false);
+		//(the folders it makes are noted, and removed afterwards if empty)
+		~radIRMade = [Radicles.filesPath, Radicles.filesPath +/+ "SoundFiles",
+			Radicles.filesPath +/+ "SoundFiles/IR"].reject{|dir| File.exists(dir) };
 		File.mkdir(PathName(~radIRTestPath.()).pathOnly);
 		file = SoundFile.new.headerFormat_("WAV").sampleFormat_("int16").numChannels_(1).sampleRate_(48000);
 		file.openWrite(~radIRTestPath.());
@@ -376,7 +407,133 @@
 		{ ~radBStoreRemoved.isNil or: { ~radBStoreRemoved > 1 } } { "BStore.remove of a buffer not there took " ++ (~radBStoreRemoved ? "more than 25") ++ " s" }
 		{ true }
 	},
-	teardown: { if(File.exists(~radIRTestPath.()), { File.delete(~radIRTestPath.()) }) },
+	teardown: {
+		if(File.exists(~radIRTestPath.()), { File.delete(~radIRTestPath.()) });
+		//(only the folders this test made; rmdir leaves one that is not empty)
+		(~radIRMade ? []).reverse.do{|dir| ("rmdir " ++ dir.shellQuote ++ " 2>/dev/null").systemCmd };
+		~radIRMade = nil;
+	},
 	serverMayExit: true,
 	snapshot: false,
 	timeout: 150);
+
+// 11. A load of several buffers (readAll, allocAll, cueAll) when the server
+// starts again while it loads: it stops there. Before, the rest was loaded
+// on the new server and put in the emptied lists, then dropped with the
+// result: buffers no one knew of, and allocAll's numbers (held only in the
+// old server's allocator) could be given again.
+~radTmpWavs = {
+	var dir = Platform.defaultTempDir +/+ "radtest_restart_loads";
+	File.mkdir(dir);
+	4.collect{|i|
+		var path = dir +/+ ("radtest_load" ++ i ++ ".wav"), file;
+		file = SoundFile.new.headerFormat_("WAV").sampleFormat_("int16").numChannels_(1).sampleRate_(48000);
+		file.openWrite(path);
+		file.writeData(FloatArray.fill(4800, { 0.1.rand2 }));
+		file.close;
+		path
+	}
+};
+~radTest.("restart-stops-a-load-of-several",
+	setup: ["start 2"],
+	code: {
+		var paths = ~radTmpWavs.();
+		~radLoads = [
+			["readAll", ~radBootDuringLoad.({|cb| BufferSystem.readAll(paths, cb) })],
+			["allocAll", ~radBootDuringLoad.({|cb| BufferSystem.allocAll({ [1024, 1] } ! 4, cb) })],
+			["cueAll", ~radBootDuringLoad.({|cb| BufferSystem.cueAll(paths.collect{|p| [p, [0, 1]] }, cb) })]
+		];
+	},
+	check: {
+		var problems = ~radLoads.collect{|load|
+			var name = load[0], got = load[1][0], left = load[1][1];
+			case
+			{ got === \none } { name ++ " never called back" }
+			{ got.notNil } { name ++ " gave back " ++ got.cs ++ ", not nil" }
+			{ left.notEmpty } { name ++ " went on after the restart: the lists hold buffers "
+				++ left.collect(_.bufnum).cs }
+			{ nil }
+		}.reject(_.isNil);
+		if(problems.isEmpty, { true }, { problems.join("; ") })
+	},
+	teardown: {
+		var dir = Platform.defaultTempDir +/+ "radtest_restart_loads";
+		~radFreeMade.();
+		4.do{|i| var path = dir +/+ ("radtest_load" ++ i ++ ".wav"); if(File.exists(path), { File.delete(path) }) };
+		("rmdir " ++ dir.shellQuote ++ " 2>/dev/null").systemCmd;
+	},
+	snapshot: false,
+	timeout: 60);
+
+// 12. Numbers in a row (a wavetable set) are found wherever they are free:
+// every start is tried, also those just below the count (before, n - 1 of
+// them were never tried, and "no free buffer number" was said with a run
+// free). All numbers are held but 100 and 101, and the count is at 101.
+~radTest.("run-found-below-the-count",
+	setup: ["start 2"],
+	code: {
+		var alloc = Server.default.bufferAllocator;
+		~radHeldNums = [];
+		(alloc.pos .. (alloc.addrOffset + alloc.size - 1)).do{|num|
+			if([100, 101].includes(num).not and: { alloc.reserve(num, 1, false).notNil }, {
+				~radHeldNums = ~radHeldNums.add(num) });
+		};
+		BufferSystem.bufcount = 101;
+		~radRun = BufferSystem.reserveRun(2);
+		BufferSystem.releaseRun(~radRun, 2);
+		~radOne = BufferSystem.bufferCount;
+		~radOne !? {|num| alloc.free(num) };
+	},
+	check: {
+		case
+		{ ~radRun != 100 } { "two in a row with only 100 and 101 free (count at 101): got " ++ ~radRun.cs }
+		{ ~radOne != 100 } { "one number after the run went back: got " ++ ~radOne.cs ++ ", not 100" }
+		{ true }
+	},
+	teardown: {
+		(~radHeldNums ? []).do{|num| Server.default.bufferAllocator.free(num) };
+		~radHeldNums = nil;
+	},
+	snapshot: false);
+
+// 13. Removing the buffers of an effect that has none in the effects' list
+// calls back (reverb A made, the server started again, reverb B made, A
+// removed: A is not in the list, B is). Before, it never did. The list is
+// set by hand: B's entry, with no buffers.
+~radTest.("remove-buffers-of-an-effect-not-in-the-list",
+	setup: ["start 2"],
+	code: {
+		var t0 = Main.elapsedTime;
+		Radicles.aZ.instVarPut(\filterBuff, [[\filterTrack_1_2, []]]);
+		~radRemoved = nil;
+		Radicles.aZ.removeBufFromFilter(\filterTrack_1_1, { ~radRemoved = Main.elapsedTime - t0 }, 0);
+		while({ ~radRemoved.isNil and: { (Main.elapsedTime - t0) < 5 } }, { 0.05.wait });
+		~radListAfter = Radicles.aZ.filterBuff.copy;
+		Radicles.aZ.instVarPut(\filterBuff, nil);
+	},
+	check: {
+		case
+		{ ~radRemoved.isNil } { "removing the buffers of an effect not in the list never called back" }
+		{ ~radListAfter != [[\filterTrack_1_2, []]] } { "the other effect's entry was changed: " ++ ~radListAfter.cs }
+		{ true }
+	},
+	snapshot: false);
+
+// 14. At boot the mixer's lists of buffers are emptied too: the effects'
+// (filterBuff) and the recorder's (recBStoreArr). Set by hand, then the
+// language's side of a restart.
+~radTest.("boot-empties-the-mixers-buffer-lists",
+	setup: ["start 2"],
+	code: {
+		Radicles.aZ.instVarPut(\filterBuff, [[\filterTrack_1_1, [[\alloc, \radtestGone, [1024, 1]]]]]);
+		Radicles.aZ.instVarPut(\recBStoreArr, [[\alloc, \radtestGone, [1024, 1]]]);
+		BufferSystem.doOnServerBoot(Server.default);
+		~radAfterBoot = [Radicles.aZ.filterBuff, Radicles.aZ.instVarAt(\recBStoreArr)];
+	},
+	check: {
+		case
+		{ ~radAfterBoot[0].notNil } { "the effects' buffer list after the boot: " ++ ~radAfterBoot[0].cs }
+		{ ~radAfterBoot[1].notNil } { "the recorder's buffer list after the boot: " ++ ~radAfterBoot[1].cs }
+		{ true }
+	},
+	snapshot: false);
