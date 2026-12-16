@@ -595,7 +595,7 @@
 				Radicles.savePreset(str2);
 			}, "save radicles project");
 			cW.add(\load, [\str], {|str1|
-				Radicles.sessionListLines.do(_.postln);
+				Radicles.sessionListLines.do{|line| Radicles.say(line) };
 			}, "post saved sessions: the session folders and the old sessions");
 			cW.add(\load, [\str, \str], {|str1, str2|
 				Radicles.loadPreset(str2);

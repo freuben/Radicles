@@ -672,6 +672,10 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 	* savePreset {arg presetName, saveCmds=true;
 		var resultArr, trk, bs, ms, mastArr, arr1, arr2, arr3,
 		blkArr, blkArrSettings, hids, cmds, session, writeSession, writeOld;
+		if(RadUnit.isReservedSessionName(presetName), {
+			"autosave is kept for the autosave: save under another name".radwarn;
+			^nil
+		});
 		if(aZ.notNil, {
 			trk = aZ.mixTrackNdefs.select{|item|
 				item.key.asString.contains("track") };
@@ -700,9 +704,11 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 			[[[\ctlLag, ctlLag], [\mixLag, mixLag], [\fxLag, fxLag], [\blkLag, blkLag]]];
 			/*resultArr.postln;*/
 			//the session folder: the document as it is now (read before any question)
-			session = RadUnit.sessionData(aZ);
+			//(read on a stack of its own: if it fails, it is said and the old
+			//entry is still written, as before piece 4)
+			session = RadUnit.sessionDataOrSay(presetName, aZ);
 			writeSession = {
-				RadUnit.writeSession(presetName, session) !? {
+				session !? { RadUnit.writeSession(presetName, session) } !? {
 					("Saved session " ++ presetName ++ " in Settings/Sessions/" ++ presetName).postln };
 			};
 			writeOld = { PresetFile.write(\radicles, presetName, resultArr, path: 0, func: writeSession) };

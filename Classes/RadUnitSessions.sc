@@ -38,6 +38,38 @@
 			\buffers, \controllers, \record, \callWindow]
 	}
 
+	// the name kept for the autosave (piece 8): save refuses it
+	*isReservedSessionName {|name| ^name.asString == "autosave" }
+
+	// run func on a stack of its own (a routine, as radrun does): an error
+	// caught by try in the middle of an expression leaves the stack it was
+	// thrown on wrong (CLAUDE.md), and that must not be the caller's. Answers
+	// [result, error]: error is nil, or the error caught (not posted). The
+	// routine is given the caller's clock (AppClock in the GUI's thread), so
+	// what may only be asked there (the call window) is asked as before
+	*prOwnStack {|func|
+		var result, error, routine;
+		routine = Routine { try { result = func.value } {|err| error = err }; nil };
+		if(this.canAskWindows, { routine.clock = AppClock }, { thisThread.clock !? {|clock| routine.clock = clock } });
+		routine.next;
+		^[result, error]
+	}
+
+	*prErrorWords {|error|
+		^if(error.respondsTo(\errorString), { Radicles.errorWords(error) }, { error.asString })
+	}
+
+	// sessionData, or nil when it cannot be built (said, in one line, with
+	// the reason; nothing is posted as an error)
+	*sessionDataOrSay {|name, az|
+		var answer = this.prOwnStack({ this.sessionData(az) });
+		if(answer[1].notNil, {
+			("Session " ++ name ++ ": session folder not written: " ++ this.prErrorWords(answer[1])).radwarn;
+			^nil
+		});
+		^answer[0]
+	}
+
 	// the session as it is written: the document, values read from the
 	// running system now (RadDoc.current is not changed)
 	*sessionData {|az|
@@ -49,7 +81,7 @@
 	// the file's text: the header line, then the data
 	*sessionText {|data|
 		var literal, session = data[\session] ? (), made = session[\made] ? (), head;
-		literal = RadLiteral.write(data, (session: this.sessionKeys));
+		literal = RadLiteral.write(data, (session: this.sessionKeys, made: [\radicles, \sampleRate, \outputs]));
 		head = "// Radicles session · format " ++ (data[\format] ? RadDoc.formatVersion) ++
 		" · saved " ++ Date.getDate.format("%Y-%m-%d %H:%M:%S");
 		made[\radicles] !? {|version| head = head ++ " · Radicles " ++ version };
@@ -61,20 +93,29 @@
 	// or nil when it was not written (said; the file that was there, if any,
 	// is not changed)
 	*writeSession {|name, data|
-		var path, text, error;
+		var path, text, answer;
+		if(this.isReservedSessionName(name), {
+			("Session " ++ name ++ ": the name autosave is kept for the autosave; not written").radwarn;
+			^nil
+		});
 		if(this.validPresetName(name).not, {
 			("Session " ++ name ++ ": a session folder's name uses letters, digits, - and _ only; not written").radwarn;
 			^nil
 		});
 		path = this.sessionPath(name);
-		try { text = this.sessionText(data) } {|err| error = err.errorString };
-		if(error.notNil, {
-			("Session " ++ name ++ " not written: " ++ error.replace("ERROR: ", "")).radwarn;
+		answer = this.prOwnStack({ this.sessionText(data) });
+		if(answer[1].notNil, {
+			("Session " ++ name ++ " not written: " ++ this.prErrorWords(answer[1])).radwarn;
 			^nil
 		});
+		text = answer[0];
+		if(File.exists(path) and: { File.type(path) == \directory }, {
+			("Session " ++ name ++ " not written: session.scd in its folder is a folder").radwarn;
+			^nil
+		});
+		//(read back without warnings of its own: a failure is said once, below)
 		if(this.prSafeWrite(path, text, {|back|
-			var read = RadDoc.readData(back, name.asString);
-			read.notNil and: { RadDoc.diff(read, data, 1e-9).isEmpty }
+			RadDoc.diff(RadDoc.convert(RadLiteral.read(back)), data, 1e-9).isEmpty
 		}).not, {
 			("Session " ++ name ++ " not written: it could not be written and read back whole"
 				++ if(File.exists(path), { "; the one saved before is kept" }, { "" })).radwarn;
@@ -85,11 +126,14 @@
 
 	// write text to path through path.tmp: written, read back from the disk
 	// and checked (check: a function of the text read, true when it is
-	// right), and only then moved over path. True when path now holds the
-	// text; false otherwise, and path is as it was. The .tmp file is removed
+	// right; a check that throws counts as false, and nothing is posted),
+	// and only then moved over path. True when path now holds the text;
+	// false otherwise, and path is as it was (a path that is a folder is
+	// left alone: mv would move the file into it). The .tmp file is removed
 	// on every path (a folder in its place is left alone)
 	*prSafeWrite {|path, text, check|
-		var tmp = path ++ ".tmp", file, ok = false;
+		var tmp = path ++ ".tmp", file, ok = false, checked;
+		if(File.exists(path) and: { File.type(path) == \directory }, { ^false });
 		File.mkdir(path.dirname);
 		{
 			if(File.exists(tmp).not or: { File.type(tmp) != \directory }, {
@@ -97,7 +141,9 @@
 				if(file.isOpen, {
 					file.write(text);
 					file.close;
-					if(check.isNil or: { check.value(File.readAllString(tmp)) == true }, {
+					checked = check.isNil or: {
+						this.prOwnStack({ check.value(File.readAllString(tmp)) })[0] == true };
+					if(checked, {
 						ok = ("mv -f " ++ tmp.shellQuote ++ " " ++ path.shellQuote).systemCmd == 0;
 					});
 				});
