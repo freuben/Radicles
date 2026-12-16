@@ -56,7 +56,8 @@
 	// the sample rate and the number of hardware outputs
 	*readMade {
 		var made = (radicles: this.versionName), server = Server.default;
-		server.sampleRate !? {|rate| made[\sampleRate] = rate };
+		//(a whole number of Hz as an Integer: 48000, as the file's first line says it)
+		server.sampleRate !? {|rate| made[\sampleRate] = if(rate == rate.round, { rate.round.asInteger }, { rate }) };
 		made[\outputs] = server.options.numOutputBusChannels;
 		^made
 	}

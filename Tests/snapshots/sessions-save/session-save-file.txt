@@ -1,0 +1,99 @@
+>> save radtest_session
+== radpost ==
+(none)
+== radpostcont ==
+(none)
+
+>> <code>
+== radpost ==
+// Radicles session · format 1 · saved <date> · Radicles <version> · <rate> Hz
+(
+  format: 1,
+  type: \session,
+  session: (
+    made: (radicles: "<version>", sampleRate: <rate>, outputs: <outputs>),
+    libraries: ["Main"],
+    tempo: (clock: false),
+    times: (blkLag: 0.5, ctlLag: 0.05, fxLag: 0.5, mixLag: 0.2),
+    order: [\track1, \track2, \bus1, \master],
+    strips: (
+      track1: (
+        kind: \strip,
+        channels: 1,
+        fx: (
+          1: (
+            kind: \filter,
+            def: \pch,
+            args: (
+              pitchDispertion: 0.0,
+              pitchRatio: 0.5,
+              timeDispersion: 0.0001,
+              winSize: 0.02
+            )
+          )
+        ),
+        input: [\block1],
+        lags: (pan: (pan: 0.2), trim: 0.2, volume: 0.2),
+        mute: 0,
+        output: \master,
+        pan: (pan: -0.3),
+        rec: 0,
+        sends: (bus1: (lag: 0.2, level: -9)),
+        solo: 0,
+        space: \pan2,
+        trim: 0,
+        volume: -6
+      ),
+      track2: (
+        kind: \strip,
+        channels: 1,
+        input: [\block2],
+        lags: (pan: (pan: 0.2), trim: 0.2, volume: 0.2),
+        mute: 0,
+        output: \master,
+        pan: (pan: 0),
+        rec: 0,
+        solo: 0,
+        space: \pan2,
+        trim: 0,
+        volume: 0
+      ),
+      bus1: (
+        kind: \strip,
+        channels: 1,
+        lags: (pan: (pan: 0.2), trim: 0.2, volume: 0.2),
+        mute: 0,
+        output: \master,
+        pan: (pan: 0),
+        rec: 0,
+        solo: 0,
+        space: \pan2,
+        trim: 0,
+        volume: 0
+      ),
+      master: (
+        kind: \strip,
+        channels: 2,
+        lags: (pan: (pan: 0.2), trim: 0.2, volume: 0.2),
+        limiter: 1,
+        mute: 0,
+        outputs: [1, 2],
+        pan: (pan: 0),
+        rec: 1,
+        space: \bal2,
+        trim: 0,
+        volume: 0
+      )
+    ),
+    blocks: (
+      block1: (kind: \block, def: \sine, args: (freq: 330, mul: 0.4, phase: 0))
+    ),
+    buffers: [],
+    controllers: [],
+    record: (),
+    callWindow: (mixer: false, text: "")
+  )
+)
+== radpostcont ==
+(none)
+

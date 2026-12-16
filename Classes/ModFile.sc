@@ -908,11 +908,13 @@ PresetFile : ModFile {
 			[item, this.read(class, item, exclude)] }
 	}
 
-	* write {arg class=\bstore, key, dataArr, win=true, path, post=true;
+	// func: called when the entry was written (a new key, or a replace the
+	// question window agreed to)
+	* write {arg class=\bstore, key, dataArr, win=true, path, post=true, func;
 		var presetFile;
 		path ?? {path = 0};
 		presetFile = this.new(\preset, class);
-		^presetFile.write(key, dataArr, win, path: path, post: post);
+		^presetFile.write(key, dataArr, win, func, path: path, post: post);
 	}
 
 	* remove {arg class=\bstore, key, win=true, exclude, path, post=true;

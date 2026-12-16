@@ -665,9 +665,17 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 		colorTextField = Color.new255(246, 246, 246);
 	}
 
+	// save name: the session as the old entry in Settings/Presets/Radicles.scd
+	// (which load reads), and, when that is written, the session folder
+	// Settings/Sessions/<name> (step 6, piece 4: RadUnitSessions.sc). A name
+	// that exists asks before replacing, once for both
 	* savePreset {arg presetName, saveCmds=true;
 		var resultArr, trk, bs, ms, mastArr, arr1, arr2, arr3,
-		blkArr, blkArrSettings, hids, cmds;
+		blkArr, blkArrSettings, hids, cmds, session, writeSession, writeOld;
+		if(RadUnit.isReservedSessionName(presetName), {
+			"autosave is kept for the autosave: save under another name".radwarn;
+			^nil
+		});
 		if(aZ.notNil, {
 			trk = aZ.mixTrackNdefs.select{|item|
 				item.key.asString.contains("track") };
@@ -695,8 +703,41 @@ Radicles {classvar <>ctlLag = 0.05, <>mixLag = 0.05, <>fxLag = 0.5, <>blkLag = 0
 			[[blkArr, blkArrSettings]] ++ [hids] ++ [cmds] ++
 			[[[\ctlLag, ctlLag], [\mixLag, mixLag], [\fxLag, fxLag], [\blkLag, blkLag]]];
 			/*resultArr.postln;*/
-			PresetFile.write(\radicles, presetName, resultArr, path: 0);
+			//the session folder: the document as it is now (read before any question)
+			//(read on a stack of its own: if it fails, it is said and the old
+			//entry is still written, as before piece 4)
+			session = RadUnit.sessionDataOrSay(presetName, aZ);
+			writeSession = {
+				session !? { RadUnit.writeSession(presetName, session) } !? {
+					("Saved session " ++ presetName ++ " in Settings/Sessions/" ++ presetName).postln };
+			};
+			writeOld = { PresetFile.write(\radicles, presetName, resultArr, path: 0, func: writeSession) };
+			//(the old entry asks itself when it exists; a session folder whose
+			//old entry is gone asks here)
+			if((PresetFile.read(\radicles) ? []).includes(presetName.asSymbol).not and: {
+				File.exists(RadUnit.sessionPath(presetName)) }, {
+				if(GUI.current.notNil, {
+					{ Window.warnQuestion("Session " ++ presetName ++ " exists. Replace it?", writeOld) }.defer;
+				}, {
+					("Session " ++ presetName ++ " exists; not replaced (no window to ask in)").radwarn;
+				});
+			}, writeOld);
 		});
+	}
+
+	// load with no name: the session folders and the old sessions, one line each
+	* sessionListLines {
+		var list = {|names| if(names.isEmpty, { "none" }, { names.join(", ") }) };
+		^[
+			"Sessions: " ++ list.(RadUnit.sessionNames),
+			"Old sessions: " ++ list.(this.oldSessionNames)
+		]
+	}
+
+	// the sessions in Settings/Presets/Radicles.scd (saved before step 6, and
+	// still written by save until load reads the session folders)
+	* oldSessionNames {
+		^(PresetFile.read(\radicles) ? []).collect(_.asString).sort.collect(_.asSymbol)
 	}
 
 	// a controller mapping ([ndef, key, ...], as HIDMap keeps it) saved

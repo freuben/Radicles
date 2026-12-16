@@ -18,7 +18,10 @@ RadLiteral {
 
 	// ---- writing ----
 
-	*write {|obj| ^this.prWrite(obj, 0) }
+	// orders (optional): the keys written first in the Event found under a
+	// key, in this order: (session: [\made, \libraries]) for a session file.
+	// Others follow as usual (keyOrder, then alphabetically)
+	*write {|obj, orders| ^this.prWrite(obj, 0, orders) }
 
 	*isIdentifier {|str|
 		^str.size > 0 and: { str[0].isLower } and: {
@@ -41,8 +44,8 @@ RadLiteral {
 		^1 + (values.collect{|v| this.height(v) }.maxItem ? 0)
 	}
 
-	*sortedKeys {|dict|
-		var keys = dict.keys.asArray;
+	*sortedKeys {|dict, first|
+		var keys = dict.keys.asArray, firstKeys;
 		// strips in mixer order (tracks, buses, master), then named keys
 		var group = {|k| var s = k.asString;
 			case
@@ -55,6 +58,10 @@ RadLiteral {
 		var split = {|k| var s = k.asString, i = s.size;
 			while({ i > 0 and: { s[i - 1].isDecDigit } }, { i = i - 1 });
 			[s.keep(i), if(i < s.size, { s.drop(i).asInteger }, { -1 })] };
+		if(first.notNil, {
+			firstKeys = first.select{|k| keys.includes(k) };
+			^firstKeys ++ this.sortedKeys(dict.reject{|v, k| firstKeys.includes(k) })
+		});
 		^keys.sort{|a, b|
 			var sa, sb;
 			case
@@ -92,7 +99,7 @@ RadLiteral {
 		{ Error("RadLiteral: cannot write the key " ++ key.cs).throw }
 	}
 
-	*prWrite {|obj, depth|
+	*prWrite {|obj, depth, orders, key|
 		var pad, inner, parts, oneLine;
 		^case
 		{ obj.isNil or: { obj == true } or: { obj == false } } { obj.asString }
@@ -107,8 +114,8 @@ RadLiteral {
 		{ obj.isKindOf(Char) } { obj.asCompileString }
 		{ obj.isKindOf(Dictionary) } {
 			if(obj.isEmpty, { "()" }, {
-				parts = this.sortedKeys(obj).collect{|k|
-					this.keyString(k) ++ ": " ++ this.prWrite(obj[k], depth + 1) };
+				parts = this.sortedKeys(obj, orders !? { key !? { orders[key] } }).collect{|k|
+					this.keyString(k) ++ ": " ++ this.prWrite(obj[k], depth + 1, orders, k) };
 				oneLine = "(" ++ parts.join(", ") ++ ")";
 				if((this.height(obj) <= 2) and: {
 					(oneLine.size + (depth * step.size)) <= lineWidth }, { oneLine }, {
@@ -119,7 +126,7 @@ RadLiteral {
 		}
 		{ obj.isKindOf(ArrayedCollection) } {
 			if(obj.isEmpty, { "[]" }, {
-				parts = obj.asArray.collect{|v| this.prWrite(v, depth + 1) };
+				parts = obj.asArray.collect{|v| this.prWrite(v, depth + 1, orders) };
 				oneLine = "[" ++ parts.join(", ") ++ "]";
 				if((this.height(obj) <= 2) and: {
 					(oneLine.size + (depth * step.size)) <= lineWidth }, { oneLine }, {

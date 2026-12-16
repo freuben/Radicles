@@ -104,7 +104,9 @@ File.mkdir(~radAuditDir);
 		teardown: {
 			cleanup.value;
 			if(~radAuditSaved != true, {
-			try { PresetFile.remove(\radicles, preset.asSymbol, false, path: 0, post: false) }
+			try { PresetFile.remove(\radicles, preset.asSymbol, false, path: 0, post: false) };
+			//(and its session folder, piece 4: else save asks before replacing it)
+			~radSessionFolderClean.(preset);
 		}) });
 	~radTest.(name ++ "-load",
 		setup: loadCmds ? [["load " ++ preset ++ " run", 15]],

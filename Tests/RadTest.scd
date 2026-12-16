@@ -185,6 +185,30 @@
 	f = File(path, "w"); f.write(str); f.close;
 };
 
+// ---- sessions saved by a test ----
+// `save name` writes the old entry (Settings/Presets/Radicles.scd) and the
+// session folder Settings/Sessions/<name> (step 6, piece 4). A test removes
+// both, or the next run's `save` would ask before replacing. Only names
+// that begin with radtest_ or radaudit_ are removed.
+~radSessionClean = {|names|
+	names.asArray.do{|name|
+		name = name.asString;
+		if(name.beginsWith("radtest_") or: { name.beginsWith("radaudit_") }, {
+			try { PresetFile.remove(\radicles, name.asSymbol, false, path: 0, post: false) };
+			~radSessionFolderClean.(name);
+		});
+	};
+};
+// the session folder only
+~radSessionFolderClean = {|name|
+	var dir;
+	name = name.asString;
+	if(Radicles.filesPath.notNil and: { name.beginsWith("radtest_") or: { name.beginsWith("radaudit_") } }, {
+		dir = Radicles.filesPath +/+ "Settings" +/+ "Sessions" +/+ name;
+		if(File.exists(dir), { ("rm -rf " ++ dir.shellQuote).systemCmd });
+	});
+};
+
 // ---- UserLib while a test writes to it ----
 // The handout's own effect and blocks are written to RadiclesLibs' UserLib
 // and removed again: a write only adds the unit's own file. Test code only
