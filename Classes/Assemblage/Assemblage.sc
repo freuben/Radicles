@@ -1104,7 +1104,9 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 
 	// tell: false when the caller tells once itself (a preset load, after it
 	// has set the levels)
-	bus {arg trackNum=1, busNum=1, mix=1, trackType=\track, action, setVal=true, tell=true;
+	// mayRise false (a session's load, step 6 piece 5): a new send starts at
+	// its level, with the short time; its saved time follows
+	bus {arg trackNum=1, busNum=1, mix=1, trackType=\track, action, setVal=true, tell=true, mayRise=true;
 		var numChan, busTag, ndefCS1, ndefCS2, levelCS, funcBus, senders,
 		argIndex, thisBusLabel, added = false, rise = false, busName, trackKey;
 		//5b: the send is kept in the sender's record, by the bus's name
@@ -1172,7 +1174,7 @@ Assemblage : Radicles {var <tracks, <specs, <inputs,
 				//a send made after mixlag N: its time for typed values starts at N
 				//(not when a preset or session makes it: its saved time follows),
 				//and it rises to its level over that time
-				rise = added and: { setVal } and: { argIndex.notNil }
+				rise = mayRise and: { added } and: { setVal } and: { argIndex.notNil }
 				and: { Radicles.mixLag != Assemblage.shortLag };
 				//a typed move: over the send's own time (sndlag), not the last move's
 				//(the send's controls are named by its sender: volTrack2, piece 7)

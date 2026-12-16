@@ -368,8 +368,10 @@
 
 	// trim, volume and pan (with their modulators) through the mixer's own
 	// setters, so the mixer window follows; then the lags. Returns what was
-	// left out.
-	*prApplyStripValues {|type, num, track, az|
+	// left out. lag: the seconds the values move over (a session's load: the
+	// short time, whatever the strips' own times are; step 6, piece 5);
+	// none: each over the strip's own time, as a typed value.
+	*prApplyStripValues {|type, num, track, az, lag|
 		var name = this.stripName(type, num), inKey, key, spaceKey, current, curMods, tgtMods, left = [];
 		var pan, panKeys, panDefaults, curLags, tgtLags, setLag;
 		#inKey, key, spaceKey = this.stripKeys(name);
@@ -379,10 +381,10 @@
 		// trim and volume
 		this.prApplyArgsMods(Ndef(inKey), (args: (trim: current[\trim]), mods: curMods[\trim] !? {|m| (trim: m) } ? ()),
 			(args: (trim: track[\trim] ? 0), mods: tgtMods[\trim] !? {|m| (trim: m) } ? ()),
-			{|ndef, pairs| az.setTrim(type, num, pairs[1]) });
+			{|ndef, pairs| az.setTrim(type, num, pairs[1], lag) });
 		this.prApplyArgsMods(Ndef(key), (args: (volume: current[\volume]), mods: curMods[\volume] !? {|m| (volume: m) } ? ()),
 			(args: (volume: track[\volume] ? 0), mods: tgtMods[\volume] !? {|m| (volume: m) } ? ()),
-			{|ndef, pairs| az.setVolume(type, num, pairs[1]) });
+			{|ndef, pairs| az.setVolume(type, num, pairs[1], lag) });
 		// pan, by the panner's own argument names
 		panKeys = (current[\pan] ? ()).keys;
 		panDefaults = Ndef(spaceKey).source !? {|func| func.respondsTo(\def).if({ ().putPairs(func.def.keyValuePairsFromArgs) }) } ? ();
@@ -396,7 +398,7 @@
 			(args: pan, mods: (tgtMods[\pan] ? ()).select{|v, k| panKeys.includes(k) }),
 			{|ndef, pairs|
 				var keys = az.panKeys(type, num);
-				pairs.pairsDo{|k, v| az.setPan(type, num, v, keys.indexOf(k) + 1) } });
+				pairs.pairsDo{|k, v| az.setPan(type, num, v, keys.indexOf(k) + 1, lag) } });
 		// the times for typed values: those the preset has, and the short
 		// default for those it hasn't
 		curLags = current[\lags] ? ();
@@ -440,8 +442,9 @@
 	// bring a strip's sends to sends ((busN: (level, lag, mod))): sends the
 	// preset doesn't have are removed, sends to buses the session doesn't have
 	// are left out and named. The strip's output to the master is not touched.
-	// Returns what was left out.
-	*prApplySends {|type, num, sends, az|
+	// Returns what was left out. atOnce (a session's load): a send that is
+	// made starts at its level, instead of rising to it over mixlag.
+	*prApplySends {|type, num, sends, az, atOnce = false|
 		var name = this.stripName(type, num), current = this.readSends(name, az) ? (), left = [], cond = Condition(false);
 		var busNum = {|bus| bus.asString.divNumStr[1].asInteger };
 		// sends the preset doesn't have, highest bus first
@@ -461,7 +464,7 @@
 			{
 				if(current[bus].isNil, {
 					cond.test = false;
-					az.bus(num, busNum.(bus), send[\level] ? -inf, type, { cond.test = true; cond.signal });
+					az.bus(num, busNum.(bus), send[\level] ? -inf, type, { cond.test = true; cond.signal }, true, true, atOnce.not);
 					Radicles.await(cond, "making a send");
 					Radicles.sync(Server.default);
 				});

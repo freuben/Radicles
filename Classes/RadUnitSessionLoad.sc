@@ -326,7 +326,9 @@
 		order.do{|stripName|
 			var unit = strips[stripName], parts = this.prStripParts(stripName);
 			this.prStep("load " ++ name ++ ": the values of " ++ stripName, {
-				var left = this.prApplyStripValues(parts[0], parts[1], unit, az);
+				//(over the short time, whatever the strips' own times are: a
+				//load does not glide, and the master is not heard yet)
+				var left = this.prApplyStripValues(parts[0], parts[1], unit, az, Assemblage.shortLag);
 				if(unit[\mute] == 1, { az.setMute(parts[0], parts[1], 1) });
 				Radicles.sync(Server.default);
 				if(left.notEmpty, {
@@ -353,7 +355,7 @@
 			var sends = strips[stripName][\sends], parts = this.prStripParts(stripName);
 			if(stripName != \master and: { sends.isKindOf(Dictionary) } and: { sends.notEmpty }, {
 				this.prStep(head ++ "the sends of " ++ stripName, {
-					var left = this.prApplySends(parts[0], parts[1], sends, az);
+					var left = this.prApplySends(parts[0], parts[1], sends, az, true);
 					if(left.notEmpty, {
 						Radicles.problem(head ++ stripName ++ ": left out " ++ left.join("; ")) });
 				});
