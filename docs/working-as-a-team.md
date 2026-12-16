@@ -281,7 +281,8 @@ Also decided on 9 Dec, on the questions the proposal left open:
     written knowing that the repository is public.
 15. **Days he is away:** the team carries on from the last approved list
     and the plan, builds nothing that needs a new decision, and the
-    evening lists add up until he is back.
+    evening lists add up until he is back. He says the evening before
+    whether the next day is a working day (16 Dec).
 16. **Reverting:** when he tries something and does not want it, he says
     so and the lead takes it out of `dev` the next morning, with a line in
     `docs/decisions.md`; the idea goes back to ideation.
@@ -307,3 +308,16 @@ done" for "the day is done". The changes are marked "(14 Dec)" above:
 21. **Fable is kept for what needs it:** the morning conversation, design,
     reviews with narrow briefs, the hardest engine pieces. The lead's chat
     is on Opus in the day; a fresh lead chat each morning.
+
+## Changes after 16 Dec 2026
+
+On 15 Dec nothing was built: the lead's chat works only when it receives a
+message, and none came. Federico, 16 Dec, chose to decide the evening
+before:
+
+22. **A day without a briefing is decided the evening before.** The
+    evening report asks whether the next day is a working day. If he says
+    "carry on tomorrow", the lead sets a wake-up for 09:00; the team works
+    through the approved queue, builds nothing that needs a new decision,
+    and the report comes at 18:00. Without that line, nothing runs that
+    day.
