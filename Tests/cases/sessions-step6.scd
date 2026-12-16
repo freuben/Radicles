@@ -37,8 +37,7 @@
 
 // 4. An `@` buffer (a recording buffer, kept by its size) played by a block.
 // Made to pass by piece 5 (buffers: `@` buffers by size).
-~radAuditPair.("recbuf", ["start 2", "@ 2", ["blk 1 loop @1", 2], "blkset 1 rate 0.5"],
-	known: "step 6 piece 5: an @ buffer and the block playing it do not come back");
+~radAuditPair.("recbuf", ["start 2", "@ 2", ["blk 1 loop @1", 2], "blkset 1 rate 0.5"]);
 
 // 5. Controllers: a line that triggers a command, and a fader mapped to a
 // MIDI controller. After the load the line must still run its command.
